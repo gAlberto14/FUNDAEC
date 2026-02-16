@@ -1,0 +1,160 @@
+SOURCE 'C:\Users\hgust\Downloads\SIE.sql';
+
+CREATE TABLE categorias_equipos (
+    id_categoria INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_categoria VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(255)
+) ENGINE=InnoDB;
+
+CREATE TABLE ubicacion (
+    id_ubicacion INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_ubicacion VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(255)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE inventario (
+    id_inventario INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_inventario VARCHAR(150) NOT NULL,
+    codigo_inventario VARCHAR(50) UNIQUE NOT NULL,
+    serial VARCHAR(100) UNIQUE,
+    marca VARCHAR(100),
+    modelo VARCHAR(100),
+    cantidad INT NOT NULL DEFAULT 1,
+    estado TINYINT NOT NULL COMMENT '1=Activo, 2=Mantenimiento, 3=Baja',
+    fecha_incorporacion DATE NOT NULL,
+    fecha_baja DATE,
+    valor_unitario DECIMAL(12,2),
+    id_categoria INT NOT NULL,
+    id_ubicacion INT NOT NULL
+) ENGINE=InnoDB;
+
+    CONSTRAINT fk_inventario_categoria
+        FOREIGN KEY (id_categoria)
+        REFERENCES categoria_equipo(id_categoria),
+    CONSTRAINT fk_inventario_ubicacion
+        FOREIGN KEY (id_ubicacion)
+        REFERENCES ubicacion(id_ubicacion)
+
+CREATE TABLE especificaciones (
+    id_especificacion INT AUTO_INCREMENT PRIMARY KEY,
+    id_inventario INT NOT NULL,
+    descripcion VARCHAR(255) NOT NULL,
+    CONSTRAINT fk_especificaciones_inventario
+        FOREIGN KEY (id_inventario)
+        REFERENCES inventario(id_inventario)
+        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE accesorios (
+    id_accesorio INT AUTO_INCREMENT PRIMARY KEY,
+    id_inventario INT NOT NULL,
+    nombre_accesorio VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(255),
+    cantidad INT NOT NULL DEFAULT 1,
+    estado TINYINT NOT NULL COMMENT '1=Activo, 2=Dañado, 3=Baja',
+
+    CONSTRAINT fk_accesorios_inventario
+        FOREIGN KEY (id_inventario)
+        REFERENCES inventario(id_inventario)
+        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE INDEX idx_inventario_categoria ON inventario(id_categoria);
+CREATE INDEX idx_inventario_ubicacion ON inventario(id_ubicacion);
+CREATE INDEX idx_inventario_estado ON inventario(estado);
+
+
+CREATE TABLE historial_inventario (
+    id_historial INT AUTO_INCREMENT PRIMARY KEY,
+    id_inventario INT NOT NULL,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    accion VARCHAR(100) NOT NULL,
+    observacion VARCHAR(255),
+    CONSTRAINT fk_historial_inventario
+        FOREIGN KEY (id_inventario)
+        REFERENCES inventario(id_inventario)
+        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+
+
+-- INSERTS --
+
+INSERT INTO categorias_equipos (nombre_categoria, descripcion) VALUES
+('Computadores', 'Equipos de cómputo de escritorio y portátiles'),
+('Redes', 'Equipos de red y comunicaciones'),
+('Periféricos', 'Dispositivos de entrada y salida'),
+('Seguridad', 'Equipos de seguridad electrónica'),
+('Energía', 'Equipos de respaldo y energía');
+
+
+INSERT INTO ubicacion (nombre_ubicacion, descripcion) VALUES
+('Oficina Principal', 'Sede administrativa central'),
+('Sala de Sistemas', 'Área de servidores y redes'),
+('Bodega', 'Almacenamiento de equipos'),
+('Recepción', 'Área de atención al público'),
+('Sucursal Norte', 'Oficina secundaria');
+
+
+INSERT INTO inventario (
+    nombre_inventario,
+    codigo_inventario,
+    serial,
+    marca,
+    modelo,
+    cantidad,
+    estado,
+    fecha_incorporacion,
+    fecha_baja,
+    valor_unitario,
+    id_categoria,
+    id_ubicacion
+) VALUES
+('Laptop Desarrollo', 'INV-001', 'SN-HP-001', 'HP', 'ProBook 450', 1, 1, '2024-01-15', NULL, 3500000.00, 1, 1),
+('PC Administrativo', 'INV-002', 'SN-DELL-002', 'Dell', 'Optiplex 3080', 5, 1, '2023-11-10', NULL, 2800000.00, 1, 1),
+('Switch 24 Puertos', 'INV-003', 'SN-CISCO-003', 'Cisco', 'SG250', 2, 1, '2023-05-20', NULL, 4200000.00, 2, 2),
+('Router Principal', 'INV-004', 'SN-MK-004', 'MikroTik', 'RB4011', 1, 1, '2024-02-01', NULL, 2100000.00, 2, 2),
+('Cámara Seguridad', 'INV-005', 'SN-HIK-005', 'Hikvision', 'DS-2CD', 8, 1, '2023-09-12', NULL, 650000.00, 4, 4),
+('UPS Oficina', 'INV-006', 'SN-APC-006', 'APC', 'Back-UPS 1500', 3, 2, '2022-08-30', NULL, 1800000.00, 5, 3);
+
+
+INSERT INTO especificaciones (id_inventario, descripcion) VALUES
+(1, 'Procesador Intel Core i7 11th Gen'),
+(1, 'RAM 16GB DDR4'),
+(1, 'Disco SSD 512GB'),
+(2, 'Procesador Intel Core i5'),
+(2, 'RAM 8GB'),
+(3, 'Soporte VLAN y QoS'),
+(3, 'Administrable'),
+(4, 'Firewall integrado'),
+(4, 'VPN soportada'),
+(6, 'Autonomía aproximada 45 minutos');
+
+
+
+INSERT INTO accesorios (
+    id_inventario,
+    nombre_accesorio,
+    descripcion,
+    cantidad,
+    estado
+) VALUES
+(1, 'Cargador', 'Cargador original HP', 1, 1),
+(1, 'Mouse', 'Mouse inalámbrico', 1, 1),
+(2, 'Teclado', 'Teclado estándar USB', 5, 1),
+(3, 'Cable de red', 'Cable UTP categoría 6', 10, 1),
+(5, 'Soporte', 'Soporte metálico para cámara', 8, 1),
+(6, 'Batería interna', 'Batería de reemplazo', 3, 2);
+
+
+INSERT INTO historial_inventario (
+    id_inventario,
+    accion,
+    observacion
+) VALUES
+(1, 'Registro', 'Equipo nuevo asignado a desarrollo'),
+(2, 'Asignación', 'Equipos asignados a personal administrativo'),
+(3, 'Instalación', 'Switch instalado en sala de sistemas'),
+(6, 'Mantenimiento', 'Cambio de baterías'),
+(5, 'Inspección', 'Revisión de cámaras de seguridad');
