@@ -1,0 +1,31 @@
+services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8081:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php
+
+ # Motor PHP
+  php:
+    build: 
+      context: .
+      dockerfile: docker/php.dockerfile # <--- Agrega el nombre de la carpeta aquí
+    volumes:
+      - ./:/var/www/html
+  db:
+    image: mysql:8.0
+    restart: always # Recomendado
+    environment:
+      MYSQL_DATABASE: inventario_db
+      MYSQL_ROOT_PASSWORD: root123
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql # <--- ESTO EVITA QUE SE BORRE TU DB
+
+volumes:
+  db_data: # Define el volumen persistente
