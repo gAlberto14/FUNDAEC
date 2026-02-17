@@ -45,8 +45,7 @@
                 <h1 class="text-3xl font-black text-denim mb-1">Iniciar Sesión</h1>
                 <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-10">Ingreso exclusivo para personal</p>
 
-                <form action="/auth/login" method="POST" class="space-y-6">
-                   <?php echo password_hash('admin123', PASSWORD_BCRYPT);?>
+                <form action="/auth/login" method="POST" class="space-y-6">                
                     <div>
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
                             Usuario o Correo Electrónico
