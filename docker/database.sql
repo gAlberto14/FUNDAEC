@@ -31,7 +31,7 @@ CREATE TABLE inventario (
 
     CONSTRAINT fk_inventario_categoria
         FOREIGN KEY (id_categoria)
-        REFERENCES categoria_equipo(id_categoria),
+        REFERENCES categorias_equipos(id_categoria),
     CONSTRAINT fk_inventario_ubicacion
         FOREIGN KEY (id_ubicacion)
         REFERENCES ubicacion(id_ubicacion)

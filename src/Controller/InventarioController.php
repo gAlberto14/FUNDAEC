@@ -1,5 +1,5 @@
 <?php
-namespace App\Controllers;
+namespace App\Controller;
 
 use App\Models\Inventario;
 use App\Models\Database;
@@ -10,10 +10,10 @@ class InventarioController {
         $db = $database->getConnection();
         
         $inventario = new Inventario($db);
-        $stmt = $inventario->listarTodo();
+        $stmt = $inventario->listarRecientes();
         $items = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
-        // Aquí llamaríamos a la Vista
+
         return $items;
     }
 }

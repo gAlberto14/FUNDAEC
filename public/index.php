@@ -1,55 +1,53 @@
 <?php
-require_once '../src/Models/Database.php';
-require_once '../src/Models/Inventario.php';
+session_start(); 
 
-use App\Models\Database;
-use App\Models\Inventario;
 
-$database = new Database();
-$db = $database->getConnection();
-$inventario = new Inventario($db);
-$datos = $inventario->listarTodo();
+spl_autoload_register(function ($class) {
+    $prefix = 'App\\';
+    $base_dir = __DIR__ . '/../src/';
+    $len = strlen($prefix);
+    if (strncmp($prefix, $class, $len) !== 0) return;
+    $relative_class = substr($class, $len);
+    $file = $base_dir . str_replace('\\', '/', $relative_class) . '.php';
+    if (file_exists($file)) require $file;
+});
+
+$full_route = $_SERVER['REQUEST_URI'] ?? '/';
+$route = explode('?', $full_route)[0];
+
+
+if ($route === '/auth/login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $controller = new \App\Controller\AuthController();
+    $controller->login(); 
+    exit;
+}
+
+if ($route === '/logout') {
+    session_destroy();
+    header("Location: /");
+    exit;
+}
+
+if (!isset($_SESSION['user_id'])) {
+    include __DIR__ . '/../src/View/login.php';
+    exit;
+}
+
+
+if ($route === '/' || $route === '/index.php') {
+    $dashboard = new \App\Controller\DashboardController();
+    $dashboard->index();
+} 
+
+elseif ($route === '/buscar') {
+    $dashboard = new \App\Controller\DashboardController();
+    $dashboard->buscar();
+    exit;
+}
+
+elseif ($route === '/actualizar-estado') {
+    $dashboard = new \App\Controller\DashboardController();
+    $dashboard->actualizarEstado();
+    exit;
+}
 ?>
-
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Sist. Inventario</title>
-    <style>
-        table { width: 100%; border-collapse: collapse; font-family: sans-serif; }
-        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
-        th { background-color: #f4f4f4; }
-        .estado-1 { color: green; font-weight: bold; } /* Activo */
-        .estado-2 { color: orange; font-weight: bold; } /* Mantenimiento */
-    </style>
-</head>
-<body>
-    <h1>📋 Equipos en Inventario</h1>
-    <table>
-        <thead>
-            <tr>
-                <th>Código</th>
-                <th>Equipo</th>
-                <th>Marca/Modelo</th>
-                <th>Categoría</th>
-                <th>Ubicación</th>
-                <th>Estado</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php while ($row = $datos->fetch(PDO::FETCH_ASSOC)): ?>
-            <tr>
-                <td><?= $row['codigo_inventario'] ?></td>
-                <td><?= $row['nombre_inventario'] ?></td>
-                <td><?= $row['marca'] . " " . $row['modelo'] ?></td>
-                <td><?= $row['nombre_categoria'] ?></td>
-                <td><?= $row['nombre_ubicacion'] ?></td>
-                <td class="estado-<?= $row['estado'] ?>">
-                    <?= $row['estado'] == 1 ? 'Activo' : ($row['estado'] == 2 ? 'Mantenimiento' : 'Baja') ?>
-                </td>
-            </tr>
-            <?php endwhile; ?>
-        </tbody>
-    </table>
-</body>
-</html>
