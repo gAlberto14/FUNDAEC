@@ -1,25 +1,4 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        denim: '#1e293b',
-                        cerulean: '#0369a1',
-                        keylime: '#d9f99d',
-                        eggshell: '#f8fafc',
-                    }
-                }
-            }
-        }
-    </script>
-</head>
-<body class="bg-eggshell p-8">
+
     <div class="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-700">
         
         <div class="bg-denim text-white p-10 rounded-[2.5rem] shadow-xl relative overflow-hidden group">
@@ -132,5 +111,3 @@
             </div>
         </div>
     </div>
-</body>
-</html>

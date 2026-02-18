@@ -1,0 +1,48 @@
+<header class="h-20 flex items-center justify-between px-8 border-b shrink-0 z-30 bg-eggshell border-denim/5 text-denim">
+    <div class="flex items-center space-x-6">
+        <div class="flex flex-col">
+            <h2 class="text-xl font-black tracking-tight">Panel de Control</h2>
+            <div class="flex items-center space-x-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-keylime"></span>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-denim/40">
+                    FUNDAEC ERP • Módulo Enterprise
+                </p>
+            </div>
+        </div>
+        
+        <div class="hidden md:flex items-center rounded-xl px-4 py-2.5 border border-denim/5 bg-white shadow-sm w-80 ml-8 focus-within:ring-2 ring-cerulean/20 transition-all">
+            <i class="fas fa-search text-denim/30 text-sm"></i>
+            <input type="text" id="global-search" placeholder="Buscar en el sistema..." 
+                   class="bg-transparent border-none focus:outline-none text-sm ml-3 w-full font-medium text-denim placeholder:text-denim/20">
+        </div>
+    </div>
+
+    <div class="flex items-center space-x-6">
+        <div class="flex items-center space-x-3">
+            <button class="relative p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
+                <i class="far fa-message text-lg"></i>
+                <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-cerulean rounded-full border-2 border-white shadow-sm"></div>
+            </button>
+            <button class="relative p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
+                <i class="far fa-bell text-lg"></i>
+                <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm"></div>
+            </button>
+        </div>
+
+        <div class="w-px h-8 bg-denim/10 hidden lg:block"></div>
+
+        <div class="hidden lg:flex flex-col items-end text-right">
+            <p class="text-[11px] font-black leading-none mb-1 uppercase tracking-wider">
+                <?= $_SESSION['user_name'] ?? 'Usuario' ?>
+            </p>
+            <p class="text-[9px] font-bold uppercase tracking-[0.2em] text-denim/40">Administrador</p>
+        </div>
+        
+        <div class="flex items-center space-x-3 p-1 rounded-2xl border border-denim/5 bg-white shadow-sm hover:shadow-md transition-all cursor-pointer group">
+            <div class="w-10 h-10 rounded-xl overflow-hidden border border-denim/5">
+                <img src="https://ui-avatars.com/api/?name=<?= urlencode($_SESSION['user_name'] ?? 'U') ?>&background=1e293b&color=d9f99d" 
+                     alt="User" class="w-full h-full object-cover">
+            </div>
+        </div>
+    </div>
+</header>

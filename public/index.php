@@ -33,6 +33,7 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+ob_start(); //Tener el contenido para colocarlo en el master layout
 
 if ($route === '/' || $route === '/index.php') {
     $dashboard = new \App\Controller\DashboardController();
@@ -50,4 +51,8 @@ elseif ($route === '/actualizar-estado') {
     $dashboard->actualizarEstado();
     exit;
 }
+
+$content = ob_get_clean(); //Guardar el dashboard en la variable
+
+include __DIR__ . '/../src/View/Layout/Master.php';
 ?>
