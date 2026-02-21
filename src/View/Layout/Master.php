@@ -40,7 +40,7 @@
     <?php include __DIR__ . '/Modal.php'; ?>
 
     <script>
-        // Lógica de colapso del Sidebar
+        // Colapso del Sidebar
         const btnToggle = document.getElementById('toggle-sidebar');
         const sidebar = document.getElementById('sidebar');
         const texts = document.querySelectorAll('.sidebar-text');

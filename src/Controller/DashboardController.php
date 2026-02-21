@@ -12,6 +12,8 @@ class DashboardController {
         $stats = $model->obtenerEstadisticas();
         $equipos = $model->listarRecientes();
 
+        $modulo = "Panel de Control";
+
         include __DIR__ . '/../View/dashboard.php';
     }
 

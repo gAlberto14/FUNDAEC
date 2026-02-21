@@ -35,9 +35,13 @@ if (!isset($_SESSION['user_id'])) {
 
 ob_start(); //Tener el contenido para colocarlo en el master layout
 
+//Si la condicional va hacia una vista no se le coloca exit
+//Pero si es un proceso interno que no lleva hacia ningun lado de la pagina entonces si se le coloca exit
+
 if ($route === '/' || $route === '/index.php') {
     $dashboard = new \App\Controller\DashboardController();
     $dashboard->index();
+    $modulo = "Panel de Control";
 } 
 
 elseif ($route === '/buscar') {
@@ -52,7 +56,25 @@ elseif ($route === '/actualizar-estado') {
     exit;
 }
 
-$content = ob_get_clean(); //Guardar el dashboard en la variable
+elseif ($route === '/usuarios') {
+    $controller = new \App\Controller\UsuarioController();
+    $controller->index();
+    $modulo = "Control de Usuarios";
+}
+
+elseif ($route === '/usuarios/guardar') {
+    $controller = new \App\Controller\UsuarioController();
+    $controller->guardar();
+    exit; 
+}
+
+elseif ($route === '/usuarios/cambiarEstado') {
+    $controller = new \App\Controller\UsuarioController();
+    $controller->cambiarEstado();
+    exit; 
+}
+
+$content = ob_get_clean(); //Guardar el modulo a mostrar
 
 include __DIR__ . '/../src/View/Layout/Master.php';
 ?>

@@ -1,0 +1,152 @@
+<?php
+// Detecta la pestaña activa
+$activeTab = $_GET['tab'] ?? 'users';
+$modulo = "Administración de Seguridad";
+?>
+
+<div class="space-y-8 animate-in fade-in duration-700 pb-10">
+    
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div>
+            <h1 class="text-4xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
+            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Control de acceso dinámico y roles institucionales</p>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
+            <div class="flex bg-white p-2 rounded-[2rem] border border-denim/5 shadow-sm">
+                <a href="/usuarios?tab=users" 
+                   class="flex items-center space-x-2 px-6 py-2.5 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all <?= $activeTab === 'users' ? 'bg-denim text-white shadow-md' : 'text-denim/40 hover:text-denim' ?>">
+                    <i class="fas fa-user-shield mr-2"></i>
+                    <span>Personal</span>
+                </a>
+                <a href="/usuarios?tab=roles" 
+                   class="flex items-center space-x-2 px-6 py-2.5 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all <?= $activeTab === 'roles' ? 'bg-denim text-white shadow-md' : 'text-denim/40 hover:text-denim' ?>">
+                    <i class="fas fa-shield-alt mr-2"></i>
+                    <span>Roles</span>
+                </a>
+            </div>
+
+            <button onclick="<?= $activeTab === 'roles' ? 'abrirModalRol()' : 'abrirModalUsuario()' ?>" 
+                    class="flex w-full sm:w-auto items-center justify-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                <i class="fas fa-plus mr-2"></i>
+                <span><?= $activeTab === 'roles' ? 'Crear Rol' : 'Crear Usuario' ?></span>
+            </button>
+        </div>
+    </div>
+
+    <?php if ($activeTab === 'users'): ?>
+        <div class="bg-white rounded-[2rem] p-3 pl-6 pr-6 shadow-sm border border-denim/5 flex items-center justify-between">
+            <div class="flex items-center space-x-3 w-full lg:w-1/2">
+                <i class="fas fa-search text-denim/30"></i>
+                <input type="text" id="local-search" placeholder="Filtrar usuarios por nombre o sede..." 
+                       class="w-full bg-transparent border-none outline-none text-sm font-bold text-denim placeholder:text-denim/30">
+            </div>
+            <div class="hidden md:flex items-center border-l border-denim/10 pl-6 h-8">
+                <span class="text-[10px] font-black text-denim/30 uppercase tracking-[0.2em]">Registros: <?= count($usuarios) ?></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <?php foreach ($usuarios as $user): ?>
+                <div class="bg-white rounded-[3.5rem] p-8 lg:p-10 shadow-xl border border-denim/5 flex flex-col relative group transition-all hover:shadow-2xl hover:-translate-y-1">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center space-x-5">
+                            <div class="relative">
+                                <div class="w-16 h-16 rounded-[1.5rem] overflow-hidden border-2 border-denim/5">
+                                    <img src="https://ui-avatars.com/api/?name=<?= urlencode($user['primer_nombre']) ?>&background=random" 
+                                         class="w-full h-full object-cover <?= $user['estado'] == 0 ? 'grayscale opacity-70' : '' ?>">
+                                </div>
+                                <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-sm <?= $user['estado'] == 1 ? 'bg-keylime text-denim' : 'bg-red-500 text-white' ?>">
+                                    <i class="fas <?= $user['estado'] == 1 ? 'fa-check' : 'fa-times' ?> text-[10px]"></i>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5">
+                                <h3 class="text-lg font-black text-denim leading-none tracking-tight"><?= $user['primer_nombre'] ?></h3>
+                                <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border border-cerulean/20 bg-cerulean/10 text-cerulean">
+                                    <span><?= $user['rol_nombre'] ?? 'Sin Rol' ?></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                                   <div class="bg-eggshell/40 rounded-[2rem] p-6 mt-8 space-y-4 border border-denim/5 flex-1">
+                    <div class="flex items-center space-x-3 text-denim/60">
+                        <i class="far fa-envelope text-sm w-4 text-center"></i>
+                        <span class="text-xs font-bold truncate"><?= $user['correo'] ?></span>
+                    </div>
+                    <div class="flex items-center space-x-3 text-denim/60">
+                        <i class="fas fa-map-marker-alt text-sm w-4 text-center"></i>
+                        <span class="text-xs font-bold truncate"><?= $user['sede_nombre'] ?? 'Sede Principal' ?></span>
+                    </div>
+                </div>
+                    <div class="flex items-center space-x-3 mt-6">
+                        <button class="flex-1 py-3.5 bg-eggshell/60 text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-denim hover:text-white transition-all">Configurar</button>
+                        <a href="/usuarios/cambiarEstado?cedula=<?= $user['usuario_cedula'] ?>&estado=<?= $user['estado'] ?>"
+                           class="flex-1 text-center py-3.5 <?= $user['estado'] == 1 ? 'bg-red-50 text-red-600 hover:bg-red-600' : 'bg-green-50 text-green-700 hover:bg-green-700' ?> rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
+                            <?= $user['estado'] == 1 ? 'Desactivar' : 'Reactivar' ?>
+                        </a>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+    <?php elseif ($activeTab === 'roles'): ?>
+        <div class="bg-white rounded-[3.5rem] border border-denim/5 shadow-2xl overflow-hidden p-8 lg:p-12 animate-in slide-in-from-bottom-4 duration-500">
+            <div class="flex items-center space-x-4 mb-8 border-b border-denim/5 pb-6">
+                <div class="w-12 h-12 rounded-2xl bg-cerulean/10 flex items-center justify-center text-cerulean border border-cerulean/20">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div>
+                    <h3 class="font-black text-denim uppercase tracking-widest text-sm">Matriz de Privilegios</h3>
+                    <p class="text-[10px] font-bold text-denim/40 mt-1">Configuración de niveles de acceso</p>
+                </div>
+            </div>
+            <table class="w-full text-left">
+                <thead>
+                    <tr>
+                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Rol</th>
+                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Permisos</th>
+                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Acción</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-denim/5">
+                    <?php foreach ($roles as $r): ?>
+                    <tr class="hover:bg-eggshell/30 transition-all">
+                        <td class="px-6 py-6 text-sm font-black uppercase"><?= $r['rol_nombre'] ?></td>
+                        <td class="px-6 py-6 text-xs text-denim/60">Acceso total al módulo</td>
+                        <td class="px-6 py-6 text-center">
+                            <button class="w-8 h-8 rounded-full bg-eggshell border border-denim/10 flex items-center justify-center hover:text-cerulean transition-all mx-auto">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>
+
+<?php include __DIR__ . '/Modals/ModalUsuario.php'; ?>
+<?php include __DIR__ . '/Modals/ModalRol.php'; ?>
+
+<script>
+
+function abrirModalUsuario() { document.getElementById('modalNuevoUsuario').classList.remove('hidden'); }
+function cerrarModalUsuario() { document.getElementById('modalNuevoUsuario').classList.add('hidden'); }
+function abrirModalRol() { document.getElementById('modalNuevoRol').classList.remove('hidden'); }
+function cerrarModalRol() { document.getElementById('modalNuevoRol').classList.add('hidden'); }
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    const localSearch = document.getElementById('local-search');
+    if (localSearch) {
+        localSearch.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            document.querySelectorAll('.grid > div').forEach(card => {
+                const name = card.querySelector('h3').textContent.toLowerCase();
+                card.style.display = name.includes(term) ? 'flex' : 'none';
+            });
+        });
+    }
+});
+</script>

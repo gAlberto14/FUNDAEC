@@ -77,8 +77,58 @@ CREATE TABLE historial_inventario (
         ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE roles (
+	rol_id INT AUTO_INCREMENT PRIMARY KEY,
+	rol_nombre VARCHAR(255) not null
+)
+
+CREATE TABLE sedes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    direccion VARCHAR(255),
+    activo TINYINT NOT NULL DEFAULT 1
+);
+
+CREATE TABLE usuarios (
+	usuario_cedula INT PRIMARY KEY,
+	primer_nombre VARCHAR(100) NOT NULL,
+	segundo_nombre VARCHAR(100),
+	primer_apellido VARCHAR(100) NOT NULL,
+	segundo_apellido VARCHAR(100),
+	correo VARCHAR (250) NOT NULL,
+	rol INT not null,
+    sede INT not null,
+	CONSTRAINT fk_usuarios
+		FOREIGN KEY (rol)
+		REFERENCES roles(rol_id),
+	CONSTRAINT fk_usuarios_sede
+		FOREIGN KEY (sede)
+		REFERENCES sedes(id)
+)ENGINE=InnoDB
+
+CREATE TABLE credenciales_ingreso (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+	nombre_usuario VARCHAR(100) NOT NULL,
+	contraseña VARCHAR(250) NOT NULL,
+	usuario_cedula INT NOT NULL,
+	CONSTRAINT fk_credenciales
+		FOREIGN KEY (usuario_cedula)
+		REFERENCES usuarios(usuario_cedula)
+)ENGINE=InnoDB;
 
 
+CREATE TABLE permisos (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(200)
+);
+
+CREATE TABLE rol_permiso (
+    rol_id INT,
+    permiso_id INT,
+    PRIMARY KEY (rol_id, permiso_id),
+    FOREIGN KEY (rol_id) REFERENCES roles(rol_id) ON DELETE CASCADE,
+    FOREIGN KEY (permiso_id) REFERENCES permisos(id) ON DELETE CASCADE
+);
 -- INSERTS --
 
 INSERT INTO categorias_equipos (nombre_categoria, descripcion) VALUES
@@ -158,3 +208,47 @@ INSERT INTO historial_inventario (
 (3, 'Instalación', 'Switch instalado en sala de sistemas'),
 (6, 'Mantenimiento', 'Cambio de baterías'),
 (5, 'Inspección', 'Revisión de cámaras de seguridad');
+
+
+INSERT INTO roles (rol_nombre) VALUES 
+('ADMINISTRADOR'),
+('OPERADOR LOGISTICO')
+
+INSERT INTO sedes (nombre, direccion) VALUES
+('Sede Principal', 'Calle 123 #45-67, Ciudad'),
+('Cali - Sede Sur', 'Avenida 456 #78-90, Ciudad');
+
+INSERT INTO usuarios (
+    usuario_cedula, 
+    primer_nombre, 
+    segundo_nombre, 
+    primer_apellido, 
+    segundo_apellido, 
+    correo,
+    rol,
+    sede) 
+VALUES (101010, 'Alberto', 'Jose', 'Gomez', 'Perez', 'alberto@fundaec.org',1,1);
+
+INSERT INTO credenciales_ingreso (
+    nombre_usuario, 
+    contraseña, 
+    usuario_cedula)  //admin123
+VALUES ('admin', '$2y$10$54X.6mCeoNfw5X/zJjsC.enKJC.puvDp2LfjCZUAYU5UE4/uGxOaa',101010);
+
+INSERT INTO permisos (nombre_permiso) VALUES
+('Inventario Fisico (Ver)'),
+('Activos (Crear/Editar)'),
+('Préstamos (Aprobar)'),
+('Auditoria (Solo lectura)'),
+('Reportes (Exportar)'),
+('Uusarios (Gestionar)'); 
+
+INSERT INTO rol_permiso (rol_id, permiso_id) VALUES
+(1, 1), 
+(1, 2),
+(1, 3),
+(1, 4),
+(1, 5),
+(1, 6),
+(2, 1),
+(2, 4); 

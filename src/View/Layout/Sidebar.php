@@ -1,17 +1,19 @@
 <aside id="sidebar" class="flex flex-col h-screen bg-denim text-white w-64 overflow-hidden transition-all duration-500 shrink-0 border-r border-white/5">
-    
+
     <div class="h-20 flex items-center justify-center border-b border-white/5 shrink-0 px-4 relative">
+        <a href="/">
         <div class="flex items-center justify-center text-keylime cursor-pointer group w-full">
             <i class="fas fa-layer-group text-2xl group-hover:scale-110 transition-transform shrink-0"></i>
             <span class="sidebar-text ml-3 font-black text-lg tracking-widest uppercase animate-in fade-in duration-500 whitespace-nowrap">FUNDAEC</span>
         </div>
+        </a>
     </div>
 
     <div class="flex-1 overflow-y-auto custom-scrollbar py-6 space-y-6">
         <?php
         $menuGroups = [
             'Principal' => [
-                ['id' => 'dashboard', 'label' => 'Inicio', 'icon' => 'fa-th-large']
+                ['id' => '', 'label' => 'Inicio', 'icon' => 'fa-th-large']
             ],
             'Activos' => [
                 ['id' => 'inventory', 'label' => 'Inventario Físico', 'icon' => 'fa-box'],
@@ -22,6 +24,11 @@
                 ['id' => 'loans', 'label' => 'Préstamos', 'icon' => 'fa-exchange-alt'],
                 ['id' => 'calendar', 'label' => 'Calendario', 'icon' => 'fa-calendar-alt'],
                 ['id' => 'audit', 'label' => 'Auditorías', 'icon' => 'fa-clipboard-check']
+            ],
+            'Administración' => [
+                ['id' => 'licencias', 'label' => 'Licencias', 'icon' => 'fa-key'],
+                ['id' => 'usuarios', 'label' => 'Usuarios', 'icon' => 'fa-users'], 
+                ['id' => 'configuracion', 'label' => 'Configuración', 'icon' => 'fa-cogs']
             ]
         ];
 
@@ -31,18 +38,20 @@
                     <?= $title ?>
                 </p>
                 <div class="flex flex-col space-y-1.5">
-                    <?php foreach ($items as $item): 
-                        $isActive = ($currentView ?? 'dashboard') === $item['id'];
-                    ?>
-                        <div class="relative group/tooltip flex justify-center lg:justify-start w-full">
-                            <button class="flex items-center w-full rounded-xl transition-all duration-300 px-4 py-3 <?= $isActive ? 'bg-keylime text-denim shadow-lg shadow-keylime/20 font-black' : 'text-white/50 hover:bg-white/10 hover:text-white font-bold' ?>">
-                                <i class="fas <?= $item['icon'] ?> w-5 text-center shrink-0"></i>
-                                <span class="sidebar-text ml-4 text-xs uppercase tracking-widest whitespace-nowrap animate-in fade-in duration-300">
-                                    <?= $item['label'] ?>
-                                </span>
-                            </button>
-                        </div>
-                    <?php endforeach; ?>
+<?php foreach ($items as $item): 
+    
+    $isActive = (str_replace('/', '', $route) === $item['id']);
+?>
+    <div class="relative group/tooltip flex justify-center lg:justify-start w-full">
+        <a href="/<?= $item['id'] ?>" 
+           class="flex items-center w-full rounded-xl transition-all duration-300 px-4 py-3 <?= $isActive ? 'bg-keylime text-denim shadow-lg shadow-keylime/20 font-black' : 'text-white/50 hover:bg-white/10 hover:text-white font-bold' ?>">
+            <i class="fas <?= $item['icon'] ?> w-5 text-center shrink-0"></i>
+            <span class="sidebar-text ml-4 text-xs uppercase tracking-widest whitespace-nowrap animate-in fade-in duration-300">
+                <?= $item['label'] ?>
+            </span>
+        </a>
+    </div>
+<?php endforeach; ?>
                 </div>
             </div>
         <?php endforeach; ?>
