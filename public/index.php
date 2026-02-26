@@ -44,6 +44,30 @@ if ($route === '/' || $route === '/index.php') {
     $modulo = "Panel de Control";
 } 
 
+elseif ($route === '/usuarios') {
+    $controller = new \App\Controller\UsuarioController();
+    $controller->index();
+    $modulo = "Control de Usuarios";
+}
+
+elseif($route === '/inventario/digital') {
+    $controller = new \App\Controller\InventarioDigitalController();
+    $controller->index();
+    $modulo = "Software y Licencias";
+}
+
+else if($route === '/inventario/fisico') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->index();
+    $modulo = "Gestion de Inventario";
+}
+
+else if($route === '/alquiler') {
+    $controller = new \App\Controller\AlquilerController();
+    $controller->index();
+    $modulo = "Alquileres";
+}
+
 elseif ($route === '/buscar') {
     $dashboard = new \App\Controller\DashboardController();
     $dashboard->buscar();
@@ -54,12 +78,6 @@ elseif ($route === '/actualizar-estado') {
     $dashboard = new \App\Controller\DashboardController();
     $dashboard->actualizarEstado();
     exit;
-}
-
-elseif ($route === '/usuarios') {
-    $controller = new \App\Controller\UsuarioController();
-    $controller->index();
-    $modulo = "Control de Usuarios";
 }
 
 elseif ($route === '/usuarios/guardar') {
@@ -74,6 +92,44 @@ elseif ($route === '/usuarios/cambiarEstado') {
     exit; 
 }
 
+elseif ($route === '/roles/guardar') {
+    $controller = new \App\Controller\RolController();
+    $controller->guardarRol();
+    exit; 
+}
+
+elseif($route === '/roles/actualizar') {
+    $controller = new \App\Controller\RolController();
+    $controller->actualizarRol();
+    exit; 
+}
+
+elseif ($route === '/permisos/guardar') {
+    $controller = new \App\Controller\PermisoController();
+    $controller->guardarPermiso();
+    exit; 
+}
+
+elseif($route === '/permisos/actualizar') {
+    $controller = new \App\Controller\PermisoController();
+    $controller->actualizarPermiso();
+    exit; 
+}
+elseif ($route === '/inventario/fisico/guardar') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->guardarActivoFisico();
+    exit; 
+}
+else if($route === '/inventario/digital/guardar') {
+    $controller = new \App\Controller\InventarioDigitalController();
+    $controller->guardarActivoDigital();
+    exit;
+}
+else {
+    http_response_code(404);
+    echo "Página no encontrada";
+    exit;
+}
 $content = ob_get_clean(); //Guardar el modulo a mostrar
 
 include __DIR__ . '/../src/View/Layout/Master.php';

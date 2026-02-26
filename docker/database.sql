@@ -129,6 +129,79 @@ CREATE TABLE rol_permiso (
     FOREIGN KEY (rol_id) REFERENCES roles(rol_id) ON DELETE CASCADE,
     FOREIGN KEY (permiso_id) REFERENCES permisos(id) ON DELETE CASCADE
 );
+
+CREATE TABLE `inventario` (
+  `id_inventario` int NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(255) NOT NULL,
+  `tipo_inventario` int NOT NULL,
+  `id_ubicacion` int NOT NULL,
+  `activo` tinyint(1) NOT NULL,
+  `fecha_creacion` datetime NOT NULL,
+  PRIMARY KEY (`id_inventario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE inventario_db.marca (
+	mar_id int auto_increment NOT NULL,
+	mar_nombre varchar(255) NOT NULL,
+	CONSTRAINT marca_pk PRIMARY KEY (mar_id)
+)
+ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE inventario_db.modelo_marca (
+	mod_id INT auto_increment NOT NULL,
+	mod_nombre varchar(100) NOT NULL,
+	mar_id INT NOT NULL,
+	CONSTRAINT modelo_marca_pk PRIMARY KEY (mod_id),
+	CONSTRAINT modelo_marca_marca_FK FOREIGN KEY (mar_id) REFERENCES inventario_db.marca(mar_id)
+)
+ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE inventario_db.estado_inventario (
+	id int auto_increment NOT NULL,
+	nombre varchar(200) NOT NULL,
+	CONSTRAINT estado_inventario_pk PRIMARY KEY (id)
+)
+ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE inventario_db.tipo_inventario (
+	id_tipo_inv int auto_increment NOT NULL,
+	nombre_tipo_inv varchar(200) NOT NULL,
+	CONSTRAINT tipo_inventario_pk PRIMARY KEY (id_tipo_inv)
+)
+ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE inventario_db.inventario_digital (
+	id int auto_increment NOT NULL,
+	nombre_act_digital varchar(200) NOT NULL,
+	limite_equipos int NOT NULL,
+	id_inventario int NOT NULL,
+	fecha_vencimiento DATE NOT NULL,
+	estado bool NOT NULL,
+	CONSTRAINT NewTable_PK PRIMARY KEY (id),
+	CONSTRAINT inventario_digital_inventario_FK FOREIGN KEY (id_inventario) REFERENCES inventario_db.inventario(id_inventario)
+)
+ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE inventario_db.tipo_servicio (
+	tipo_servicio_id int NOT NULL,
+	tipo_servicio_nombre varchar(200) NOT NULL,
+	CONSTRAINT NewTable_PK PRIMARY KEY (tipo_servicio_id)
+)
+ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_0900_ai_ci;
+
+
 -- INSERTS --
 
 INSERT INTO categorias_equipos (nombre_categoria, descripcion) VALUES

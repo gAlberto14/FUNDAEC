@@ -6,6 +6,8 @@ use App\Models\Database;
 use App\Models\Usuario;
 use App\Models\Rol;
 use Exception;
+use PDO;
+
 class UsuarioController
 {
     public function index()
@@ -15,15 +17,22 @@ class UsuarioController
         $rolModel = new Rol($db);
 
         $usuarios = $userModel->listarUsuarios();
-        $roles = $rolModel->listarRoles();
+        //$roles = $rolModel->listarRoles();
 
         
         $currentView = 'users';
 
         $modulo = "Control de Usuarios";
 
-        $roles = $db->query("SELECT * FROM roles")->fetchAll(); 
+          $sqlRoles = "SELECT r.rol_id, r.rol_nombre, 
+                 COALESCE(GROUP_CONCAT(rp.permiso_id SEPARATOR ','), '') as permisos_ids
+                 FROM roles r
+                 LEFT JOIN rol_permiso rp ON r.rol_id = rp.rol_id
+                 GROUP BY r.rol_id, r.rol_nombre";
+    
+    $roles = $db->query($sqlRoles)->fetchAll(PDO::FETCH_ASSOC);
         $sedes = $db->query("SELECT * FROM sedes")->fetchAll();
+        $listaPermisos = $db->query("SELECT * FROM permisos")->fetchAll();
 
         include __DIR__ . '/../View/Usuarios.php';
     }

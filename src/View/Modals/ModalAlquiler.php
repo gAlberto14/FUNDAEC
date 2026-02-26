@@ -1,0 +1,100 @@
+<div id="modalNuevaCotizacion" class="hidden fixed inset-0 z-[999] flex items-start pt-10 justify-center bg-denim/20 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
+        
+        <button onclick="cerrarModalCotizacion()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
+            <i class="fas fa-times text-xl"></i>
+        </button>
+
+        <h2 class="text-2xl font-black text-denim mb-1">Calculadora de Alquiler</h2>
+        <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Cotización y estimación de costos</p>
+
+        <form action="/alquileres/guardar" method="POST" class="space-y-8">
+            
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Seleccionar Activo *</label>
+                <select required name="activo_id" id="activo-select" onchange="calcularTotal()" 
+                        class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all appearance-none">
+                    <option value="">Seleccionar...</option>
+                    <option value="1" data-tarifa="45000">Proyector EPSON X400 (Tarifa Base: $45.000/día)</option>
+                    <option value="2" data-tarifa="85000">Kit Sonido Bose L1 (Tarifa Base: $85.000/día)</option>
+                </select>
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Cliente *</label>
+                <input required name="cliente" type="text" placeholder="Nombre del cliente o empresa" 
+                       class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all" />
+            </div>
+            
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Cantidad de Días *</label>
+                <input required name="dias" type="number" id="dias-input" value="1" min="1" onchange="calcularTotal()"
+                       class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all" />
+            </div>
+
+            <div class="bg-white p-8 rounded-[2rem] border border-denim/10 shadow-lg space-y-4">
+                <h4 class="text-[10px] font-black text-cerulean uppercase tracking-[0.2em] mb-4 border-b border-denim/5 pb-4">Resumen Económico</h4>
+                
+                <div class="flex justify-between text-sm font-bold text-denim/70">
+                    <span>Subtotal (<span id="dias-texto">1</span> días)</span>
+                    <span>$<span id="subtotal-texto">0</span></span>
+                </div>
+                
+                <div class="flex justify-between text-sm font-bold text-denim/70 border-b border-denim/5 pb-4">
+                    <span>IVA (19%)</span>
+                    <span>$<span id="iva-texto">0</span></span>
+                </div>
+                
+                <div class="flex justify-between text-xl font-black text-denim pt-2 items-center">
+                    <span>Total Estimado</span>
+                    <span class="text-2xl">$<span id="total-texto">0</span></span>
+                </div>
+
+                <input type="hidden" name="subtotal" id="subtotal-hidden">
+                <input type="hidden" name="iva" id="iva-hidden">
+                <input type="hidden" name="total" id="total-hidden">
+            </div>
+
+            <div class="flex space-x-4 pt-4">
+                <button type="button" onclick="cerrarModalCotizacion()" 
+                        class="px-8 py-4 bg-eggshell text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest hover:brightness-95 transition-all">
+                    Cancelar
+                </button>
+                <button type="submit" 
+                        class="flex-1 py-4 bg-denim text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl flex items-center justify-center space-x-2 hover:scale-[1.02] active:scale-95 transition-all">
+                    <i class="far fa-file-alt"></i>
+                    <span>Generar Cotización PDF</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function calcularTotal() {
+    const activoSelect = document.getElementById('activo-select');
+    const diasInput = document.getElementById('dias-input');
+    
+    const selectedOption = activoSelect.options[activoSelect.selectedIndex];
+    const tarifa = parseFloat(selectedOption.getAttribute('data-tarifa')) || 0;
+    const dias = parseInt(diasInput.value) || 1;
+    
+    const subtotal = tarifa * dias;
+    const iva = subtotal * 0.19;
+    const total = subtotal + iva;
+    
+    // Actualizar textos
+    document.getElementById('dias-texto').textContent = dias;
+    document.getElementById('subtotal-texto').textContent = subtotal.toLocaleString('es-CO');
+    document.getElementById('iva-texto').textContent = iva.toLocaleString('es-CO');
+    document.getElementById('total-texto').textContent = total.toLocaleString('es-CO');
+    
+    // Actualizar campos ocultos
+    document.getElementById('subtotal-hidden').value = subtotal;
+    document.getElementById('iva-hidden').value = iva;
+    document.getElementById('total-hidden').value = total;
+}
+
+// Inicializar cálculo al cargar
+document.addEventListener('DOMContentLoaded', calcularTotal);
+</script>

@@ -5,31 +5,47 @@ $modulo = "Administración de Seguridad";
 ?>
 
 <div class="space-y-8 animate-in fade-in duration-700 pb-10">
-    
+
     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
             <h1 class="text-4xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
             <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Control de acceso dinámico y roles institucionales</p>
         </div>
-        
+
         <div class="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
             <div class="flex bg-white p-2 rounded-[2rem] border border-denim/5 shadow-sm">
-                <a href="/usuarios?tab=users" 
-                   class="flex items-center space-x-2 px-6 py-2.5 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all <?= $activeTab === 'users' ? 'bg-denim text-white shadow-md' : 'text-denim/40 hover:text-denim' ?>">
+                <a href="/usuarios?tab=users"
+                    class="flex items-center space-x-2 px-6 py-2.5 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all <?= $activeTab === 'users' ? 'bg-denim text-white shadow-md' : 'text-denim/40 hover:text-denim' ?>">
                     <i class="fas fa-user-shield mr-2"></i>
                     <span>Personal</span>
                 </a>
-                <a href="/usuarios?tab=roles" 
-                   class="flex items-center space-x-2 px-6 py-2.5 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all <?= $activeTab === 'roles' ? 'bg-denim text-white shadow-md' : 'text-denim/40 hover:text-denim' ?>">
+                <a href="/usuarios?tab=roles"
+                    class="flex items-center space-x-2 px-6 py-2.5 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all <?= $activeTab === 'roles' ? 'bg-denim text-white shadow-md' : 'text-denim/40 hover:text-denim' ?>">
                     <i class="fas fa-shield-alt mr-2"></i>
                     <span>Roles</span>
                 </a>
+                <a href="/usuarios?tab=permisos"
+                    class="flex items-center space-x-2 px-6 py-2.5 rounded-[1.5rem] text-[10px] font-black uppercase tracking-widest transition-all <?= $activeTab === 'permisos' ? 'bg-denim text-white shadow-md' : 'text-denim/40 hover:text-denim' ?>">
+                    <i class="fas fa-key mr-2"></i>
+                    <span>Permisos</span>
+                </a>
             </div>
 
-            <button onclick="<?= $activeTab === 'roles' ? 'abrirModalRol()' : 'abrirModalUsuario()' ?>" 
-                    class="flex w-full sm:w-auto items-center justify-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+            <?php
+            // Configuración del botón según la pestaña activa
+            $btnConfig = [
+                'roles' => ['function' => 'abrirModalRol()', 'text' => 'Crear Rol'],
+                'users' => ['function' => 'abrirModalUsuario()', 'text' => 'Crear Usuario'],
+                'permisos' => ['function' => 'abrirModalPermiso()', 'text' => 'Crear Permiso']
+            ];
+
+            $currentBtn = $btnConfig[$activeTab] ?? $btnConfig['users'];
+            ?>
+
+            <button onclick="<?= $currentBtn['function'] ?>"
+                class="flex w-full sm:w-auto items-center justify-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
                 <i class="fas fa-plus mr-2"></i>
-                <span><?= $activeTab === 'roles' ? 'Crear Rol' : 'Crear Usuario' ?></span>
+                <span><?= $currentBtn['text'] ?></span>
             </button>
         </div>
     </div>
@@ -38,8 +54,8 @@ $modulo = "Administración de Seguridad";
         <div class="bg-white rounded-[2rem] p-3 pl-6 pr-6 shadow-sm border border-denim/5 flex items-center justify-between">
             <div class="flex items-center space-x-3 w-full lg:w-1/2">
                 <i class="fas fa-search text-denim/30"></i>
-                <input type="text" id="local-search" placeholder="Filtrar usuarios por nombre o sede..." 
-                       class="w-full bg-transparent border-none outline-none text-sm font-bold text-denim placeholder:text-denim/30">
+                <input type="text" id="local-search" placeholder="Filtrar usuarios por nombre o sede..."
+                    class="w-full bg-transparent border-none outline-none text-sm font-bold text-denim placeholder:text-denim/30">
             </div>
             <div class="hidden md:flex items-center border-l border-denim/10 pl-6 h-8">
                 <span class="text-[10px] font-black text-denim/30 uppercase tracking-[0.2em]">Registros: <?= count($usuarios) ?></span>
@@ -53,8 +69,8 @@ $modulo = "Administración de Seguridad";
                         <div class="flex items-center space-x-5">
                             <div class="relative">
                                 <div class="w-16 h-16 rounded-[1.5rem] overflow-hidden border-2 border-denim/5">
-                                    <img src="https://ui-avatars.com/api/?name=<?= urlencode($user['primer_nombre']) ?>&background=random" 
-                                         class="w-full h-full object-cover <?= $user['estado'] == 0 ? 'grayscale opacity-70' : '' ?>">
+                                    <img src="https://ui-avatars.com/api/?name=<?= urlencode($user['primer_nombre']) ?>&background=random"
+                                        class="w-full h-full object-cover <?= $user['estado'] == 0 ? 'grayscale opacity-70' : '' ?>">
                                 </div>
                                 <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-sm <?= $user['estado'] == 1 ? 'bg-keylime text-denim' : 'bg-red-500 text-white' ?>">
                                     <i class="fas <?= $user['estado'] == 1 ? 'fa-check' : 'fa-times' ?> text-[10px]"></i>
@@ -68,20 +84,20 @@ $modulo = "Administración de Seguridad";
                             </div>
                         </div>
                     </div>
-                                   <div class="bg-eggshell/40 rounded-[2rem] p-6 mt-8 space-y-4 border border-denim/5 flex-1">
-                    <div class="flex items-center space-x-3 text-denim/60">
-                        <i class="far fa-envelope text-sm w-4 text-center"></i>
-                        <span class="text-xs font-bold truncate"><?= $user['correo'] ?></span>
+                    <div class="bg-eggshell/40 rounded-[2rem] p-6 mt-8 space-y-4 border border-denim/5 flex-1">
+                        <div class="flex items-center space-x-3 text-denim/60">
+                            <i class="far fa-envelope text-sm w-4 text-center"></i>
+                            <span class="text-xs font-bold truncate"><?= $user['correo'] ?></span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-denim/60">
+                            <i class="fas fa-map-marker-alt text-sm w-4 text-center"></i>
+                            <span class="text-xs font-bold truncate"><?= $user['sede_nombre'] ?? 'Sede Principal' ?></span>
+                        </div>
                     </div>
-                    <div class="flex items-center space-x-3 text-denim/60">
-                        <i class="fas fa-map-marker-alt text-sm w-4 text-center"></i>
-                        <span class="text-xs font-bold truncate"><?= $user['sede_nombre'] ?? 'Sede Principal' ?></span>
-                    </div>
-                </div>
                     <div class="flex items-center space-x-3 mt-6">
                         <button class="flex-1 py-3.5 bg-eggshell/60 text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-denim hover:text-white transition-all">Configurar</button>
                         <a href="/usuarios/cambiarEstado?cedula=<?= $user['usuario_cedula'] ?>&estado=<?= $user['estado'] ?>"
-                           class="flex-1 text-center py-3.5 <?= $user['estado'] == 1 ? 'bg-red-50 text-red-600 hover:bg-red-600' : 'bg-green-50 text-green-700 hover:bg-green-700' ?> rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
+                            class="flex-1 text-center py-3.5 <?= $user['estado'] == 1 ? 'bg-red-50 text-red-600 hover:bg-red-600' : 'bg-green-50 text-green-700 hover:bg-green-700' ?> rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
                             <?= $user['estado'] == 1 ? 'Desactivar' : 'Reactivar' ?>
                         </a>
                     </div>
@@ -105,20 +121,88 @@ $modulo = "Administración de Seguridad";
                     <tr>
                         <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Rol</th>
                         <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Permisos</th>
-                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Acción</th>
+                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Editar</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/5">
                     <?php foreach ($roles as $r): ?>
-                    <tr class="hover:bg-eggshell/30 transition-all">
-                        <td class="px-6 py-6 text-sm font-black uppercase"><?= $r['rol_nombre'] ?></td>
-                        <td class="px-6 py-6 text-xs text-denim/60">Acceso total al módulo</td>
-                        <td class="px-6 py-6 text-center">
-                            <button class="w-8 h-8 rounded-full bg-eggshell border border-denim/10 flex items-center justify-center hover:text-cerulean transition-all mx-auto">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                        </td>
+                        <tr class="hover:bg-eggshell/30 transition-all">
+                            <td class="px-6 py-6 text-sm font-black uppercase"><?= $r['rol_nombre'] ?></td>
+                            <td class="px-6 py-6 text-xs text-denim/60">
+                                <?php
+
+                                if (!empty($r['permisos_ids'])) {
+                                    $permisosArray = explode(',', $r['permisos_ids']);
+                                    $cantidadPermisos = count($permisosArray);
+
+                                    $nombresPermisos = [];
+                                    foreach ($permisosArray as $pid) {
+                                        foreach ($listaPermisos as $p) {
+                                            if ($p['id'] == trim($pid)) {
+                                                $nombresPermisos[] = $p['nombre_permiso'];
+                                                break;
+                                            }
+                                        }
+                                    }
+
+
+                                    echo '<div class="flex flex-wrap gap-1.5 items-center">';
+                                    for ($i = 0; $i < min(2, count($nombresPermisos)); $i++) {
+                                        echo '<span class="inline-block px-2.5 py-1 bg-cerulean/10 text-cerulean text-[9px] font-bold uppercase tracking-wide rounded-lg border border-cerulean/20">' . htmlspecialchars($nombresPermisos[$i]) . '</span>';
+                                    }
+
+
+                                    if ($cantidadPermisos > 2) {
+                                        echo '<span class="text-[9px] font-bold text-denim/50">+' . ($cantidadPermisos - 2) . ' más</span>';
+                                    }
+                                    echo '</div>';
+                                } else {
+                                    echo '<span class="text-xs text-denim/40 italic">Sin permisos</span>';
+                                }
+                                ?>
+
+                            </td>
+                            <td class="px-6 py-6 text-center">
+                                <button onclick='abrirModalEditarRol(<?= json_encode($r["rol_id"]) ?>, <?= json_encode($r["rol_nombre"]) ?>, <?= json_encode($r["permisos_ids"] ?? "") ?>)'
+                                    class="w-8 h-8 rounded-full bg-eggshell border border-denim/10 flex items-center justify-center hover:text-cerulean transition-all mx-auto">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php elseif ($activeTab === 'permisos'): ?>
+
+        <div class="bg-white rounded-[3.5rem] border border-denim/5 shadow-2xl overflow-hidden p-8 lg:p-12 animate-in slide-in-from-bottom-4 duration-500">
+            <div class="flex items-center space-x-4 mb-8 border-b border-denim/5 pb-6">
+                <div class="w-12 h-12 rounded-2xl bg-cerulean/10 flex items-center justify-center text-cerulean border border-cerulean/20">
+                    <i class="fas fa-key mr-2-alt"></i>
+                </div>
+                <div>
+                    <h3 class="font-black text-denim uppercase tracking-widest text-sm">Permisos</h3>
+                    <p class="text-[10px] font-bold text-denim/40 mt-1">Configuración de accesos</p>
+                </div>
+            </div>
+            <table class="w-full text-left">
+                <thead>
+                    <tr>
+                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Nombre</th>
+                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Editar</th>
                     </tr>
+                </thead>
+                <tbody class="divide-y divide-denim/5">
+                    <?php foreach ($listaPermisos as $lp): ?>
+                        <tr class="hover:bg-eggshell/30 transition-all">
+                            <td class="px-6 py-6 text-sm font-black uppercase"><?= $lp['nombre_permiso'] ?></td>
+                            <td class="px-6 py-6 text-center">
+                                <button onClick='abrirModalEditarPermiso(<?= json_encode($lp['id']) ?>, <?= json_encode($lp['nombre_permiso']) ?>)'
+                                    class="w-8 h-8 rounded-full bg-eggshell border border-denim/10 flex items-center justify-center hover:text-cerulean transition-all mx-auto">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </td>
+                        </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
@@ -128,25 +212,94 @@ $modulo = "Administración de Seguridad";
 
 <?php include __DIR__ . '/Modals/ModalUsuario.php'; ?>
 <?php include __DIR__ . '/Modals/ModalRol.php'; ?>
+<?php include __DIR__ . '/Modals/ModalEditarRol.php'; ?>
+<?php include __DIR__ . '/Modals/ModalPermisos.php'; ?>
+<?php include __DIR__ . '/Modals/ModalEditarPermiso.php'; ?>
 
 <script>
-
-function abrirModalUsuario() { document.getElementById('modalNuevoUsuario').classList.remove('hidden'); }
-function cerrarModalUsuario() { document.getElementById('modalNuevoUsuario').classList.add('hidden'); }
-function abrirModalRol() { document.getElementById('modalNuevoRol').classList.remove('hidden'); }
-function cerrarModalRol() { document.getElementById('modalNuevoRol').classList.add('hidden'); }
-
-
-document.addEventListener('DOMContentLoaded', function() {
-    const localSearch = document.getElementById('local-search');
-    if (localSearch) {
-        localSearch.addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase();
-            document.querySelectorAll('.grid > div').forEach(card => {
-                const name = card.querySelector('h3').textContent.toLowerCase();
-                card.style.display = name.includes(term) ? 'flex' : 'none';
-            });
-        });
+    function abrirModalUsuario() {
+        document.getElementById('modalNuevoUsuario').classList.remove('hidden');
     }
-});
+
+    function cerrarModalUsuario() {
+        document.getElementById('modalNuevoUsuario').classList.add('hidden');
+    }
+
+    function abrirModalRol() {
+        document.getElementById('modalNuevoRol').classList.remove('hidden');
+    }
+
+    function cerrarModalRol() {
+        document.getElementById('modalNuevoRol').classList.add('hidden');
+    }
+
+    function abrirModalEditarRol(id, nombre, permisosIdsString) {
+        console.log("Editando Rol:", id, nombre, "Permisos:", permisosIdsString);
+
+        const modal = document.getElementById('modalEditarRol');
+        const inputId = document.getElementById('edit_rol_id');
+        const inputNombre = document.getElementById('edit_rol_nombre');
+
+        if (!modal || !inputId || !inputNombre) return;
+
+        inputId.value = id;
+        inputNombre.value = nombre;
+
+        // Limpiar todos los checks
+        const checks = document.querySelectorAll('.check-permiso');
+        checks.forEach(c => c.checked = false);
+
+        // Si el string no está vacío, marcar los que coincidan
+        if (permisosIdsString && permisosIdsString.trim() !== "") {
+            const permisosArray = permisosIdsString.split(',');
+
+            permisosArray.forEach(pId => {
+                const checkbox = document.querySelector(`.check-permiso[value="${pId.trim()}"]`);
+                if (checkbox) checkbox.checked = true;
+            });
+        }
+
+        modal.classList.remove('hidden');
+    }
+
+    function cerrarModalEditarRol() {
+        document.getElementById('modalEditarRol').classList.add('hidden');
+    }
+    function abrirModalPermiso() {
+        document.getElementById('modalNuevoPermiso').classList.remove('hidden');
+    }
+
+    function cerrarModalPermiso() {
+        document.getElementById('modalNuevoPermiso').classList.add('hidden');
+    }
+
+    function abrirModalEditarPermiso(id, nombre) {
+        const modal = document.getElementById('modalEditarPermiso');
+        const inputId = document.getElementById('edit_permiso_id');
+        const inputNombre = document.getElementById('edit_permiso_nombre');
+
+        if (!modal || !inputId || !inputNombre) return;
+
+        inputId.value = id;
+        inputNombre.value = nombre;
+
+        modal.classList.remove('hidden');
+    }
+    
+    function cerrarModalEditarPermiso() {
+        document.getElementById('modalEditarPermiso').classList.add('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const localSearch = document.getElementById('local-search');
+        if (localSearch) {
+            localSearch.addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                document.querySelectorAll('.grid > div').forEach(card => {
+                    const name = card.querySelector('h3').textContent.toLowerCase();
+                    card.style.display = name.includes(term) ? 'flex' : 'none';
+                });
+            });
+        }
+    });
 </script>

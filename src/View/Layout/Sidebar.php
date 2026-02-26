@@ -16,8 +16,8 @@
                 ['id' => '', 'label' => 'Inicio', 'icon' => 'fa-th-large']
             ],
             'Activos' => [
-                ['id' => 'inventory', 'label' => 'Inventario Físico', 'icon' => 'fa-box'],
-                ['id' => 'rentals', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag'],
+                ['id' => 'inventario/fisico', 'label' => 'Inventario Físico', 'icon' => 'fa-box'],
+                ['id' => 'alquiler', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag'],
                 ['id' => 'qr', 'label' => 'Verificación QR', 'icon' => 'fa-qrcode']
             ],
             'Operaciones' => [
@@ -26,7 +26,7 @@
                 ['id' => 'audit', 'label' => 'Auditorías', 'icon' => 'fa-clipboard-check']
             ],
             'Administración' => [
-                ['id' => 'licencias', 'label' => 'Licencias', 'icon' => 'fa-key'],
+                ['id' => 'inventario/digital', 'label' => 'Licencias', 'icon' => 'fa-key'],
                 ['id' => 'usuarios', 'label' => 'Usuarios', 'icon' => 'fa-users'], 
                 ['id' => 'configuracion', 'label' => 'Configuración', 'icon' => 'fa-cogs']
             ]

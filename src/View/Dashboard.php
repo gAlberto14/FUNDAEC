@@ -70,7 +70,7 @@
                         <tbody class="divide-y divide-slate-100">
                             <?php foreach ($equipos as $equipo): ?>
                             <tr class="hover:bg-slate-50 transition-all">
-                                <td class="p-6 font-black text-xs text-denim"><?= $equipo['nombre_inventario'] ?></td>
+                                <td class="p-6 font-black text-xs text-denim"><?= $equipo['nombre_activo'] ?></td>
                                 <td class="p-6 text-xs font-black text-slate-500 uppercase"><?= $equipo['nombre_categoria'] ?></td>
                                 <td class="p-6">
                                     <span class="px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest border <?= $equipo['estado'] == 1 ? 'bg-green-100 text-green-800 border-green-200' : 'bg-red-50 text-red-800 border-red-200' ?>">

@@ -1,4 +1,4 @@
-<header class="h-20 flex items-center justify-between px-8 border-b shrink-0 z-30 bg-eggshell border-denim/5 text-denim">
+<header class="h-20 flex items-center justify-between px-8 border-b shrink-0 z-30 bg-app-bg border-denim/5 text-denim">
     <div class="flex items-center space-x-6">
         <div class="flex flex-col">
             <h2 class="text-xl font-black tracking-tight"> <?= $modulo ?? 'Panel' ?></h2>

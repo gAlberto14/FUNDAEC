@@ -24,7 +24,7 @@ class HelpersController {
      $sedes = $db->query("SELECT * FROM sedes")->fetchAll();
 
 
-    include __DIR__ . '/../View/Modals/ModalUsuarios.php';
+    include __DIR__ . '/../View/Modals/ModalUsuario.php';
    }
 }
 ?>

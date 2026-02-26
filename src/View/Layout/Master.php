@@ -14,6 +14,7 @@
                         cerulean: '#0369a1',
                         keylime: '#d9f99d',
                         eggshell: '#f8fafc',
+                        'app-bg': '#f5f5f0',
                     }
                 }
             }
@@ -24,7 +25,7 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
     </style>
 </head>
-<body class="bg-eggshell flex h-screen overflow-hidden">
+<body class="bg-app-bg flex h-screen overflow-hidden">
 
     <?php include __DIR__ . '/Sidebar.php'; ?>
 

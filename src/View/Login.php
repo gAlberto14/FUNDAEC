@@ -13,6 +13,7 @@
                         cerulean: '#0369a1',
                         keylime: '#d9f99d',
                         eggshell: '#f8fafc',
+                        'app-bg': '#f5f5f0',
                     }
                 }
             }

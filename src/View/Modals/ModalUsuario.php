@@ -1,7 +1,7 @@
 <div id="modalNuevoUsuario" class="hidden fixed inset-0 z-[999] flex items-start pt-10 justify-center bg-denim/20 backdrop-blur-[2px] p-4">
     <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
         
-        <button onclick="cerrarModal()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
+        <button onclick="cerrarModalUsuario()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
             <i class="fas fa-times text-xl"></i>
         </button>
 
@@ -75,7 +75,7 @@
             <input type="hidden" name="estado" value="1">
 
             <div class="flex gap-4 pt-6">
-                <button type="button" onclick="cerrarModal()" class="flex-1 py-4 bg-eggshell text-denim rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-colors">Cancelar</button>
+                <button type="button" onclick="cerrarModalUsuario()" class="flex-1 py-4 bg-eggshell text-denim rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-colors">Cancelar</button>
                 <button type="submit" class="flex-1 py-4 bg-denim text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-denim/20 hover:scale-[1.02] transition-transform">Guardar Usuario</button>
             </div>
         </form>
