@@ -1,6 +1,7 @@
 <?php
-session_start(); 
-
+session_start();
+mb_internal_encoding('UTF-8');
+header('Content-Type: text/html; charset=UTF-8');
 
 spl_autoload_register(function ($class) {
     $prefix = 'App\\';
