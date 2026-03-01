@@ -49,19 +49,20 @@ class InventarioFisicoController
                 $stmtInventario = $db->prepare($sqlInventario);
                 $stmtInventario->execute([
                     $_POST['nombre_inventario'],
-                    $_POST['tipo_inventario'],
                     $_POST['id_ubicacion']
                 ]);
 
                 $id_inventario = $db->lastInsertId();
-
+                $iva = 19;
                 // 2. Insertar en tabla inventario_fisico
                 $sqlFisico = "INSERT INTO inventario_fisico 
-                          (nombre_activo, serial, estado, fecha_incorporacion, fecha_baja, 
-                           valor_unitario, id_categoria, id_inventario, marca, modelo, codigo, stock) 
-                          VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+              (nombre_activo, serial, estado, fecha_incorporacion, fecha_baja, 
+               valor_unitario, id_categoria, id_inventario, marca, modelo, codigo, stock, iva) 
+              VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                 $stmtFisico = $db->prepare($sqlFisico);
+
+
                 $stmtFisico->execute([
                     $_POST['nombre_activo'],
                     $_POST['serial'] ?: null,
@@ -73,15 +74,24 @@ class InventarioFisicoController
                     $_POST['marca'],
                     $_POST['modelo'],
                     $_POST['codigo'] ?: null,
-                    $_POST['stock']
-                ]);
 
+                    $_POST['stock'],
+
+                    $iva
+
+                ]);
+                $bitacora = new \App\Models\Auditoria($db);
+                $bitacora->crear(
+                    'CREAR',
+                    "Nuevo activo físico creado: {$_POST['nombre_activo']} (ID: $id_inventario)",
+                    'INVENTARIO_FISICO'
+                );
                 $db->commit();
-                header("Location: /inventarioFisico?success=1");
+                header("Location: /inventario/fisico?success=1");
                 exit;
             } catch (\Exception $e) {
                 $db->rollBack();
-                header("Location: /inventarioFisico?error=" . urlencode($e->getMessage()));
+                header("Location: /inventario/fisico?error=" . urlencode($e->getMessage()));
                 exit;
             }
         }

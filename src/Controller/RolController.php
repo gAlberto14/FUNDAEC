@@ -49,7 +49,12 @@ class RolController
                     $stmtPermiso = $db->prepare($sqlPermiso);
                     $stmtPermiso->execute([$idRol, $permiso_id]);
                 }
-
+                $bitacora = new \App\Models\Auditoria($db);
+                $bitacora->crear(
+                    'CREAR', 
+                    "Nuevo rol creado: {$_POST['rol_nombre']} (ID: $idRol)",
+                    'ROLES'
+                );
                 $db->commit();
                 header("Location: /usuarios?tab=roles&success=1");
             } catch (Exception $e) {
@@ -79,7 +84,12 @@ class RolController
                 foreach ($permisos_ids as $p_id) {
                     $stmtPermiso->execute([$rol_id, $p_id]);
                 }
-
+                $bitacora = new \App\Models\Auditoria($db);
+                $bitacora->crear(
+                    'EDITAR', 
+                    "Rol actualizado: $rol_nombre (ID: $rol_id)",
+                    'ROLES'
+                );
                 $db->commit();
                 header("Location: /usuarios?tab=roles&update=1");
             } catch (Exception $e) {

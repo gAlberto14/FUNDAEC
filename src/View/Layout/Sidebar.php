@@ -17,13 +17,17 @@
             ],
             'Activos' => [
                 ['id' => 'inventario/fisico', 'label' => 'Inventario Físico', 'icon' => 'fa-box'],
-                ['id' => 'alquiler', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag'],
+                ['id' => 'alquileres', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag'],
                 ['id' => 'qr', 'label' => 'Verificación QR', 'icon' => 'fa-qrcode']
             ],
             'Operaciones' => [
-                ['id' => 'loans', 'label' => 'Préstamos', 'icon' => 'fa-exchange-alt'],
+                ['id' => 'prestamos', 'label' => 'Préstamos', 'icon' => 'fa-exchange-alt'],
                 ['id' => 'calendar', 'label' => 'Calendario', 'icon' => 'fa-calendar-alt'],
-                ['id' => 'audit', 'label' => 'Auditorías', 'icon' => 'fa-clipboard-check']
+                ['id' => 'auditoria', 'label' => 'Auditorías', 'icon' => 'fa-clipboard-check']
+            ],
+            'Análisis' => [
+                ['id' => 'reportes', 'label' => 'Reportes', 'icon' => 'fa-chart-bar'],
+                ['id' => 'economico', 'label' => 'Económico', 'icon' => 'fa-dollar-sign'],
             ],
             'Administración' => [
                 ['id' => 'inventario/digital', 'label' => 'Licencias', 'icon' => 'fa-key'],

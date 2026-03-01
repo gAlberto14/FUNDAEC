@@ -35,6 +35,12 @@ class DashboardController {
         $db = (new Database())->getConnection();
         $stmt = $db->prepare("UPDATE inventario SET estado = :est WHERE id_inventario = :id");
         $stmt->execute([':est' => $nuevoEstado, ':id' => $id]);
+            $bitacora = new \App\Models\Auditoria($db);
+            $bitacora->crear(
+                'EDITAR', 
+                "Estado del equipo ID $id actualizado a '$nuevoEstado'",
+                'INVENTARIO'
+            );
         echo json_encode(['status' => 'success']);
     }
 }
