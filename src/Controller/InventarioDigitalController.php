@@ -54,7 +54,12 @@ class InventarioDigitalController {
                 $_POST['fecha_vencimiento'] ?: null,
                 $_POST['tipo_servicio']
             ]);
-
+            $bitacora = new \App\Models\Auditoria($db);
+            $bitacora->crear(
+                'CREAR', 
+                "Nuevo activo digital creado: {$_POST['nombre_act_digital']} (ID: $id_inventario)",
+                'INVENTARIO_DIGITAL'
+            );
             $db->commit();
             header("Location: /inventario/digital?success=1");
             exit;

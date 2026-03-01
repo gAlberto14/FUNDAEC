@@ -15,6 +15,7 @@ spl_autoload_register(function ($class) {
 $full_route = $_SERVER['REQUEST_URI'] ?? '/';
 $route = explode('?', $full_route)[0];
 
+date_default_timezone_set('America/Bogota');
 
 if ($route === '/auth/login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $controller = new \App\Controller\AuthController();
@@ -62,12 +63,32 @@ else if($route === '/inventario/fisico') {
     $modulo = "Gestion de Inventario";
 }
 
-else if($route === '/alquiler') {
+else if($route === '/alquileres') {
     $controller = new \App\Controller\AlquilerController();
     $controller->index();
     $modulo = "Alquileres";
 }
+elseif ($route === '/notificaciones') {
+    $controller = new \App\Controller\NotificacionController();
+    $controller->index();
+    $modulo = "Centro de Notificaciones";
+}
 
+elseif ($route === '/prestamos') {
+    $controller = new \App\Controller\PrestamoController();
+    $controller->index();
+    $modulo = "Registro de Préstamos";
+}
+elseif ($route === '/auditoria') {
+    $controller = new \App\Controller\AuditoriaController();
+    $controller->index();
+    $modulo = "Bitácora de Auditoría";
+}
+elseif ($route === '/reportes') {
+    $controller = new \App\Controller\ReporteController();
+    $controller->index();
+    $modulo = "Reportes Operativos";
+}
 elseif ($route === '/buscar') {
     $dashboard = new \App\Controller\DashboardController();
     $dashboard->buscar();
@@ -125,6 +146,65 @@ else if($route === '/inventario/digital/guardar') {
     $controller->guardarActivoDigital();
     exit;
 }
+
+elseif ($route === '/alquileres/guardar') {
+    $controller = new \App\Controller\AlquilerController();
+    $controller->guardar();
+    exit;
+}
+
+elseif ($route === '/alquileres/cambiarEstado') {
+    $controller = new \App\Controller\AlquilerController();
+    $controller->cambiarEstado();
+    exit;
+}
+
+elseif ($route === '/prestamos/guardar') {
+    $controller = new \App\Controller\PrestamoController();
+    $controller->guardar();
+    exit;
+}
+
+elseif ($route === '/prestamos/finalizar') {
+    $controller = new \App\Controller\PrestamoController();
+    $controller->finalizar();
+    exit;
+}
+
+elseif ($route === '/notificaciones/marcarLeida') {
+    $controller = new \App\Controller\NotificacionController();
+    $controller->marcarLeida();
+    exit;
+}
+
+elseif ($route === '/notificaciones/marcarTodasLeidas') {
+    $controller = new \App\Controller\NotificacionController();
+    $controller->marcarTodasLeidas();
+    exit;
+}
+
+elseif ($route === '/notificaciones/eliminar') {
+    $controller = new \App\Controller\NotificacionController();
+    $controller->eliminar();
+    exit;
+}
+
+elseif ($route === '/notificaciones/checkVencimientos') {
+    $controller = new \App\Controller\NotificacionController();
+    $controller->checkVencimientos();
+    exit;
+}
+elseif ($route === '/reportes/exportar') {
+    $controller = new \App\Controller\ReporteController();
+    $controller->exportarExcel();
+    exit;
+}
+elseif ($route === '/reportes/api/datos') {
+    $controller = new \App\Controller\ReporteController();
+    $controller->obtenerDatosGrafico();
+    exit;
+}
+
 else {
     http_response_code(404);
     echo "Página no encontrada";

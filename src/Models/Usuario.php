@@ -52,6 +52,12 @@ class Usuario {
             ':pass'     => $passwordHash,
             ':cedula'   => $datos['cedula']
         ]);
+        $bitacora = new \App\Models\Auditoria($this->conn);
+        $bitacora->crear(
+            'EDITAR', 
+            "Nuevo usuario creado: {$datos['primer_nombre']} {$datos['primer_apellido']} (Cédula: {$datos['cedula']})",
+            'USUARIOS'
+        );
 
         $this->conn->commit();
         return true;

@@ -76,7 +76,12 @@ class UsuarioController
                 $_POST['usuario_cedula']
             ]);
 
-
+            $bitacora = new \App\Models\Auditoria($db);
+            $bitacora->crear(
+                'CREAR', 
+                "Nuevo usuario creado: {$_POST['primer_nombre']} {$_POST['primer_apellido']} (Cédula: {$_POST['usuario_cedula']})",
+                'USUARIOS'
+            );
             $db->commit();
             header("Location: /usuarios?success=1");
 
@@ -104,7 +109,12 @@ public function cambiarEstado() {
         $sql = "UPDATE usuarios SET estado = ? WHERE usuario_cedula = ?";
         $stmt = $db->prepare($sql);
         $stmt->execute([$nuevoEstado, $cedula]);
-
+        $bitacora = new \App\Models\Auditoria($db);
+        $bitacora->crear(
+            'EDITAR', 
+            "Estado del usuario con cédula $cedula cambiado a " . ($nuevoEstado == 1 ? 'activo' : 'inactivo'),
+            'USUARIOS'
+        );
       
         header("Location: /usuarios"); 
         exit(); // Siempre exit después de un header Location
