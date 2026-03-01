@@ -41,7 +41,7 @@ class Usuario {
         ]);
 
         
-        $sqlCreds = "INSERT INTO credenciales_ingreso (nombre_usuario, contraseña, usuario_cedula) 
+        $sqlCreds = "INSERT INTO credenciales_ingreso (nombre_usuario, contrasena, usuario_cedula) 
                      VALUES (:username, :pass, :cedula)";
         
         $stmtCreds = $this->conn->prepare($sqlCreds);

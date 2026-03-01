@@ -80,7 +80,7 @@ DROP TABLE IF EXISTS `credenciales_ingreso`;
 CREATE TABLE `credenciales_ingreso` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nombre_usuario` varchar(100) NOT NULL,
-  `contrase├▒a` varchar(250) NOT NULL,
+  `contrasena` varchar(250) NOT NULL,
   `usuario_cedula` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_credenciales` (`usuario_cedula`),

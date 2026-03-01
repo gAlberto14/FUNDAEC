@@ -63,7 +63,7 @@ class UsuarioController
                 $_POST['sede']
             ]);
 
-            $sqlCreds = "INSERT INTO credenciales_ingreso (nombre_usuario, contraseña, usuario_cedula) 
+            $sqlCreds = "INSERT INTO credenciales_ingreso (nombre_usuario, contrasena, usuario_cedula) 
                          VALUES (?, ?, ?)";
             
             // Encriptar la contraseña
