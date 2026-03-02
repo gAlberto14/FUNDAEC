@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Controller;
 
 use App\Models\Database;
@@ -13,7 +14,7 @@ class NotificacionController
         $notificacionModel = new Notificacion($db);
 
         $filtro = $_GET['filtro'] ?? 'all';
-        
+
         $notificaciones = $notificacionModel->obtenerTodas($filtro);
         $noLeidas = $notificacionModel->contarNoLeidas();
 
@@ -74,11 +75,14 @@ class NotificacionController
     public function checkVencimientos()
     {
         $resultado = \App\Tasks\NotificacionVencida::ejecutar();
-        
+
         echo json_encode([
             'success' => true,
             'prestamos_vencidos' => $resultado['prestamos_vencidos'],
-            'alquileres_por_vencer' => $resultado['alquileres_por_vencer']
+            'prestamos_por_vencer' => $resultado['prestamos_por_vencer'],
+            'alquileres_vencidos' => $resultado['alquileres_vencidos'],
+            'alquileres_por_vencer' => $resultado['alquileres_por_vencer'],
+            'total' => array_sum($resultado)
         ]);
         exit;
     }

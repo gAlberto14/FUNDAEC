@@ -5,6 +5,8 @@ namespace App\Controller;
 use App\Models\Inventario;
 use App\Models\Database;
 use PDO;
+use App\Models\Configuracion;
+use App\Models\Notificacion;
 
 class InventarioFisicoController
 {
@@ -38,7 +40,8 @@ class InventarioFisicoController
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db = (new Database())->getConnection();
-
+             $config = Configuracion::getInstance($db);
+        $notificacion = new Notificacion($db);
             try {
                 $db->beginTransaction();
 
@@ -86,6 +89,26 @@ class InventarioFisicoController
                     "Nuevo activo físico creado: {$_POST['nombre_activo']} (ID: $id_inventario)",
                     'INVENTARIO_FISICO'
                 );
+                            $stockActual = $_POST['stock'];
+            $umbralCritico = $config->getUmbralStockCritico();
+            
+            // Si el stock está por debajo del umbral configurado
+            if ($stockActual <= $umbralCritico) {
+                $notificacion->crear(
+                    'alerta',
+                    'Stock Crítico Detectado',
+                    "El activo {$_POST['nombre_activo']} tiene solo {$stockActual} unidades disponibles. Umbral crítico: {$umbralCritico}",
+                    'alta',
+                    $id_inventario,
+                    'inventario_fisico'
+                );
+                
+                // Si está configurado para notificar al director
+                if ($config->obtener('stock_notificar_director')) {
+                    // Aquí podrías enviar un email adicional
+                    // $this->enviarEmailDirector(...);
+                }
+            }
                 $db->commit();
                 header("Location: /inventario/fisico?success=1");
                 exit;

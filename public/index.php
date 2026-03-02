@@ -12,6 +12,7 @@ spl_autoload_register(function ($class) {
     if (file_exists($file)) require $file;
 });
 
+
 $full_route = $_SERVER['REQUEST_URI'] ?? '/';
 $route = explode('?', $full_route)[0];
 
@@ -88,6 +89,16 @@ elseif ($route === '/reportes') {
     $controller = new \App\Controller\ReporteController();
     $controller->index();
     $modulo = "Reportes Operativos";
+}
+elseif ($route === '/configuracion') {
+    $controller = new \App\Controller\ConfiguracionController();
+    $controller->index();
+    $modulo = "Configuración General";
+}
+elseif ($route === '/economico') {
+    $controller = new \App\Controller\ReporteEconomicoController();
+    $controller->index();
+    $modulo = "Análisis Económico";
 }
 elseif ($route === '/buscar') {
     $dashboard = new \App\Controller\DashboardController();
@@ -202,6 +213,17 @@ elseif ($route === '/reportes/exportar') {
 elseif ($route === '/reportes/api/datos') {
     $controller = new \App\Controller\ReporteController();
     $controller->obtenerDatosGrafico();
+    exit;
+}
+
+elseif ($route === '/configuracion/guardar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $controller = new \App\Controller\ConfiguracionController();
+    $controller->guardar();
+    exit;
+}
+elseif ($route === '/economico/pdf') {
+    $controller = new \App\Controller\ReporteEconomicoController();
+    $controller->exportarPDF();
     exit;
 }
 

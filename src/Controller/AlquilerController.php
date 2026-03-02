@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Models\Database;
 use PDO;
 use Exception;
+use App\Models\Configuracion;
 
 class AlquilerController
 {
@@ -97,9 +98,10 @@ class AlquilerController
 
                 $auditoria = new \App\Models\Auditoria($db);
                 $auditoria->crear(
-                    'CREAR', 
-                "Nueva cotización creada. #{$idAlquiler} para el cliente {$_POST['cliente']}",
-                 'ALQUILER');
+                    'CREAR',
+                    "Nueva cotización creada. #{$idAlquiler} para el cliente {$_POST['cliente']}",
+                    'ALQUILER'
+                );
 
                 $db->commit();
 
@@ -145,7 +147,7 @@ class AlquilerController
                     $stmtDevolver->execute([$alquiler['cantidad'], $alquiler['activo']]);
                     $bitacora = new \App\Models\Auditoria($db);
                     $bitacora->crear(
-                        'EDITAR', 
+                        'EDITAR',
                         "Alquiler #$idAlquiler cancelado/finalizado. Stock actualizado para el activo ID {$alquiler['activo']}",
                         'ALQUILER'
                     );
@@ -199,6 +201,16 @@ class AlquilerController
 
     private function getHTMLCotizacion($idAlquiler, $datos)
     {
+
+        $db = (new Database())->getConnection();
+        $config = Configuracion::getInstance($db);
+
+        // Obtener datos de la empresa desde configuración
+        $razonSocial = $config->getRazonSocial();
+        $nit = $config->obtener('empresa_nit');
+        $direccion = $config->obtener('empresa_direccion');
+        $email = $config->obtener('empresa_email');
+        $web = $config->obtener('empresa_web');
         $subtotal = number_format($datos['subtotal'], 0, ',', '.');
         $iva = number_format($datos['iva'], 0, ',', '.');
         $total = number_format($datos['total'], 0, ',', '.');
@@ -216,11 +228,14 @@ class AlquilerController
             .totals { text-align: right; margin-top: 20px; }
         </style>
         
-        <div class="header">
-            <h1>FUNDAEC</h1>
-            <h2>COTIZACIÓN DE ALQUILER</h2>
-            <p>Cotización #$idAlquiler | Fecha: $fecha</p>
-        </div>
+    <div class="header">
+        <h1>{$razonSocial}</h1>
+        <p>NIT: {$nit}</p>
+        <p>{$direccion}</p>
+        <p>Email: {$email} | Web: {$web}</p>
+        <h2>COTIZACIÓN DE ALQUILER</h2>
+        <p>Cotización #{$idAlquiler} | Fecha: {$fecha}</p>
+    </div>
         
         <div class="info-box">
             <strong>Cliente:</strong> {$datos['cliente']}<br>
