@@ -47,8 +47,8 @@ class UsuarioController
 
             $sqlUser = "INSERT INTO usuarios (
                             usuario_cedula, primer_nombre, segundo_nombre, 
-                            primer_apellido, segundo_apellido, correo, rol, estado, sede
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                            primer_apellido, segundo_apellido, correo, rol, estado, sede, fecha_vinculacion
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
             
             $stmtUser = $db->prepare($sqlUser);
             $stmtUser->execute([

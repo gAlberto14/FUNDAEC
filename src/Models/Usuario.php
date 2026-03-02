@@ -24,8 +24,8 @@ class Usuario {
         $this->conn->beginTransaction();
 
       
-        $sqlUser = "INSERT INTO usuarios (usuario_cedula, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, correo, rol, estado, sede) 
-                    VALUES (:cedula, :p_nombre, :s_nombre, :p_apellido, :s_apellido, :correo, :rol, :estado, :sede)";
+        $sqlUser = "INSERT INTO usuarios (usuario_cedula, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, correo, rol, estado, sede, fecha_vinculacion) 
+                    VALUES (:cedula, :p_nombre, :s_nombre, :p_apellido, :s_apellido, :correo, :rol, :estado, :sede, NOW())";
         
         $stmtUser = $this->conn->prepare($sqlUser);
         $stmtUser->execute([

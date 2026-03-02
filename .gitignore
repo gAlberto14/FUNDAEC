@@ -2,3 +2,5 @@
 .env
 docker/db_data/
 *.log
+/layouts/
+/public/uploads/

@@ -26,22 +26,22 @@
             <input type="hidden" name="nuevo_estado" id="nuevo-estado-hidden">
             <input type="hidden" id="alquiler-estado-actual">
 
-            <!-- Botón Iniciar Alquiler -->
+            <!-- BotÃ³n Iniciar Alquiler -->
             <button type="submit" id="btn-iniciar" onclick="document.getElementById('nuevo-estado-hidden').value='en curso'"
                     class="hidden w-full py-4 bg-green-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl flex items-center justify-center space-x-2 hover:bg-green-700 transition-all">
                 <i class="fas fa-play"></i>
                 <span>Iniciar Alquiler</span>
             </button>
 
-            <!-- Botón Finalizar Alquiler -->
+            <!-- BotÃ³n Finalizar Alquiler -->
             <button type="submit" id="btn-finalizar" onclick="document.getElementById('nuevo-estado-hidden').value='finalizado'"
                     class="hidden w-full py-4 bg-blue-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl flex items-center justify-center space-x-2 hover:bg-blue-700 transition-all">
                 <i class="fas fa-check-circle"></i>
                 <span>Finalizar Alquiler</span>
             </button>
 
-            <!-- Botón Cancelar Alquiler -->
-            <button type="submit" id="btn-cancelar" onclick="return confirm('¿Estás seguro de cancelar este alquiler?') && (document.getElementById('nuevo-estado-hidden').value='cancelado')"
+            <!-- BotÃ³n Cancelar Alquiler -->
+            <button type="submit" id="btn-cancelar"
                     class="w-full py-4 bg-red-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl flex items-center justify-center space-x-2 hover:bg-red-700 transition-all">
                 <i class="fas fa-times-circle"></i>
                 <span>Cancelar Alquiler</span>

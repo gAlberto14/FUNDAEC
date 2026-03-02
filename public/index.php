@@ -35,6 +35,21 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+$accesoPqrsRutas = false;
+try {
+    $dbAcceso = (new \App\Models\Database())->getConnection();
+    $stmtAcceso = $dbAcceso->prepare("SELECT r.rol_nombre
+                                      FROM usuarios u
+                                      LEFT JOIN roles r ON u.rol = r.rol_id
+                                      WHERE u.usuario_cedula = :cedula
+                                      LIMIT 1");
+    $stmtAcceso->execute([':cedula' => (int) $_SESSION['user_id']]);
+    $rolAcceso = mb_strtoupper(trim((string) ($stmtAcceso->fetchColumn() ?: '')), 'UTF-8');
+    $accesoPqrsRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
+} catch (\Throwable $e) {
+    $accesoPqrsRutas = false;
+}
+
 ob_start(); //Tener el contenido para colocarlo en el master layout
 
 //Si la condicional va hacia una vista no se le coloca exit
@@ -73,6 +88,16 @@ elseif ($route === '/notificaciones') {
     $controller = new \App\Controller\NotificacionController();
     $controller->index();
     $modulo = "Centro de Notificaciones";
+}
+elseif ($route === '/pqrs') {
+    if (!$accesoPqrsRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
+    $controller = new \App\Controller\PqrsController();
+    $controller->index();
+    $modulo = "PQRS y Solicitudes";
 }
 
 elseif ($route === '/prestamos') {
@@ -195,6 +220,34 @@ elseif ($route === '/notificaciones/checkVencimientos') {
     $controller->checkVencimientos();
     exit;
 }
+elseif ($route === '/pqrs/gestionar') {
+    if (!$accesoPqrsRutas) {
+        http_response_code(403);
+        $esAjax = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest'
+            || (isset($_POST['_ajax']) && $_POST['_ajax'] === '1')
+            || (stripos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false);
+        if ($esAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['success' => false, 'message' => 'No autorizado para gestionar PQRS']);
+            exit;
+        }
+        header("Location: /");
+        exit;
+    }
+    $controller = new \App\Controller\PqrsController();
+    $controller->gestionar();
+    exit;
+}
+elseif ($route === '/pqrs/crear') {
+    $controller = new \App\Controller\PqrsController();
+    $controller->crear();
+    exit;
+}
+elseif ($route === '/pqrs/detalle') {
+    $controller = new \App\Controller\PqrsController();
+    $controller->detalle();
+    exit;
+}
 elseif ($route === '/reportes/exportar') {
     $controller = new \App\Controller\ReporteController();
     $controller->exportarExcel();
@@ -203,6 +256,24 @@ elseif ($route === '/reportes/exportar') {
 elseif ($route === '/reportes/api/datos') {
     $controller = new \App\Controller\ReporteController();
     $controller->obtenerDatosGrafico();
+    exit;
+}
+
+elseif ($route === '/perfil') {
+    $controller = new \App\Controller\PerfilController();
+    $controller->index();
+    $modulo = "Mi Perfil";
+}
+
+elseif ($route === '/perfil/datos') {
+    $controller = new \App\Controller\PerfilController();
+    $controller->actualizarDatos();
+    exit;
+}
+
+elseif ($route === '/perfil/password') {
+    $controller = new \App\Controller\PerfilController();
+    $controller->actualizarPassword();
     exit;
 }
 

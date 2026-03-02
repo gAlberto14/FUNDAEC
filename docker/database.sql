@@ -170,6 +170,7 @@ CREATE TABLE `credenciales_ingreso` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nombre_usuario` varchar(100) NOT NULL,
   `contrasena` varchar(250) NOT NULL,
+  `fecha_cambio_password` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `usuario_cedula` int NOT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_credenciales` (`usuario_cedula`),
@@ -183,7 +184,7 @@ CREATE TABLE `credenciales_ingreso` (
 
 LOCK TABLES `credenciales_ingreso` WRITE;
 /*!40000 ALTER TABLE `credenciales_ingreso` DISABLE KEYS */;
-INSERT INTO `credenciales_ingreso` VALUES (1,'PR1','1234',1111),(2,'admin','$2y$10$54X.6mCeoNfw5X/zJjsC.enKJC.puvDp2LfjCZUAYU5UE4/uGxOaa',101010),(3,'pruebas123','$2y$10$nCTLQAAejmjuRC02QJamMOkvubzc.Q3a44y2n2EBmHI9SnFnOuLVu',112244887);
+INSERT INTO `credenciales_ingreso` VALUES (1,'PR1','1234','2026-01-15 09:00:00',1111),(2,'admin','$2y$10$54X.6mCeoNfw5X/zJjsC.enKJC.puvDp2LfjCZUAYU5UE4/uGxOaa','2026-01-20 10:30:00',101010),(3,'pruebas123','$2y$10$nCTLQAAejmjuRC02QJamMOkvubzc.Q3a44y2n2EBmHI9SnFnOuLVu','2026-02-05 14:10:00',112244887);
 /*!40000 ALTER TABLE `credenciales_ingreso` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -708,9 +709,11 @@ CREATE TABLE `usuarios` (
   `primer_apellido` varchar(100) NOT NULL,
   `segundo_apellido` varchar(100) DEFAULT NULL,
   `correo` varchar(250) NOT NULL,
+  `telefono` varchar(20) DEFAULT NULL,
   `rol` int NOT NULL,
   `estado` tinyint(1) NOT NULL,
   `sede` int DEFAULT NULL,
+  `fecha_vinculacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`usuario_cedula`),
   KEY `usuarios_roles_FK` (`rol`),
   KEY `usuarios_sedes_FK` (`sede`),
@@ -725,8 +728,52 @@ CREATE TABLE `usuarios` (
 
 LOCK TABLES `usuarios` WRITE;
 /*!40000 ALTER TABLE `usuarios` DISABLE KEYS */;
-INSERT INTO `usuarios` VALUES (1111,'prueba',NULL,'admin',NULL,'prueba@gmail.com',2,1,2),(101010,'Alberto','Jose','Gomez','Perez','alberto@fundaec.org',1,1,1),(112244887,'Prueba 2','','2 prueba','pruebas','hgustavo1407@gmail.com',1,1,1);
+INSERT INTO `usuarios` VALUES (1111,'prueba',NULL,'admin',NULL,'prueba@gmail.com',NULL,2,1,2,'2026-01-15 09:00:00'),(101010,'Alberto','Jose','Gomez','Perez','alberto@fundaec.org',NULL,1,1,1,'2026-01-20 10:30:00'),(112244887,'Prueba 2','','2 prueba','pruebas','hgustavo1407@gmail.com',NULL,1,1,1,'2026-02-05 14:10:00');
 /*!40000 ALTER TABLE `usuarios` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `pqrs`
+--
+
+DROP TABLE IF EXISTS `pqrs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pqrs` (
+  `id_pqrs` int NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(30) NOT NULL,
+  `usuario_cedula` int NOT NULL,
+  `tipo` enum('Peticion','Queja','Reclamo','Sugerencia') NOT NULL,
+  `categoria` varchar(120) DEFAULT NULL,
+  `mensaje` text NOT NULL,
+  `estado` enum('Pendiente','En proceso','Resuelto','Cerrado') NOT NULL DEFAULT 'Pendiente',
+  `prioridad` enum('Normal','Urgente') NOT NULL DEFAULT 'Normal',
+  `respuesta` text,
+  `respuesta_imagen` text,
+  `respondido_por` int DEFAULT NULL,
+  `fecha_creacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `fecha_actualizacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `fecha_respuesta` datetime DEFAULT NULL,
+  PRIMARY KEY (`id_pqrs`),
+  UNIQUE KEY `uq_pqrs_codigo` (`codigo`),
+  KEY `idx_pqrs_usuario` (`usuario_cedula`),
+  KEY `idx_pqrs_respondido` (`respondido_por`),
+  CONSTRAINT `pqrs_usuario_fk` FOREIGN KEY (`usuario_cedula`) REFERENCES `usuarios` (`usuario_cedula`),
+  CONSTRAINT `pqrs_respondido_fk` FOREIGN KEY (`respondido_por`) REFERENCES `usuarios` (`usuario_cedula`)
+) ENGINE=InnoDB AUTO_INCREMENT=1003 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `pqrs`
+--
+
+LOCK TABLES `pqrs` WRITE;
+/*!40000 ALTER TABLE `pqrs` DISABLE KEYS */;
+INSERT INTO `pqrs` (`id_pqrs`,`codigo`,`usuario_cedula`,`tipo`,`categoria`,`mensaje`,`estado`,`prioridad`,`respuesta`,`respuesta_imagen`,`respondido_por`,`fecha_creacion`,`fecha_actualizacion`,`fecha_respuesta`) VALUES
+(1000,'PQR-1000',112244887,'Queja','Infraestructura','Varias sillas del laboratorio presentan desgaste en la base rodante, lo que genera riesgo ergonomico.','Resuelto','Normal','Se agendo reemplazo de mobiliario para la proxima semana.',NULL,101010,'2026-02-05 09:20:00','2026-02-06 10:10:00','2026-02-06 10:10:00'),
+(1001,'PQR-1001',1111,'Peticion','Software / Licencias','Solicito instalacion de licencia AutoCAD para el equipo FD-EQ-442 por requerimiento de proyecto.','En proceso','Normal','Solicitud en validacion de cupos de licencias con TI.',NULL,101010,'2026-02-07 14:30:00','2026-02-08 09:40:00','2026-02-08 09:40:00'),
+(1002,'PQR-1002',112244887,'Reclamo','Hardware','El proyector del auditorio B no enciende y hay evento programado hoy.','Pendiente','Urgente',NULL,NULL,NULL,'2026-02-08 08:10:00','2026-02-08 08:10:00',NULL);
+/*!40000 ALTER TABLE `pqrs` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

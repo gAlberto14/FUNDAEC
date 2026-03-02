@@ -1,7 +1,7 @@
 <?php
-$modulo = "Préstamos y Movimientos";
+$modulo = "Préstamos  y Movimientos";
 
-// Función para determinar clase de estado
+// FunciÃƒÆ’Ã‚Â³n para determinar clase de estado
 function getEstadoPrestamoClass($estado, $diasRestantes = null) {
     if ($estado === 'vencido' || ($diasRestantes !== null && $diasRestantes < 0)) {
         return 'bg-red-100 text-red-800';
@@ -9,7 +9,7 @@ function getEstadoPrestamoClass($estado, $diasRestantes = null) {
     return 'bg-keylime/20 text-denim';
 }
 
-// Función para formatear estado
+// FunciÃƒÆ’Ã‚Â³n para formatear estado
 function getEstadoTexto($estado, $diasRestantes = null) {
     if ($estado === 'vencido' || ($diasRestantes !== null && $diasRestantes < 0)) {
         return 'Vencido';
@@ -24,7 +24,7 @@ function getEstadoTexto($estado, $diasRestantes = null) {
     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
             <h1 class="text-3xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
-            <p class="text-sm font-bold text-denim/90 uppercase tracking-widest mt-1">Gestión de flujo y asignación de activos</p>
+            <p class="text-sm font-bold text-denim/90 uppercase tracking-widest mt-1">Gestión de flujo y asignación  de activos</p>
         </div>
         
         <div class="flex items-center space-x-3">
@@ -40,15 +40,15 @@ function getEstadoTexto($estado, $diasRestantes = null) {
     <div class="flex bg-white p-1.5 rounded-xl border border-denim/20 w-fit">
         <button onclick="cambiarTab('activos')" id="tab-activos"
             class="px-8 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all bg-denim text-white">
-            Préstamos Activos
+            Préstamos  Activos
         </button>
         <button onclick="cambiarTab('historial')" id="tab-historial"
             class="px-8 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all text-denim/60 hover:text-denim">
-            Bitácora Histórica
+            bitácora  Histórica
         </button>
     </div>
 
-    <!-- Tabla Préstamos Activos -->
+    <!-- Tabla Préstamos  Activos -->
     <div id="content-activos" class="bg-white rounded-2xl border border-denim/20 shadow-xl overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left">
@@ -101,7 +101,7 @@ function getEstadoTexto($estado, $diasRestantes = null) {
                         <td class="px-6 py-5 text-center">
                             <form action="/prestamos/finalizar" method="POST" style="display: inline;">
                                 <input type="hidden" name="id_prestamo" value="<?= $prestamo['id_prestamo'] ?>">
-                                <button type="submit" onclick="return confirm('¿Finalizar este préstamo y devolver el activo al stock?')"
+                                <button type="submit"
                                     class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-cerulean transition-all">
                                     Finalizar
                                 </button>
@@ -195,23 +195,38 @@ function cambiarTab(tab) {
     }
 }
 
-// Mensajes de notificación
+// Mensajes de notificaciÃƒÆ’Ã‚Â³n
 document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
     
     if (urlParams.get('success') === '1') {
-        alert(' Préstamo registrado exitosamente');
+        appAlert({ icon: 'success', title: 'Prestamo registrado', text: 'Prestamo registrado exitosamente' });
         window.history.replaceState({}, document.title, '/prestamos');
     }
     
     if (urlParams.get('finalized') === '1') {
-        alert(' Préstamo finalizado. El activo ha sido devuelto al stock.');
+        appAlert({ icon: 'success', title: 'Prestamo finalizado', text: 'El activo fue devuelto al stock' });
         window.history.replaceState({}, document.title, '/prestamos');
     }
     
     if (urlParams.get('error')) {
-        alert(' Error: ' + decodeURIComponent(urlParams.get('error')));
+        appAlert({ icon: 'error', title: 'Error', text: decodeURIComponent(urlParams.get('error')) });
         window.history.replaceState({}, document.title, '/prestamos');
     }
+
+    document.querySelectorAll('form[action="/prestamos/finalizar"]').forEach((form) => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const ok = await appConfirm({
+                title: 'Finalizar prestamo',
+                text: 'Se devolvera el activo al stock.',
+                confirmText: 'Finalizar',
+                cancelText: 'Cancelar'
+            });
+            if (ok) {
+                form.submit();
+            }
+        });
+    });
 });
 </script>

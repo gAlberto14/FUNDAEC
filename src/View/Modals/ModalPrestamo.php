@@ -1,9 +1,11 @@
 <div id="modalNuevoPrestamo" class="hidden fixed inset-0 z-[999] flex items-start pt-10 justify-center bg-denim/20 backdrop-blur-[2px] p-4">
-    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-hidden">
         
         <button onclick="cerrarModalPrestamo()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
             <i class="fas fa-times text-xl"></i>
         </button>
+
+        <div class="modal-scrollbar overflow-y-auto max-h-[calc(90vh-6rem)] pr-2 mr-2 mt-4">
 
         <h2 class="text-2xl font-black text-denim mb-1">Registrar Nuevo Préstamo</h2>
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Asignación temporal de activos</p>
@@ -69,6 +71,7 @@
                 </button>
             </div>
         </form>
+        </div>
     </div>
 </div>
 
@@ -87,7 +90,7 @@ function mostrarStockPrestamo() {
     if (parseInt(cantidadInput.value) > stock) {
         cantidadInput.value = stock;
         if (stock > 0) {
-            alert(`Solo hay ${stock} unidades disponibles`);
+            appAlert({ icon: 'warning', title: 'Stock insuficiente', text: `Solo hay ${stock} unidades disponibles` });
         }
     }
     
@@ -104,7 +107,7 @@ document.getElementById('cantidad-input-prestamo')?.addEventListener('input', fu
     
     if (cantidad > stock) {
         this.value = stock;
-        alert(`Solo hay ${stock} unidades disponibles`);
+        appAlert({ icon: 'warning', title: 'Stock insuficiente', text: `Solo hay ${stock} unidades disponibles` });
     }
 });
 </script>
