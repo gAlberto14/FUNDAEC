@@ -47,8 +47,8 @@ class UsuarioController
 
             $sqlUser = "INSERT INTO usuarios (
                             usuario_cedula, primer_nombre, segundo_nombre, 
-                            primer_apellido, segundo_apellido, correo, rol, estado, sede
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                            primer_apellido, segundo_apellido, correo, rol, estado, sede, fecha_vinculacion
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
             
             $stmtUser = $db->prepare($sqlUser);
             $stmtUser->execute([
@@ -63,7 +63,7 @@ class UsuarioController
                 $_POST['sede']
             ]);
 
-            $sqlCreds = "INSERT INTO credenciales_ingreso (nombre_usuario, contraseña, usuario_cedula) 
+            $sqlCreds = "INSERT INTO credenciales_ingreso (nombre_usuario, contrasena, usuario_cedula) 
                          VALUES (?, ?, ?)";
             
             // Encriptar la contraseña

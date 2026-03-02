@@ -160,6 +160,39 @@ INSERT INTO `categorias_equipos` VALUES (1,'Computadores','Equipos de c├│mpu
 UNLOCK TABLES;
 
 --
+-- Table structure for table `configuracion`
+--
+
+DROP TABLE IF EXISTS `configuracion`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `configuracion` (
+  `id_config` int NOT NULL AUTO_INCREMENT,
+  `clave` varchar(100) NOT NULL,
+  `valor` text NOT NULL,
+  `tipo` enum('texto','numero','booleano','email') DEFAULT 'texto',
+  `categoria` enum('empresa','sistema','seguridad','integracion') NOT NULL,
+  `descripcion` varchar(255) DEFAULT NULL,
+  `ultima_modificacion` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `modificado_por` int DEFAULT NULL COMMENT 'ID del usuario que hizo el cambio',
+  PRIMARY KEY (`id_config`),
+  UNIQUE KEY `clave` (`clave`),
+  KEY `configuracion_usuario_FK` (`modificado_por`),
+  CONSTRAINT `configuracion_usuario_FK` FOREIGN KEY (`modificado_por`) REFERENCES `usuarios` (`usuario_cedula`)
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `configuracion`
+--
+
+LOCK TABLES `configuracion` WRITE;
+/*!40000 ALTER TABLE `configuracion` DISABLE KEYS */;
+INSERT INTO `configuracion` VALUES (1,'empresa_razon_social','FUNDAEC - Fundaci├│n para la Aplicaci├│n y Ense├▒anza de las Ciencias','texto','empresa','Raz├│n social de la empresa','2026-03-02 01:50:23',NULL),(2,'empresa_nit','900.231.554-1','texto','empresa','NIT o registro fiscal','2026-03-02 01:50:23',NULL),(3,'empresa_direccion','Diagonal 45 # 22-10, Sede Administrativa, Cali, Colombia','texto','empresa','Direcci├│n principal','2026-03-02 01:50:23',NULL),(4,'empresa_email','administracion@fundaec.org','email','empresa','Email de contacto','2026-03-02 01:50:23',NULL),(5,'empresa_web','www.fundaec.org','texto','empresa','Sitio web corporativo','2026-03-02 01:50:23',NULL),(6,'prestamo_dias_maximo','15','numero','sistema','Duraci├│n m├íxima de pr├®stamo en d├¡as','2026-03-02 01:50:23',NULL),(7,'prestamo_alerta_horas','24','numero','sistema','Horas antes del vencimiento para alertar','2026-03-02 01:50:23',NULL),(8,'stock_umbral_critico','3','numero','sistema','Cantidad m├¡nima para alerta de stock','2026-03-02 01:50:23',NULL),(9,'stock_notificar_director','1','booleano','sistema','Notificar al director en bajas de stock','2026-03-02 01:50:23',NULL),(10,'sesion_expiracion_minutos','60','numero','seguridad','Minutos de inactividad para cerrar sesi├│n','2026-03-01 21:52:57',101010),(11,'login_intentos_maximos','4','numero','seguridad','Intentos fallidos antes de bloquear','2026-03-01 21:52:58',101010),(12,'2fa_habilitado','0','booleano','seguridad','Doble factor de autenticaci├│n activado','2026-03-02 01:50:23',NULL),(13,'integracion_api_externa','0','booleano','integracion','Sincronizaci├│n con ERP externo','2026-03-02 01:50:23',NULL),(14,'integracion_smtp','1','booleano','integracion','Env├¡o de emails habilitado','2026-03-02 01:50:23',NULL),(15,'integracion_backup_nube','1','booleano','integracion','Respaldo en nube activado','2026-03-02 01:50:23',NULL);
+/*!40000 ALTER TABLE `configuracion` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `credenciales_ingreso`
 --
 
@@ -354,6 +387,7 @@ CREATE TABLE `inventario_fisico` (
   `codigo` varchar(100) DEFAULT NULL,
   `stock` int NOT NULL DEFAULT '1',
   `iva` int DEFAULT NULL,
+  `vida_util_anos` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `serial` (`serial`),
   KEY `idx_inventario_categoria` (`id_categoria`),
@@ -375,7 +409,7 @@ CREATE TABLE `inventario_fisico` (
 
 LOCK TABLES `inventario_fisico` WRITE;
 /*!40000 ALTER TABLE `inventario_fisico` DISABLE KEYS */;
-INSERT INTO `inventario_fisico` VALUES (1,'Laptop Desarrollo','SN-HP-001',1,'2024-01-15',NULL,3500000.00,1,1,1,1,'INV-001',3,19),(2,'PC Administrativo','SN-DELL-002',1,'2023-11-10',NULL,2800000.00,1,2,1,1,'INV-002',2,19),(3,'Switch 24 Puertos','SN-CISCO-003',1,'2023-05-20',NULL,4200000.00,2,3,1,1,'INV-003',5,19),(4,'Router Principal','SN-MK-004',1,'2024-02-01',NULL,2100000.00,2,4,1,1,'INV-004',2,5),(5,'C├ímara Seguridad','SN-HIK-005',1,'2023-09-12',NULL,650000.00,4,5,1,1,'INV-005',5,19),(6,'UPS Oficina','SN-APC-006',2,'2022-08-30',NULL,1800000.00,5,6,1,1,'INV-006',5,19),(7,'Asus Vivobook pro 14','SN-8224-36XP',1,'2026-02-20',NULL,1500000.00,1,8,1,2,'FD-EQ-002',4,19),(8,'JBL 14 New Generation','SX-824-43XP',1,'2026-02-27',NULL,90000.00,1,12,1,2,'SA-EQ-006',7,19);
+INSERT INTO `inventario_fisico` VALUES (1,'Laptop Desarrollo','SN-HP-001',1,'2024-01-15',NULL,3500000.00,1,1,1,1,'INV-001',3,19,5),(2,'PC Administrativo','SN-DELL-002',1,'2023-11-10',NULL,2800000.00,1,2,1,1,'INV-002',2,19,5),(3,'Switch 24 Puertos','SN-CISCO-003',1,'2023-05-20',NULL,4200000.00,2,3,1,1,'INV-003',5,19,5),(4,'Router Principal','SN-MK-004',1,'2024-02-01',NULL,2100000.00,2,4,1,1,'INV-004',2,5,5),(5,'C├ímara Seguridad','SN-HIK-005',1,'2023-09-12',NULL,650000.00,4,5,1,1,'INV-005',5,19,5),(6,'UPS Oficina','SN-APC-006',2,'2022-08-30',NULL,1800000.00,5,6,1,1,'INV-006',5,19,5),(7,'Asus Vivobook pro 14','SN-8224-36XP',1,'2026-02-20',NULL,1500000.00,1,8,1,2,'FD-EQ-002',4,19,5),(8,'JBL 14 New Generation','SX-824-43XP',1,'2026-02-27',NULL,90000.00,1,12,1,2,'SA-EQ-006',7,19,5);
 /*!40000 ALTER TABLE `inventario_fisico` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -486,6 +520,47 @@ LOCK TABLES `permisos` WRITE;
 /*!40000 ALTER TABLE `permisos` DISABLE KEYS */;
 INSERT INTO `permisos` VALUES (1,'Inventario F├¡sico (Ver)'),(2,'Activos (Crear/Editar)'),(3,'Pr├®stamos (Aprobar)'),(4,'Auditor├¡a (Solo Lectura)'),(5,'Reportes (Exportar)'),(6,'Usuarios (Gestionar)'),(7,'Analista de datos(Data)');
 /*!40000 ALTER TABLE `permisos` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `pqrs`
+--
+
+DROP TABLE IF EXISTS `pqrs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `pqrs` (
+  `id_pqrs` int NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(30) NOT NULL,
+  `usuario_cedula` int NOT NULL,
+  `tipo` enum('Peticion','Queja','Reclamo','Sugerencia') NOT NULL,
+  `categoria` varchar(120) DEFAULT NULL,
+  `mensaje` text NOT NULL,
+  `mensaje_imagen` text,
+  `estado` enum('Pendiente','En proceso','Resuelto','Cerrado') NOT NULL DEFAULT 'Pendiente',
+  `prioridad` enum('Normal','Urgente') NOT NULL DEFAULT 'Normal',
+  `respuesta` text,
+  `respuesta_imagen` text,
+  `respondido_por` int DEFAULT NULL,
+  `fecha_creacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `fecha_actualizacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `fecha_respuesta` datetime DEFAULT NULL,
+  PRIMARY KEY (`id_pqrs`),
+  UNIQUE KEY `uq_pqrs_codigo` (`codigo`),
+  KEY `idx_pqrs_usuario` (`usuario_cedula`),
+  KEY `idx_pqrs_respondido` (`respondido_por`),
+  CONSTRAINT `pqrs_respondido_fk` FOREIGN KEY (`respondido_por`) REFERENCES `usuarios` (`usuario_cedula`),
+  CONSTRAINT `pqrs_usuario_fk` FOREIGN KEY (`usuario_cedula`) REFERENCES `usuarios` (`usuario_cedula`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `pqrs`
+--
+
+LOCK TABLES `pqrs` WRITE;
+/*!40000 ALTER TABLE `pqrs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pqrs` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -738,4 +813,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-03-01 16:40:48
+-- Dump completed on 2026-03-02  3:40:20

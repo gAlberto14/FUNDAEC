@@ -1,5 +1,6 @@
 <?php
 
+
 namespace App\Controller;
 
 use App\Models\Database;
@@ -12,6 +13,24 @@ class AlquilerController
     public function index()
     {
         $db = (new Database())->getConnection();
+
+        // Obtener todos los alquileres con información del activo
+        $sqlAlquileres = "SELECT a.*, 
+                                 i.nombre_activo,
+                                 i.codigo,
+                                 DATEDIFF(a.fecha_fin, CURDATE()) as dias_restantes
+                          FROM alquiler a
+                          JOIN inventario_fisico i ON a.activo = i.id
+                          WHERE a.estado != 'cancelado'
+                          ORDER BY a.fecha_inicio DESC";
+
+        $alquileres = $db->query($sqlAlquileres)->fetchAll(PDO::FETCH_ASSOC);
+
+        // Obtener activos disponibles para el select de la modal
+        $sqlActivos = "SELECT id, nombre_activo, codigo, stock 
+                       FROM inventario_fisico 
+                       WHERE estado = 1 AND stock > 0";
+        $activos = $db->query($sqlActivos)->fetchAll(PDO::FETCH_ASSOC);
 
         // Obtener todos los alquileres con información del activo
         $sqlAlquileres = "SELECT a.*, 

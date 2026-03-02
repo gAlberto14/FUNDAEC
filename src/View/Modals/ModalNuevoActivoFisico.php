@@ -1,10 +1,12 @@
 <!-- Modal para Nuevo Activo -->
 <div id="modalNuevoActivo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/20 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-8 lg:p-12 relative animate-in zoom-in duration-300">
+    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden p-8 lg:p-12 relative animate-in zoom-in duration-300">
         
         <button onclick="cerrarModalNuevoActivo()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
             <i class="fas fa-times text-xl"></i>
         </button>
+
+        <div class="modal-scrollbar overflow-y-auto max-h-[calc(90vh-6rem)] pr-2 mr-2 mt-4">
 
         <h2 class="text-2xl font-black text-denim mb-1">Registrar Nuevo Activo</h2>
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Ingreso de hardware al sistema</p>
@@ -125,5 +127,6 @@
                 </button>
             </div>
         </form>
+        </div>
     </div>
 </div>

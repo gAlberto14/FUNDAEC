@@ -19,7 +19,7 @@ class Database {
                 "mysql:host=" . $this->host . ";dbname=" . $this->db_name . ";charset=utf8mb4", 
                 $this->username, 
                 $this->password,
-                [PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8"]
+                [PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4"]
             );
             $this->conn->exec("SET time_zone = '-05:00'");
             $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);

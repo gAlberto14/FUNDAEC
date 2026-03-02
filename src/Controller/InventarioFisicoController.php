@@ -57,6 +57,7 @@ class InventarioFisicoController
 
                 $id_inventario = $db->lastInsertId();
                 $iva = 19;
+                $iva = 19;
                 // 2. Insertar en tabla inventario_fisico
                 $sqlFisico = "INSERT INTO inventario_fisico 
               (nombre_activo, serial, estado, fecha_incorporacion, fecha_baja, 
@@ -64,6 +65,8 @@ class InventarioFisicoController
               VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                 $stmtFisico = $db->prepare($sqlFisico);
+
+
 
 
                 $stmtFisico->execute([

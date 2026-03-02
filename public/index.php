@@ -1,6 +1,7 @@
 <?php
-session_start(); 
-
+session_start();
+mb_internal_encoding('UTF-8');
+header('Content-Type: text/html; charset=UTF-8');
 
 spl_autoload_register(function ($class) {
     $prefix = 'App\\';
@@ -33,6 +34,21 @@ if ($route === '/logout') {
 if (!isset($_SESSION['user_id'])) {
     include __DIR__ . '/../src/View/login.php';
     exit;
+}
+
+$accesoPqrsRutas = false;
+try {
+    $dbAcceso = (new \App\Models\Database())->getConnection();
+    $stmtAcceso = $dbAcceso->prepare("SELECT r.rol_nombre
+                                      FROM usuarios u
+                                      LEFT JOIN roles r ON u.rol = r.rol_id
+                                      WHERE u.usuario_cedula = :cedula
+                                      LIMIT 1");
+    $stmtAcceso->execute([':cedula' => (int) $_SESSION['user_id']]);
+    $rolAcceso = mb_strtoupper(trim((string) ($stmtAcceso->fetchColumn() ?: '')), 'UTF-8');
+    $accesoPqrsRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
+} catch (\Throwable $e) {
+    $accesoPqrsRutas = false;
 }
 
 ob_start(); //Tener el contenido para colocarlo en el master layout
@@ -70,6 +86,41 @@ else if($route === '/alquileres') {
     $modulo = "Alquileres";
 }
 elseif ($route === '/notificaciones') {
+    $controller = new \App\Controller\NotificacionController();
+    $controller->index();
+    $modulo = "Centro de Notificaciones";
+}
+elseif ($route === '/pqrs') {
+    if (!$accesoPqrsRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
+    $controller = new \App\Controller\PqrsController();
+    $controller->index();
+    $modulo = "PQRS y Solicitudes";
+}
+
+elseif ($route === '/prestamos') {
+    $controller = new \App\Controller\PrestamoController();
+    $controller->index();
+    $modulo = "Registro de PrÃ©stamos";
+}
+elseif ($route === '/calendar') {
+    $controller = new \App\Controller\CalendarController();
+    $controller->index();
+    $modulo = "Epicentro Operativo";
+}
+elseif ($route === '/auditoria') {
+    $controller = new \App\Controller\AuditoriaController();
+    $controller->index();
+    $modulo = "BitÃ¡cora de AuditorÃ­a";
+}
+elseif ($route === '/reportes') {
+    $controller = new \App\Controller\ReporteController();
+    $controller->index();
+    $modulo = "Reportes Operativos";
+}elseif ($route === '/notificaciones') {
     $controller = new \App\Controller\NotificacionController();
     $controller->index();
     $modulo = "Centro de Notificaciones";
@@ -229,7 +280,7 @@ elseif ($route === '/economico/pdf') {
 
 else {
     http_response_code(404);
-    echo "Página no encontrada";
+    echo "PÃ¡gina no encontrada";
     exit;
 }
 $content = ob_get_clean(); //Guardar el modulo a mostrar

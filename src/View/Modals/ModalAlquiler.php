@@ -5,13 +5,18 @@
             <i class="fas fa-times text-xl"></i>
         </button>
 
+        <div class="modal-scrollbar overflow-y-auto max-h-[calc(90vh-6rem)] pr-2 mr-2 mt-4">
+
         <h2 class="text-2xl font-black text-denim mb-1">Calculadora de Alquiler</h2>
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Cotización y estimación de costos</p>
 
         <form action="/alquileres/guardar" method="POST" class="space-y-8">
 
+
             <div class="space-y-2">
                 <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Seleccionar Activo *</label>
+                <select required name="activo_id" id="activo-select" onchange="calcularTotal()"
+                    class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all appearance-none">
                 <select required name="activo_id" id="activo-select" onchange="calcularTotal()"
                     class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all appearance-none">
                     <option value="">Seleccionar...</option>
@@ -82,6 +87,7 @@
                 </button>
             </div>
         </form>
+        </div>
     </div>
 </div>
 
