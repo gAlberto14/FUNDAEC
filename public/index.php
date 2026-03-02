@@ -103,12 +103,17 @@ elseif ($route === '/pqrs') {
 elseif ($route === '/prestamos') {
     $controller = new \App\Controller\PrestamoController();
     $controller->index();
-    $modulo = "Registro de Préstamos";
+    $modulo = "Registro de PrÃ©stamos";
+}
+elseif ($route === '/calendar') {
+    $controller = new \App\Controller\CalendarController();
+    $controller->index();
+    $modulo = "Epicentro Operativo";
 }
 elseif ($route === '/auditoria') {
     $controller = new \App\Controller\AuditoriaController();
     $controller->index();
-    $modulo = "Bitácora de Auditoría";
+    $modulo = "BitÃ¡cora de AuditorÃ­a";
 }
 elseif ($route === '/reportes') {
     $controller = new \App\Controller\ReporteController();
@@ -279,7 +284,7 @@ elseif ($route === '/perfil/password') {
 
 else {
     http_response_code(404);
-    echo "Página no encontrada";
+    echo "PÃ¡gina no encontrada";
     exit;
 }
 $content = ob_get_clean(); //Guardar el modulo a mostrar
