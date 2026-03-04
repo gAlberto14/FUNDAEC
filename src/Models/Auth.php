@@ -11,7 +11,7 @@ class Auth {
 
   public function login($identifier, $password) {
    
-    $query = "SELECT c.contrasena, u.primer_nombre, u.usuario_cedula 
+    $query = "SELECT c.contrasenia, u.primer_nombre, u.usuario_cedula 
               FROM credenciales_ingreso c
               JOIN usuarios u ON c.usuario_cedula = u.usuario_cedula
               WHERE c.nombre_usuario = :id OR u.correo = :id 
@@ -22,7 +22,7 @@ class Auth {
     $stmt->execute();
 
     if ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        if (password_verify($password, $row['contrasena'])) {
+        if (password_verify($password, $row['contrasenia'])) {
             return $row;
         }
     }

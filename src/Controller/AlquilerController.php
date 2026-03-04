@@ -14,41 +14,31 @@ class AlquilerController
     {
         $db = (new Database())->getConnection();
 
-        // Obtener todos los alquileres con información del activo
+        // Obtener todos los alquileres
         $sqlAlquileres = "SELECT a.*, 
-                                 i.nombre_activo,
-                                 i.codigo,
-                                 DATEDIFF(a.fecha_fin, CURDATE()) as dias_restantes
-                          FROM alquiler a
-                          JOIN inventario_fisico i ON a.activo = i.id
-                          WHERE a.estado != 'cancelado'
-                          ORDER BY a.fecha_inicio DESC";
+                             inv.nombre as nombre_activo,
+                             f.codigo,
+                             DATEDIFF(a.fecha_fin, CURDATE()) as dias_restantes
+                      FROM alquiler a
+                      JOIN inventario_fisico f ON a.activo = f.id
+                      JOIN inventario inv ON f.id_inventario = inv.id_inventario
+                      WHERE a.estado != 'cancelado'
+                      ORDER BY a.fecha_inicio DESC";
 
         $alquileres = $db->query($sqlAlquileres)->fetchAll(PDO::FETCH_ASSOC);
 
-        // Obtener activos disponibles para el select de la modal
-        $sqlActivos = "SELECT id, nombre_activo, codigo, stock 
-                       FROM inventario_fisico 
-                       WHERE estado = 1 AND stock > 0";
-        $activos = $db->query($sqlActivos)->fetchAll(PDO::FETCH_ASSOC);
+        // Obtener inventarios disponibles
+        $sqlInventarios = "SELECT 
+                        i.id_inventario,
+                        i.nombre,
+                        COUNT(CASE WHEN f.estado = 1 THEN 1 END) as unidades_disponibles
+                       FROM inventario i
+                       LEFT JOIN inventario_fisico f ON i.id_inventario = f.id_inventario
+                       WHERE i.activo = 1 AND i.tipo_inventario = 1
+                       GROUP BY i.id_inventario
+                       HAVING unidades_disponibles > 0";
 
-        // Obtener todos los alquileres con información del activo
-        $sqlAlquileres = "SELECT a.*, 
-                                 i.nombre_activo,
-                                 i.codigo,
-                                 DATEDIFF(a.fecha_fin, CURDATE()) as dias_restantes
-                          FROM alquiler a
-                          JOIN inventario_fisico i ON a.activo = i.id
-                          WHERE a.estado != 'cancelado'
-                          ORDER BY a.fecha_inicio DESC";
-
-        $alquileres = $db->query($sqlAlquileres)->fetchAll(PDO::FETCH_ASSOC);
-
-        // Obtener activos disponibles para el select de la modal
-        $sqlActivos = "SELECT id, nombre_activo, codigo, stock 
-                       FROM inventario_fisico 
-                       WHERE estado = 1 AND stock > 0";
-        $activos = $db->query($sqlActivos)->fetchAll(PDO::FETCH_ASSOC);
+        $inventarios = $db->query($sqlInventarios)->fetchAll(PDO::FETCH_ASSOC);
 
         $currentView = 'alquileres';
 
@@ -63,17 +53,22 @@ class AlquilerController
             try {
                 $db->beginTransaction();
 
-                $activoId = $_POST['activo_id'];
+                $idInventario = $_POST['id_inventario'];
                 $cantidad = intval($_POST['cantidad']);
 
-                // Verificar que hay suficiente stock
-                $sqlStock = "SELECT stock FROM inventario_fisico WHERE id = ?";
-                $stmtStock = $db->prepare($sqlStock);
-                $stmtStock->execute([$activoId]);
-                $stockActual = $stmtStock->fetchColumn();
+                // Verificar unidades disponibles
+                $sqlDisponibles = "SELECT id FROM inventario_fisico 
+                               WHERE id_inventario = ? AND estado = 1 
+                               LIMIT ?";
 
-                if ($stockActual < $cantidad) {
-                    throw new Exception("Stock insuficiente. Solo hay $stockActual unidades disponibles.");
+                $stmtDisponibles = $db->prepare($sqlDisponibles);
+                $stmtDisponibles->bindValue(1, $idInventario, PDO::PARAM_INT);
+                $stmtDisponibles->bindValue(2, $cantidad, PDO::PARAM_INT);
+                $stmtDisponibles->execute();
+                $unidadesDisponibles = $stmtDisponibles->fetchAll(PDO::FETCH_COLUMN);
+
+                if (count($unidadesDisponibles) < $cantidad) {
+                    throw new Exception("Solo hay " . count($unidadesDisponibles) . " unidades disponibles.");
                 }
 
                 // Calcular fecha fin
@@ -81,53 +76,58 @@ class AlquilerController
                 $dias = intval($_POST['dias']);
                 $fechaFin = date('Y-m-d', strtotime("+$dias days"));
 
-                // Insertar alquiler
+                // Insertar alquiler por cada unidad
                 $sqlAlquiler = "INSERT INTO alquiler 
-                           (estado, cliente, proyecto, activo, cantidad, fecha_inicio, fecha_fin, total) 
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                           (estado, cliente, proyecto, activo, fecha_inicio, fecha_fin, total,cantidad) 
+                           VALUES (?, ?, ?, ?, ?, ?, ?,?)";
 
                 $stmtAlquiler = $db->prepare($sqlAlquiler);
-                $stmtAlquiler->execute([
-                    'cotizacion',
-                    $_POST['cliente'],
-                    $_POST['proyecto'] ?? 'Sin proyecto',
-                    $activoId,
-                    $cantidad,
-                    $fechaInicio,
-                    $fechaFin,
-                    $_POST['total']
-                ]);
+                $totalPorUnidad = floatval($_POST['total']) / $cantidad;
 
-                $idAlquiler = $db->lastInsertId();
+                $idsAlquileres = [];
 
-                // Restar del stock
-                $sqlUpdateStock = "UPDATE inventario_fisico SET stock = stock - ? WHERE id = ?";
-                $stmtUpdateStock = $db->prepare($sqlUpdateStock);
-                $stmtUpdateStock->execute([$cantidad, $activoId]);
+                foreach ($unidadesDisponibles as $unidadId) {
+                    $stmtAlquiler->execute([
+                        'cotizacion',
+                        $_POST['cliente'],
+                        $_POST['proyecto'] ?? 'Sin proyecto',
+                        $unidadId,
+                        $fechaInicio,
+                        $fechaFin,
+                        $totalPorUnidad,
+                        $cantidad
+                    ]);
+
+                    $idsAlquileres[] = $db->lastInsertId();
+
+                    // Cambiar estado de la unidad
+                    $sqlUpdate = "UPDATE inventario_fisico SET estado = 5 WHERE id = ?"; // 5 = En alquiler
+                    $stmtUpdate = $db->prepare($sqlUpdate);
+                    $stmtUpdate->execute([$unidadId]);
+                }
 
                 $notificacion = new \App\Models\Notificacion($db);
                 $notificacion->crear(
                     'exito',
                     'Nueva Cotización Generada',
-                    "Cotización #{$idAlquiler} para {cliente}...",
+                    "Cotización para {$cantidad} unidades - Cliente: {$_POST['cliente']}",
                     'media',
-                    $idAlquiler,
-                    'alquiler'
+                    $idsAlquileres[0],
+                    'alquileres'
                 );
 
                 $auditoria = new \App\Models\Auditoria($db);
                 $auditoria->crear(
                     'CREAR',
-                    "Nueva cotización creada. #{$idAlquiler} para el cliente {$_POST['cliente']}",
+                    "Nueva cotización de {$cantidad} unidades para {$_POST['cliente']}",
                     'ALQUILER'
                 );
 
                 $db->commit();
 
-                // Generar PDF (ya no hace exit aquí)
-                $pdfFilename = $this->generarPDF($idAlquiler, $_POST);
+                // Generar PDF con el primer ID
+                $pdfFilename = $this->generarPDF($idsAlquileres[0], $_POST);
 
-                // Redirigir con parámetro para cerrar modal y descargar PDF
                 header("Location: /alquileres?success=1&pdf=" . urlencode($pdfFilename));
                 exit;
             } catch (Exception $e) {
@@ -150,24 +150,24 @@ class AlquilerController
                 $nuevoEstado = $_POST['nuevo_estado'];
 
                 // Obtener información del alquiler
-                $sqlAlquiler = "SELECT activo, cantidad, estado FROM alquiler WHERE id_alquiler = ?";
+                $sqlAlquiler = "SELECT activo, estado FROM alquiler WHERE id_alquiler = ?";
                 $stmtAlquiler = $db->prepare($sqlAlquiler);
                 $stmtAlquiler->execute([$idAlquiler]);
                 $alquiler = $stmtAlquiler->fetch(PDO::FETCH_ASSOC);
 
-                // Si se cancela o finaliza, devolver al stock
-                // Solo devolver si el estado anterior no era ya finalizado o cancelado
+                // Si se cancela o finaliza, devolver unidad a disponible
                 if (($nuevoEstado === 'cancelado' || $nuevoEstado === 'finalizado') &&
                     ($alquiler['estado'] !== 'cancelado' && $alquiler['estado'] !== 'finalizado')
                 ) {
 
-                    $sqlDevolver = "UPDATE inventario_fisico SET stock = stock + ? WHERE id = ?";
+                    $sqlDevolver = "UPDATE inventario_fisico SET estado = 1 WHERE id = ?";
                     $stmtDevolver = $db->prepare($sqlDevolver);
-                    $stmtDevolver->execute([$alquiler['cantidad'], $alquiler['activo']]);
+                    $stmtDevolver->execute([$alquiler['activo']]);
+
                     $bitacora = new \App\Models\Auditoria($db);
                     $bitacora->crear(
                         'EDITAR',
-                        "Alquiler #$idAlquiler cancelado/finalizado. Stock actualizado para el activo ID {$alquiler['activo']}",
+                        "Alquiler #$idAlquiler {$nuevoEstado}. Unidad ID {$alquiler['activo']} devuelta",
                         'ALQUILER'
                     );
                 }
@@ -188,7 +188,26 @@ class AlquilerController
             }
         }
     }
+    public function obtenerUnidadesDisponibles()
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['id_inventario'])) {
+            $db = (new Database())->getConnection();
+            $idInventario = $_GET['id_inventario'];
 
+            $sql = "SELECT id, codigo, serial 
+                FROM inventario_fisico 
+                WHERE id_inventario = ? AND estado = 1
+                ORDER BY codigo";
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute([$idInventario]);
+            $unidades = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            header('Content-Type: application/json');
+            echo json_encode($unidades);
+            exit;
+        }
+    }
     private function generarPDF($idAlquiler, $datos)
     {
         // Instalar: composer require tecnickcom/tcpdf

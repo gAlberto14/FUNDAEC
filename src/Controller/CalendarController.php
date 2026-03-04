@@ -46,7 +46,7 @@ class CalendarController
         $sqlPrestamos = "SELECT p.id_prestamo, p.estado, p.responsable, p.fecha_inicio, p.fecha_fin, p.motivo, p.cantidad,
                                 i.nombre_activo, i.codigo
                          FROM prestamo p
-                         INNER JOIN inventario_fisico i ON p.activo = i.id
+                         INNER JOIN inventario_fisico i ON p.id_activo_fisico = i.id
                          ORDER BY p.fecha_inicio DESC";
         $prestamos = $db->query($sqlPrestamos)->fetchAll(PDO::FETCH_ASSOC);
 

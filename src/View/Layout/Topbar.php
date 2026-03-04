@@ -39,7 +39,7 @@ if ($puedeAccederPqrsTopbar) {
                     <?= $pqrsAbiertas > 9 ? '9+' : $pqrsAbiertas ?>
                 </span>
                 <?php endif; ?>
-                <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-cerulean rounded-full border-2 border-white shadow-sm"></div>
+                <!-- <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-cerulean rounded-full border-2 border-white shadow-sm"></div> -->
             </button>
             <?php endif; ?>
             <a href="/notificaciones" class="relative p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
@@ -49,7 +49,7 @@ if ($puedeAccederPqrsTopbar) {
             <?= $noLeidas > 9 ? '9+' : $noLeidas ?>
         </span>
     <?php endif; ?>
-                <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm"></div>
+                <!-- <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm"></div> -->
             </a>
         </div>
 

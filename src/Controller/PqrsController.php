@@ -267,14 +267,22 @@ class PqrsController
                 $codigo = trim((string) ($registro['codigo'] ?? ''));
                 $tipo = trim((string) ($registro['tipo'] ?? 'PQR'));
                 $categoria = trim((string) ($registro['categoria'] ?? ''));
-                $respondio = trim((string) ($_SESSION['user_name'] ?? 'Equipo de soporte'));
+                
+                // Obtener nombre del respondedor
+                $sqlRespondedor = "SELECT CONCAT(primer_nombre, ' ', primer_apellido) as nombre
+                                   FROM usuarios WHERE usuario_cedula = ?";
+                $stmtResp = $db->prepare($sqlRespondedor);
+                $stmtResp->execute([$usuarioCedula]);
+                $respondio = $stmtResp->fetchColumn() ?: 'Equipo de soporte';
+                
                 $respuestaNotificacion = $respuesta !== '' ? $respuesta : 'Sin respuesta escrita';
 
                 if ($destinatario > 0) {
-                    $tituloNotif = 'Actualizacion de su PQRS' . ($codigo !== '' ? " ({$codigo})" : '');
+                    // ✅ Notificación PARA EL USUARIO que creó la PQRS
+                    $tituloNotif = 'Actualización de tu PQRS' . ($codigo !== '' ? " ({$codigo})" : '');
                     $descripcionNotif = "Estado actual: {$estadoFinal}\n";
                     $descripcionNotif .= "Tipo: {$tipo}" . ($categoria !== '' ? " - {$categoria}" : '') . "\n";
-                    $descripcionNotif .= "Respondio: {$respondio}\n";
+                    $descripcionNotif .= "Respondió: {$respondio}\n";
                     $descripcionNotif .= "Respuesta oficial:\n{$respuestaNotificacion}";
 
                     $notificacionModel = new Notificacion($db);
@@ -285,7 +293,18 @@ class PqrsController
                         $estadoFinal === 'Cerrado' ? 'alta' : 'media',
                         $idPqrs,
                         'pqrs',
-                        $destinatario
+                        $destinatario // ✅ Dirigida al usuario creador
+                    );
+                    
+                    // ✅ Notificación PARA RECURSOS HUMANOS Y ADMINISTRADORES
+                    $notificacionModel->crear(
+                        'sistema',
+                        "PQRS {$codigo} Actualizada",
+                        "La PQRS de {$tipo} ha sido actualizada al estado: {$estadoFinal}. Respondida por: {$respondio}",
+                        'baja',
+                        $idPqrs,
+                        'pqrs'
+                        // NULL = visible para admins y RH
                     );
                 }
             }
@@ -462,12 +481,42 @@ class PqrsController
                 }
             }
 
+            // ✅ Notificación PARA EL USUARIO que creó la PQRS
+            $notificacionModel = new Notificacion($db);
+            $notificacionModel->crear(
+                'sistema',
+                'PQRS Creada Exitosamente',
+                "Tu {$tipo} ha sido registrada con el código {$creado['codigo']}. Recibirás actualizaciones cuando sea atendida.",
+                'media',
+                $creado['id_pqrs'],
+                'pqrs',
+                $usuarioCedula // ✅ Dirigida al usuario creador
+            );
+            
+            // ✅ Notificación PARA RECURSOS HUMANOS Y ADMINISTRADORES
+            $sqlUsuario = "SELECT CONCAT(primer_nombre, ' ', primer_apellido) as nombre
+                           FROM usuarios WHERE usuario_cedula = ?";
+            $stmtUsr = $db->prepare($sqlUsuario);
+            $stmtUsr->execute([$usuarioCedula]);
+            $nombreUsuario = $stmtUsr->fetchColumn() ?: "Usuario {$usuarioCedula}";
+            
+            $notificacionModel->crear(
+                'sistema',
+                "Nueva PQRS: {$creado['codigo']}",
+                "Nueva {$tipo} creada por {$nombreUsuario}. Categoría: {$categoria}. Prioridad: {$prioridad}",
+                $prioridad === 'Urgente' ? 'alta' : 'media',
+                $creado['id_pqrs'],
+                'pqrs'
+                // NULL = visible para admins y RH
+            );
+
             if ($esAjax) {
                 $this->responderJson(true, 'PQRS creada correctamente', array_merge($creado, [
                     'imagenes' => $imagenesMensaje,
                     'max_imagenes' => self::MAX_IMAGENES,
                     'max_mb' => self::MAX_IMAGEN_MB
                 ]));
+                
             }
 
             header("Location: /pqrs");

@@ -12,26 +12,27 @@
 
         <form action="/alquileres/guardar" method="POST" class="space-y-8">
 
-
             <div class="space-y-2">
-                <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Seleccionar Activo *</label>
-                <select required name="activo_id" id="activo-select" onchange="calcularTotal()"
-                    class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all appearance-none">
-                <select required name="activo_id" id="activo-select" onchange="calcularTotal()"
+                <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Tipo de Activo *</label>
+                <select required id="inventario-select-alquiler" onchange="actualizarStockAlquiler()"
                     class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all appearance-none">
                     <option value="">Seleccionar...</option>
-                    <?php foreach ($activos as $activo): ?>
-                        <option value="<?= $activo['id'] ?>" data-tarifa="45000">
-                            <?= htmlspecialchars($activo['nombre_activo']) ?> (<?= $activo['codigo'] ?>) - Stock: <?= $activo['stock'] ?>
+                    <?php foreach ($inventarios as $inv): ?>
+                        <option value="<?= $inv['id_inventario'] ?>" 
+                                data-disponibles="<?= $inv['unidades_disponibles'] ?>"
+                                data-tarifa="45000">
+                            <?= htmlspecialchars($inv['nombre']) ?> (<?= $inv['unidades_disponibles'] ?> disponibles)
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <input type="hidden" name="id_inventario" id="id-inventario-hidden">
             </div>
+
             <div class="space-y-2">
-                <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Cantidad *</label>
-                <input required name="cantidad" type="number" id="cantidad-input" value="1" min="1" oninput="calcularTotal()"
+                <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Cantidad de Unidades *</label>
+                <input required name="cantidad" type="number" id="cantidad-input-alquiler" value="1" min="1" oninput="calcularTotalAlquiler()"
                     class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all" />
-                <p class="text-[9px] text-denim/50 ml-1">Stock disponible: <span id="stock-disponible">-</span></p>
+                <p class="text-[9px] text-denim/50 ml-1">Unidades disponibles: <span id="stock-disponible-alquiler">-</span></p>
             </div>
 
             <div class="space-y-2">
@@ -48,7 +49,7 @@
 
             <div class="space-y-2">
                 <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Cantidad de Días *</label>
-                <input required name="dias" type="number" id="dias-input" value="1" min="1" oninput="calcularTotal()"
+                <input required name="dias" type="number" id="dias-input-alquiler" value="1" min="1" oninput="calcularTotalAlquiler()"
                     class="w-full bg-eggshell/40 border border-denim/10 rounded-2xl px-5 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/20 transition-all" />
             </div>
 
@@ -56,23 +57,23 @@
                 <h4 class="text-[10px] font-black text-cerulean uppercase tracking-[0.2em] mb-4 border-b border-denim/5 pb-4">Resumen Económico</h4>
 
                 <div class="flex justify-between text-sm font-bold text-denim/70">
-                    <span>Subtotal (<span id="dias-texto">1</span> días)</span>
-                    <span>$<span id="subtotal-texto">0</span></span>
+                    <span>Subtotal (<span id="dias-texto-alquiler">1</span> días × <span id="cantidad-texto-alquiler">1</span> unid.)</span>
+                    <span>$<span id="subtotal-texto-alquiler">0</span></span>
                 </div>
 
                 <div class="flex justify-between text-sm font-bold text-denim/70 border-b border-denim/5 pb-4">
                     <span>IVA (19%)</span>
-                    <span>$<span id="iva-texto">0</span></span>
+                    <span>$<span id="iva-texto-alquiler">0</span></span>
                 </div>
 
                 <div class="flex justify-between text-xl font-black text-denim pt-2 items-center">
                     <span>Total Estimado</span>
-                    <span class="text-2xl">$<span id="total-texto">0</span></span>
+                    <span class="text-2xl">$<span id="total-texto-alquiler">0</span></span>
                 </div>
 
-                <input type="hidden" name="subtotal" id="subtotal-hidden">
-                <input type="hidden" name="iva" id="iva-hidden">
-                <input type="hidden" name="total" id="total-hidden">
+                <input type="hidden" name="subtotal" id="subtotal-hidden-alquiler">
+                <input type="hidden" name="iva" id="iva-hidden-alquiler">
+                <input type="hidden" name="total" id="total-hidden-alquiler">
             </div>
 
             <div class="flex space-x-4 pt-4">
@@ -92,24 +93,45 @@
 </div>
 
 <script>
-function calcularTotal() {
-    const activoSelect = document.getElementById('activo-select');
-    const diasInput = document.getElementById('dias-input');
-    const cantidadInput = document.getElementById('cantidad-input');
+function actualizarStockAlquiler() {
+    const inventarioSelect = document.getElementById('inventario-select-alquiler');
+    const cantidadInput = document.getElementById('cantidad-input-alquiler');
+    const stockDisplay = document.getElementById('stock-disponible-alquiler');
+    const idHidden = document.getElementById('id-inventario-hidden');
     
-    const selectedOption = activoSelect.options[activoSelect.selectedIndex];
+    const selectedOption = inventarioSelect.options[inventarioSelect.selectedIndex];
+    const disponibles = parseInt(selectedOption.getAttribute('data-disponibles')) || 0;
+    const idInventario = selectedOption.value;
+    
+    stockDisplay.textContent = disponibles;
+    idHidden.value = idInventario;
+    
+    // Validar cantidad
+    if (parseInt(cantidadInput.value) > disponibles) {
+        cantidadInput.value = disponibles;
+        if (disponibles > 0) {
+            alert(`Solo hay ${disponibles} unidades disponibles`);
+        }
+    }
+    
+    cantidadInput.max = disponibles;
+    calcularTotalAlquiler();
+}
+
+function calcularTotalAlquiler() {
+    const inventarioSelect = document.getElementById('inventario-select-alquiler');
+    const diasInput = document.getElementById('dias-input-alquiler');
+    const cantidadInput = document.getElementById('cantidad-input-alquiler');
+    
+    const selectedOption = inventarioSelect.options[inventarioSelect.selectedIndex];
     const tarifa = parseFloat(selectedOption.getAttribute('data-tarifa')) || 0;
-    const stock = selectedOption.text.match(/Stock: (\d+)/)?.[1] || 0;
+    const disponibles = parseInt(selectedOption.getAttribute('data-disponibles')) || 0;
     const dias = parseInt(diasInput.value) || 1;
     const cantidad = parseInt(cantidadInput.value) || 1;
     
-    // Mostrar stock disponible
-    document.getElementById('stock-disponible').textContent = stock;
-    
     // Validar cantidad
-    if (cantidad > stock) {
-        cantidadInput.value = stock;
-       // alert(`Solo hay ${stock} unidades disponibles`);
+    if (cantidad > disponibles) {
+        cantidadInput.value = disponibles;
         return;
     }
     
@@ -118,17 +140,29 @@ function calcularTotal() {
     const total = subtotal + iva;
     
     // Actualizar textos
-    document.getElementById('dias-texto').textContent = dias;
-    document.getElementById('subtotal-texto').textContent = subtotal.toLocaleString('es-CO');
-    document.getElementById('iva-texto').textContent = Math.round(iva).toLocaleString('es-CO');
-    document.getElementById('total-texto').textContent = Math.round(total).toLocaleString('es-CO');
+    document.getElementById('dias-texto-alquiler').textContent = dias;
+    document.getElementById('cantidad-texto-alquiler').textContent = cantidad;
+    document.getElementById('subtotal-texto-alquiler').textContent = subtotal.toLocaleString('es-CO');
+    document.getElementById('iva-texto-alquiler').textContent = Math.round(iva).toLocaleString('es-CO');
+    document.getElementById('total-texto-alquiler').textContent = Math.round(total).toLocaleString('es-CO');
     
     // Actualizar campos ocultos
-    document.getElementById('subtotal-hidden').value = subtotal;
-    document.getElementById('iva-hidden').value = Math.round(iva);
-    document.getElementById('total-hidden').value = Math.round(total);
+    document.getElementById('subtotal-hidden-alquiler').value = subtotal;
+    document.getElementById('iva-hidden-alquiler').value = Math.round(iva);
+    document.getElementById('total-hidden-alquiler').value = Math.round(total);
 }
 
-// Inicializar cálculo al cargar
-document.addEventListener('DOMContentLoaded', calcularTotal);
+// Validar cantidad en tiempo real
+document.getElementById('cantidad-input-alquiler')?.addEventListener('input', function() {
+    const inventarioSelect = document.getElementById('inventario-select-alquiler');
+    const selectedOption = inventarioSelect.options[inventarioSelect.selectedIndex];
+    const disponibles = parseInt(selectedOption.getAttribute('data-disponibles')) || 0;
+    const cantidad = parseInt(this.value) || 1;
+    
+    if (cantidad > disponibles) {
+        this.value = disponibles;
+        alert(`Solo hay ${disponibles} unidades disponibles`);
+    }
+    calcularTotalAlquiler();
+});
 </script>

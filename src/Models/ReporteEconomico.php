@@ -12,35 +12,38 @@ class ReporteEconomico
         $this->conn = $db;
     }
 
-    public function obtenerValorAdquisicion()
-    {
-        $sql = "SELECT SUM(valor_unitario * stock) as total 
-                FROM inventario_fisico 
-                WHERE estado = 1";
-        
-        $result = $this->conn->query($sql)->fetch(PDO::FETCH_ASSOC);
-        return $result['total'] ?? 0;
-    }
 
-    public function obtenerValorActualNeto()
-    {
-        $sql = "SELECT 
-                    SUM(
-                        CASE 
-                            WHEN fecha_incorporacion IS NULL THEN valor_unitario * stock
-                            WHEN TIMESTAMPDIFF(YEAR, fecha_incorporacion, NOW()) >= vida_util_anos 
-                                THEN 0
-                            ELSE 
-                                (valor_unitario * stock) * 
-                                (1 - (TIMESTAMPDIFF(YEAR, fecha_incorporacion, NOW()) / vida_util_anos))
-                        END
-                    ) as valor_neto
-                FROM inventario_fisico 
-                WHERE estado = 1";
-        
-        $result = $this->conn->query($sql)->fetch(PDO::FETCH_ASSOC);
-        return $result['valor_neto'] ?? 0;
-    }
+public function obtenerValorAdquisicion()
+{
+    $sql = "SELECT SUM(f.valor_unitario) as total 
+            FROM inventario_fisico f
+            JOIN inventario i ON f.id_inventario = i.id_inventario
+            WHERE i.activo = 1";
+    
+    $result = $this->conn->query($sql)->fetch(PDO::FETCH_ASSOC);
+    return $result['total'] ?? 0;
+}
+
+public function obtenerValorActualNeto()
+{
+    $sql = "SELECT 
+                SUM(
+                    CASE 
+                        WHEN f.fecha_incorporacion IS NULL THEN f.valor_unitario
+                        WHEN TIMESTAMPDIFF(YEAR, f.fecha_incorporacion, NOW()) >= f.vida_util_anos 
+                            THEN 0
+                        ELSE 
+                            f.valor_unitario * 
+                            (1 - (TIMESTAMPDIFF(YEAR, f.fecha_incorporacion, NOW()) / f.vida_util_anos))
+                    END
+                ) as valor_neto
+            FROM inventario_fisico f
+            JOIN inventario i ON f.id_inventario = i.id_inventario
+            WHERE i.activo = 1";
+    
+    $result = $this->conn->query($sql)->fetch(PDO::FETCH_ASSOC);
+    return $result['valor_neto'] ?? 0;
+}
 
     public function obtenerRetornoAlquileres()
     {
@@ -52,41 +55,42 @@ class ReporteEconomico
         return $result['total_alquileres'] ?? 0;
     }
 
-    public function obtenerReportePorCategoria()
-    {
-        $sql = "SELECT 
-                    c.nombre_categoria,
-                    c.id_categoria,
-                    COUNT(i.id) as cantidad_activos,
-                    SUM(i.valor_unitario * i.stock) as inversion_inicial,
-                    SUM(
-                        CASE 
-                            WHEN i.fecha_incorporacion IS NULL THEN 0
-                            WHEN TIMESTAMPDIFF(YEAR, i.fecha_incorporacion, NOW()) >= i.vida_util_anos 
-                                THEN i.valor_unitario * i.stock
-                            ELSE 
-                                (i.valor_unitario * i.stock) * 
-                                (TIMESTAMPDIFF(YEAR, i.fecha_incorporacion, NOW()) / i.vida_util_anos)
-                        END
-                    ) as depreciacion_acumulada,
-                    SUM(
-                        CASE 
-                            WHEN i.fecha_incorporacion IS NULL THEN i.valor_unitario * i.stock
-                            WHEN TIMESTAMPDIFF(YEAR, i.fecha_incorporacion, NOW()) >= i.vida_util_anos 
-                                THEN 0
-                            ELSE 
-                                (i.valor_unitario * i.stock) * 
-                                (1 - (TIMESTAMPDIFF(YEAR, i.fecha_incorporacion, NOW()) / i.vida_util_anos))
-                        END
-                    ) as valor_neto_actual
-                FROM inventario_fisico i
-                JOIN categorias_equipos c ON i.id_categoria = c.id_categoria
-                WHERE i.estado = 1
-                GROUP BY c.id_categoria, c.nombre_categoria
-                ORDER BY inversion_inicial DESC";
-        
-        return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
-    }
+   public function obtenerReportePorCategoria()
+{
+    $sql = "SELECT 
+                c.nombre_categoria,
+                c.id_categoria,
+                COUNT(DISTINCT f.id) as cantidad_activos,
+                SUM(f.valor_unitario) as inversion_inicial,
+                SUM(
+                    CASE 
+                        WHEN f.fecha_incorporacion IS NULL THEN 0
+                        WHEN TIMESTAMPDIFF(YEAR, f.fecha_incorporacion, NOW()) >= f.vida_util_anos 
+                            THEN f.valor_unitario
+                        ELSE 
+                            f.valor_unitario * 
+                            (TIMESTAMPDIFF(YEAR, f.fecha_incorporacion, NOW()) / f.vida_util_anos)
+                    END
+                ) as depreciacion_acumulada,
+                SUM(
+                    CASE 
+                        WHEN f.fecha_incorporacion IS NULL THEN f.valor_unitario
+                        WHEN TIMESTAMPDIFF(YEAR, f.fecha_incorporacion, NOW()) >= f.vida_util_anos 
+                            THEN 0
+                        ELSE 
+                            f.valor_unitario * 
+                            (1 - (TIMESTAMPDIFF(YEAR, f.fecha_incorporacion, NOW()) / f.vida_util_anos))
+                    END
+                ) as valor_neto_actual
+            FROM inventario_fisico f
+            JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
+            JOIN inventario i ON f.id_inventario = i.id_inventario
+            WHERE i.activo = 1
+            GROUP BY c.id_categoria, c.nombre_categoria
+            ORDER BY inversion_inicial DESC";
+    
+    return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
 
     public function obtenerActivosPorCategoria($idCategoria)
     {

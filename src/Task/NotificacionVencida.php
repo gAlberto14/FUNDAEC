@@ -25,7 +25,7 @@ class NotificacionVencida
         // PRÉSTAMOS VENCIDOS 
         $sql = "SELECT p.*, i.nombre_activo, i.codigo
                 FROM prestamo p
-                JOIN inventario_fisico i ON p.activo = i.id
+                JOIN inventario_fisico i ON p.id_activo_fisico = i.id
                 WHERE p.estado = 'activo' 
                 AND p.fecha_fin < CURDATE()
                 AND NOT EXISTS (
@@ -58,7 +58,7 @@ class NotificacionVencida
         
         $sql = "SELECT p.*, i.nombre_activo, i.codigo
                 FROM prestamo p
-                JOIN inventario_fisico i ON p.activo = i.id
+                JOIN inventario_fisico i ON p.id_activo_fisico = i.id
                 WHERE p.estado = 'activo' 
                 AND TIMESTAMPDIFF(HOUR, NOW(), p.fecha_fin) <= ?
                 AND TIMESTAMPDIFF(HOUR, NOW(), p.fecha_fin) > 0

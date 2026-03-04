@@ -136,7 +136,7 @@ function tiempoRelativo($fecha) {
                     </p>
                     <div class="flex items-center space-x-3">
                         <?php if ($notif['referencia_tabla']): ?>
-                            <a href="/<?= $notif['referencia_tabla'] ?>s" class="text-[9px] font-black uppercase tracking-[0.2em] text-cerulean hover:underline">
+                            <a href="/<?= $notif['referencia_tabla'] ?>" class="text-[9px] font-black uppercase tracking-[0.2em] text-cerulean hover:underline">
                                 Ver detalles
                             </a>
                             <span class="text-denim/10">•</span>

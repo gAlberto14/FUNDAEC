@@ -36,11 +36,8 @@ function formatearEstado($estado)
     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
             <h1 class="text-4xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
-            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">GestiÃƒÂ³n comercial, contratos y cotizaciones</p>
+            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Gestión comercial, contratos y cotizaciones</p>
         </div>
-
-        <button onclick="abrirModalCotizacion()"
-            class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
 
         <button onclick="abrirModalCotizacion()"
             class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
@@ -64,13 +61,10 @@ function formatearEstado($estado)
                 <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-denim/30 text-xs"></i>
                 <input
                     type="text"
-                <input
-                    type="text"
                     id="search-alquileres"
                     placeholder="Buscar cliente..."
-                    class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-12 pr-4 py-3 text-xs font-bold text-denim focus:ring-2 focus:ring-cerulean/20 outline-none transition-all" />
-                    placeholder="Buscar cliente..."
-                    class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-12 pr-4 py-3 text-xs font-bold text-denim focus:ring-2 focus:ring-cerulean/20 outline-none transition-all" />
+                    class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-12 pr-4 py-3 text-xs font-bold text-denim focus:ring-2 focus:ring-cerulean/20 outline-none transition-all" 
+                />
             </div>
         </div>
 
@@ -147,6 +141,34 @@ function abrirModalCotizacion() {
 
 function cerrarModalCotizacion() {
     document.getElementById('modalNuevaCotizacion').classList.add('hidden');
+}
+function abrirModalAcciones(alquiler) {
+    const modal = document.getElementById('modalAccionesAlquiler');
+    document.getElementById('alquiler-id').value = alquiler.id_alquiler;
+    document.getElementById('alquiler-estado-actual').value = alquiler.estado;
+    document.getElementById('alquiler-cliente-nombre').textContent = alquiler.cliente;
+    document.getElementById('alquiler-activo-nombre').textContent = alquiler.nombre_activo;
+    
+    // Mostrar/ocultar botones según estado
+    const btnIniciar = document.getElementById('btn-iniciar');
+    const btnFinalizar = document.getElementById('btn-finalizar');
+    const btnCancelar = document.getElementById('btn-cancelar');
+    
+    btnIniciar.classList.add('hidden');
+    btnFinalizar.classList.add('hidden');
+    btnCancelar.classList.remove('hidden');
+    
+    if (alquiler.estado === 'cotizacion') {
+        btnIniciar.classList.remove('hidden');
+    } else if (alquiler.estado === 'en curso') {
+        btnFinalizar.classList.remove('hidden');
+    }
+    
+    modal.classList.remove('hidden');
+}
+
+function cerrarModalAcciones() {
+    document.getElementById('modalAccionesAlquiler').classList.add('hidden');
 }
 
 // Búsqueda en tiempo real

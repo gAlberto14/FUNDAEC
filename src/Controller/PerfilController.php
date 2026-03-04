@@ -75,17 +75,17 @@ class PerfilController
         $actual = $_POST['password_actual'] ?? '';
         $nueva = $_POST['password_nueva'] ?? '';
 
-        $stmt = $db->prepare("SELECT contrasena FROM credenciales_ingreso WHERE usuario_cedula = :cedula");
+        $stmt = $db->prepare("SELECT contraseina FROM credenciales_ingreso WHERE usuario_cedula = :cedula");
         $stmt->execute([':cedula' => $cedula]);
         $cred = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$cred || !password_verify($actual, $cred['contrasena'])) {
+        if (!$cred || !password_verify($actual, $cred['contrasenia'])) {
             echo json_encode(['success' => false, 'message' => 'La contrasena actual es incorrecta']);
             return;
         }
 
         $hash = password_hash($nueva, PASSWORD_BCRYPT);
-        $update = $db->prepare("UPDATE credenciales_ingreso SET contrasena = :pass, fecha_cambio_password = NOW() WHERE usuario_cedula = :cedula");
+        $update = $db->prepare("UPDATE credenciales_ingreso SET contrasenia = :pass, fecha_cambio_password = NOW() WHERE usuario_cedula = :cedula");
         $update->execute([':pass' => $hash, ':cedula' => $cedula]);
 
         echo json_encode([

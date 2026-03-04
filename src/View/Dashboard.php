@@ -15,7 +15,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="bg-white p-8 rounded-2xl border border-denim/10 shadow-sm transition-all hover:-translate-y-1">
                 <div class="flex items-center justify-between mb-6">
                     <div class="p-3.5 rounded-xl bg-cerulean/10 text-cerulean border border-black/5">
@@ -37,7 +37,16 @@
                 <p class="text-[10px] font-black text-denim/90 uppercase tracking-widest">Disponibles</p>
                 <h3 class="text-3xl font-black text-denim mt-1.5"><?= $stats['disponibles'] ?></h3>
             </div>
-
+            <div class="bg-white p-8 rounded-2xl border border-denim/10 shadow-sm transition-all hover:-translate-y-1">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="p-3.5 rounded-xl bg-blue-100 text-blue-300 border border-black/5">
+                        <i class="fas fa-clock text-xl"></i>
+                    </div>
+                    <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">ocupados</span>
+                </div>
+                <p class="text-[10px] font-black text-denim/90 uppercase tracking-widest">En Préstamo</p>
+                <h3 class="text-3xl font-black text-denim mt-1.5"><?= $stats['prestamos'] ?></h3>
+            </div>
             <div class="bg-white p-8 rounded-2xl border border-denim/10 shadow-sm transition-all hover:-translate-y-1">
                 <div class="flex items-center justify-between mb-6">
                     <div class="p-3.5 rounded-xl bg-red-100 text-red-800 border border-black/5">
@@ -70,7 +79,7 @@
                         <tbody class="divide-y divide-slate-100">
                             <?php foreach ($equipos as $equipo): ?>
                             <tr class="hover:bg-slate-50 transition-all">
-                                <td class="p-6 font-black text-xs text-denim"><?= $equipo['nombre_activo'] ?></td>
+                                <td class="p-6 font-black text-xs text-denim"><?= $equipo['nombre'] ?></td>
                                 <td class="p-6 text-xs font-black text-slate-500 uppercase"><?= $equipo['nombre_categoria'] ?></td>
                                 <td class="p-6">
                                     <span class="px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest border <?= $equipo['estado'] == 1 ? 'bg-green-100 text-green-800 border-green-200' : 'bg-red-50 text-red-800 border-red-200' ?>">
@@ -105,9 +114,9 @@
                         </div>
                     </div>
                 </div>
-                <a href="/logout" class="mt-8 w-full py-4 bg-red-50 text-red-600 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] text-center hover:bg-red-600 hover:text-white transition-all">
+                <!-- <a href="/logout" class="mt-8 w-full py-4 bg-red-50 text-red-600 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] text-center hover:bg-red-600 hover:text-white transition-all">
                     Cerrar Sesión
-                </a>
+                </a> -->
             </div>
         </div>
     </div>

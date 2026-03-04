@@ -151,6 +151,10 @@ elseif ($route === '/economico') {
     $controller->index();
     $modulo = "Análisis Económico";
 }
+elseif ($route === '/perfil'){
+    $controller = new \App\Controller\PerfilController();
+    $controller->index();
+}
 elseif ($route === '/buscar') {
     $dashboard = new \App\Controller\DashboardController();
     $dashboard->buscar();
@@ -277,10 +281,29 @@ elseif ($route === '/economico/pdf') {
     $controller->exportarPDF();
     exit;
 }
-
+elseif ($route === '/prestamos/unidades-disponibles') {
+    $controller = new \App\Controller\PrestamoController();
+    $controller->obtenerUnidadesDisponibles();
+    exit;
+}
+elseif ($route === '/inventario/fisico/unidades-disponibles') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->obtenerUnidadesDisponibles();
+    exit;
+}
+elseif ($route === '/alquileres/unidades-disponibles') {
+    $controller = new \App\Controller\AlquilerController();
+    $controller->obtenerUnidadesDisponibles();
+    exit;
+}
+else if($route === '/pqrs/crear'){
+    $controller = new \App\Controller\PqrsController();
+    $controller->crear();
+    exit;
+}
 else {
     http_response_code(404);
-    echo "PÃ¡gina no encontrada";
+    echo "Página no encontrada";
     exit;
 }
 $content = ob_get_clean(); //Guardar el modulo a mostrar

@@ -10,47 +10,67 @@
 
         <form action="/prestamos/guardar" method="POST" class="space-y-6">
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 gap-6">
                 
-                <div class="space-y-1.5 md:col-span-2">
-                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Seleccionar Activo *</label>
-                    <select required name="activo_id" id="activo-select-prestamo" onchange="mostrarStockPrestamo()" 
-                            class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none appearance-none transition-all">
-                        <option value="">Buscar activo disponible...</option>
-                        <?php foreach($activos as $activo): ?>
-                            <option value="<?= $activo['id'] ?>" data-stock="<?= $activo['stock'] ?>">
-                                <?= htmlspecialchars($activo['nombre_activo']) ?> (<?= $activo['codigo'] ?>) - Stock: <?= $activo['stock'] ?>
+                <!-- Seleccionar Inventario -->
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Seleccionar Tipo de Activo *</label>
+                    <select required id="inventario-select-prestamo" onchange="cargarUnidadesDisponibles()" 
+                            class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none">
+                        <option value="">Seleccionar...</option>
+                        <?php foreach($inventarios as $inv): ?>
+                            <option value="<?= $inv['id_inventario'] ?>" data-disponibles="<?= $inv['unidades_disponibles'] ?>">
+                                <?= htmlspecialchars($inv['nombre']) ?> (<?= $inv['unidades_disponibles'] ?> unidades disponibles)
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
-                <div class="space-y-1.5 md:col-span-2">
-                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Cantidad *</label>
-                    <input required name="cantidad" type="number" id="cantidad-input-prestamo" value="1" min="1" 
-                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" />
-                    <p class="text-[9px] text-denim/50 ml-1">Stock disponible: <span id="stock-disponible-prestamo">-</span></p>
+                <!-- Seleccionar Unidad Específica -->
+                <div class="space-y-1.5" id="contenedor-unidades" style="display: none;">
+                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Seleccionar Unidad Específica *</label>
+                    <select required name="id_activo_fisico" id="unidad-select-prestamo"
+                            class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none">
+                        <option value="">Primero selecciona un tipo de activo...</option>
+                    </select>
+                    <p class="text-[9px] text-denim/50 ml-1">Se asignará una unidad física individual</p>
                 </div>
 
-                <div class="space-y-1.5 md:col-span-2">
-                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Colaborador Responsable *</label>
-                    <input required name="responsable" type="text" placeholder="Nombre completo del responsable" 
-                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" />
+                <!-- Seleccionar Usuario Responsable -->
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Usuario Responsable *</label>
+                    <select required name="usuario_responsable" id="usuario-select-prestamo"
+                            class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none">
+                        <option value="">Seleccionar usuario...</option>
+                        <?php foreach($usuarios as $usr): ?>
+                            <option value="<?= $usr['usuario_cedula'] ?>" 
+                                    data-nombre="<?= htmlspecialchars($usr['nombre_completo']) ?>"
+                                    data-correo="<?= htmlspecialchars($usr['correo']) ?>">
+                                <?= htmlspecialchars($usr['nombre_completo']) ?> - <?= $usr['usuario_cedula'] ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="text-[9px] text-denim/50 ml-1">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        El usuario recibirá una notificación automática
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Salida *</label>
+                        <input required name="fecha_inicio" type="date" value="<?= date('Y-m-d') ?>"
+                               class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" />
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha Estimada Retorno *</label>
+                        <input required name="fecha_fin" type="date" min="<?= date('Y-m-d') ?>"
+                               class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" />
+                    </div>
                 </div>
 
                 <div class="space-y-1.5">
-                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Salida *</label>
-                    <input required name="fecha_inicio" type="date" value="<?= date('Y-m-d') ?>"
-                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" />
-                </div>
-
-                <div class="space-y-1.5">
-                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha Estimada Retorno *</label>
-                    <input required name="fecha_fin" type="date" min="<?= date('Y-m-d') ?>"
-                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" />
-                </div>
-
-                <div class="md:col-span-2 space-y-1.5">
                     <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Motivo del Préstamo / Destino *</label>
                     <textarea required name="motivo" rows="3" 
                               class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3 text-sm font-bold text-denim resize-none focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" 
@@ -73,38 +93,40 @@
 </div>
 
 <script>
-function mostrarStockPrestamo() {
-    const activoSelect = document.getElementById('activo-select-prestamo');
-    const cantidadInput = document.getElementById('cantidad-input-prestamo');
-    const stockDisplay = document.getElementById('stock-disponible-prestamo');
+async function cargarUnidadesDisponibles() {
+    const inventarioSelect = document.getElementById('inventario-select-prestamo');
+    const unidadSelect = document.getElementById('unidad-select-prestamo');
+    const contenedor = document.getElementById('contenedor-unidades');
     
-    const selectedOption = activoSelect.options[activoSelect.selectedIndex];
-    const stock = parseInt(selectedOption.getAttribute('data-stock')) || 0;
+    const idInventario = inventarioSelect.value;
     
-    stockDisplay.textContent = stock;
+    if (!idInventario) {
+        contenedor.style.display = 'none';
+        return;
+    }
     
-    // Validar cantidad
-    if (parseInt(cantidadInput.value) > stock) {
-        cantidadInput.value = stock;
-        if (stock > 0) {
-            alert(`Solo hay ${stock} unidades disponibles`);
+    try {
+        const response = await fetch(`/prestamos/unidades-disponibles?id_inventario=${idInventario}`);
+        const unidades = await response.json();
+        
+        unidadSelect.innerHTML = '';
+        
+        if (unidades.length === 0) {
+            unidadSelect.innerHTML = '<option value="">No hay unidades disponibles</option>';
+        } else {
+            unidadSelect.innerHTML = '<option value="">Seleccionar unidad...</option>';
+            unidades.forEach(unidad => {
+                const option = document.createElement('option');
+                option.value = unidad.id;
+                option.textContent = `${unidad.codigo} - SN: ${unidad.serial}`;
+                unidadSelect.appendChild(option);
+            });
         }
+        
+        contenedor.style.display = 'block';
+    } catch (error) {
+        console.error('Error al cargar unidades:', error);
+        alert('Error al cargar las unidades disponibles');
     }
-    
-    // Ajustar max del input
-    cantidadInput.max = stock;
 }
-
-// Validar cantidad en tiempo real
-document.getElementById('cantidad-input-prestamo')?.addEventListener('input', function() {
-    const activoSelect = document.getElementById('activo-select-prestamo');
-    const selectedOption = activoSelect.options[activoSelect.selectedIndex];
-    const stock = parseInt(selectedOption.getAttribute('data-stock')) || 0;
-    const cantidad = parseInt(this.value) || 1;
-    
-    if (cantidad > stock) {
-        this.value = stock;
-        alert(`Solo hay ${stock} unidades disponibles`);
-    }
-});
 </script>

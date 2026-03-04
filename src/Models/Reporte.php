@@ -102,7 +102,7 @@ class Reporte {
                     COUNT(p.id_prestamo) as total_prestamos,
                     SUM(CASE WHEN p.estado = 'activo' THEN 1 ELSE 0 END) as prestamos_activos
                 FROM inventario_fisico f
-                LEFT JOIN prestamo p ON f.id = p.activo";
+                LEFT JOIN prestamo p ON f.id = p.id_activo_fisico";
         
         $params = [];
         
@@ -200,7 +200,7 @@ class Reporte {
                     DATEDIFF(p.fecha_fin, CURDATE()) as 'Días Restantes',
                     p.motivo as 'Motivo'
                 FROM prestamo p
-                LEFT JOIN inventario_fisico f ON p.activo = f.id
+                LEFT JOIN inventario_fisico f ON p.id_activo_fisico = f.id
                 WHERE 1=1";
         
         $params = [];

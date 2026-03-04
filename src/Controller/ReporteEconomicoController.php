@@ -8,22 +8,22 @@ use PDO;
 
 class ReporteEconomicoController
 {
-    public function index()
-    {
-        $db = (new Database())->getConnection();
-        $reporteModel = new ReporteEconomico($db);
+public function index()
+{
+    $db = (new Database())->getConnection();
+    $reporteModel = new ReporteEconomico($db);
 
-        // Obtener datos usando el modelo
-        $valorAdquisicion = $reporteModel->obtenerValorAdquisicion();
-        $valorActual = $reporteModel->obtenerValorActualNeto();
-        $depreciacionAcumulada = $valorAdquisicion - $valorActual;
-        $retornoAlquileres = $reporteModel->obtenerRetornoAlquileres();
-        $reporteCategoria = $reporteModel->obtenerReportePorCategoria();
+    // Obtener datos usando el modelo (ya usa el nuevo esquema)
+    $valorAdquisicion = $reporteModel->obtenerValorAdquisicion();
+    $valorActual = $reporteModel->obtenerValorActualNeto();
+    $depreciacionAcumulada = $valorAdquisicion - $valorActual;
+    $retornoAlquileres = $reporteModel->obtenerRetornoAlquileres();
+    $reporteCategoria = $reporteModel->obtenerReportePorCategoria();
 
-        $currentView = 'reporte-economico';
+    $currentView = 'reporte-economico';
 
-        include __DIR__ . '/../View/ReporteEconomico.php';
-    }
+    include __DIR__ . '/../View/ReporteEconomico.php';
+}
 
     public function exportarPDF()
     {

@@ -10,32 +10,35 @@ use PDO;
 
 class UsuarioController
 {
-    public function index()
-    {
-        $db = (new Database())->getConnection();
-        $userModel = new Usuario($db);
-        $rolModel = new Rol($db);
+   public function index()
+{
+    $db = (new Database())->getConnection();
+    $userModel = new Usuario($db);
+    $rolModel = new Rol($db);
 
-        $usuarios = $userModel->listarUsuarios();
-        //$roles = $rolModel->listarRoles();
+    $usuarios = $userModel->listarUsuarios();
 
-        
-        $currentView = 'users';
+    $currentView = 'users';
+    $modulo = "Control de Usuarios";
 
-        $modulo = "Control de Usuarios";
-
-          $sqlRoles = "SELECT r.rol_id, r.rol_nombre, 
-                 COALESCE(GROUP_CONCAT(rp.permiso_id SEPARATOR ','), '') as permisos_ids
+    // Obtener roles con permisos
+    $sqlRoles = "SELECT r.rol_id, r.rol_nombre, 
+                 COALESCE(GROUP_CONCAT(DISTINCT rp.permiso_id SEPARATOR ','), '') as permisos_ids,
+                 COALESCE(GROUP_CONCAT(DISTINCT rn.tipo_notificacion_id SEPARATOR ','), '') as notificaciones_ids
                  FROM roles r
                  LEFT JOIN rol_permiso rp ON r.rol_id = rp.rol_id
+                 LEFT JOIN rol_notificacion rn ON r.rol_id = rn.rol_id
                  GROUP BY r.rol_id, r.rol_nombre";
     
     $roles = $db->query($sqlRoles)->fetchAll(PDO::FETCH_ASSOC);
-        $sedes = $db->query("SELECT * FROM sedes")->fetchAll();
-        $listaPermisos = $db->query("SELECT * FROM permisos")->fetchAll();
+    
+    $sedes = $db->query("SELECT * FROM sedes")->fetchAll();
+    $listaPermisos = $db->query("SELECT * FROM permisos")->fetchAll();
 
-        include __DIR__ . '/../View/Usuarios.php';
-    }
+    $tiposNotificaciones = $db->query("SELECT * FROM tipo_notificacion ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+
+    include __DIR__ . '/../View/Usuarios.php';
+}
 
   public function guardar() {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -63,7 +66,7 @@ class UsuarioController
                 $_POST['sede']
             ]);
 
-            $sqlCreds = "INSERT INTO credenciales_ingreso (nombre_usuario, contrasena, usuario_cedula) 
+            $sqlCreds = "INSERT INTO credenciales_ingreso (nombre_usuario, contrasenia, usuario_cedula) 
                          VALUES (?, ?, ?)";
             
             // Encriptar la contraseña

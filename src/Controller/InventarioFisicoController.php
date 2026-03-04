@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Controller;
 
 use App\Models\Inventario;
@@ -10,116 +9,154 @@ use App\Models\Notificacion;
 
 class InventarioFisicoController
 {
-    public function index()
-    {
-        $db = (new Database())->getConnection();
+   public function index()
+{
+    $db = (new Database())->getConnection();
 
-        $sql_fisicos = "SELECT iv.*, m.mar_nombre, u.nombre_ubicacion, c.nombre_categoria, ei.nombre as nombre_estado FROM inventario_fisico iv 
-        JOIN marca m ON iv.marca = m.mar_id
-        JOIN inventario i ON iv.id_inventario = i.id_inventario
-        JOIN ubicacion u ON i.id_ubicacion = u.id_ubicacion
-        JOIN categorias_equipos c ON iv.id_categoria = c.id_categoria
-        JOIN estado_inventario ei ON iv.estado = ei.id
-        JOIN tipo_inventario ti ON i.tipo_inventario = ti.id_tipo_inv
-        WHERE i.activo = 1
-        AND i.tipo_inventario = 1";
+    // Query optimizado: agrupa por inventario y muestra resumen
+    $sql_fisicos = "SELECT 
+                        i.id_inventario,
+                        i.nombre as nombre_inventario,
+                        i.stock_total,
+                        MAX(m.mar_nombre) as mar_nombre,
+                        MAX(u.nombre_ubicacion) as nombre_ubicacion,
+                        MAX(c.nombre_categoria) as nombre_categoria,
+                        COUNT(f.id) as unidades_totales,
+                        COUNT(CASE WHEN f.estado = 1 THEN 1 END) as unidades_disponibles,
+                        COUNT(CASE WHEN f.estado = 2 THEN 1 END) as unidades_mantenimiento,
+                        COUNT(CASE WHEN f.estado = 3 THEN 1 END) as unidades_baja,
+                        GROUP_CONCAT(DISTINCT f.codigo ORDER BY f.codigo SEPARATOR ', ') as codigos,
+                        GROUP_CONCAT(DISTINCT f.serial ORDER BY f.serial SEPARATOR ', ') as seriales
+                    FROM inventario i
+                    JOIN inventario_fisico f ON i.id_inventario = f.id_inventario
+                    JOIN marca m ON f.marca = m.mar_id
+                    JOIN ubicacion u ON i.id_ubicacion = u.id_ubicacion
+                    JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
+                    WHERE i.activo = 1 AND i.tipo_inventario = 1
+                    GROUP BY i.id_inventario, i.nombre, i.stock_total
+                    ORDER BY i.id_inventario DESC";
 
-        $inventario_fisico = $db->query($sql_fisicos)->fetchAll(PDO::FETCH_ASSOC);
-        //   $estados = $db->query("SELECT * FROM estado_inventario")->fetchAll(PDO::FETCH_ASSOC);
-        $modelos = $db->query("SELECT * FROM modelo_marca")->fetchAll(PDO::FETCH_ASSOC);
-        $marcas = $db->query("SELECT * FROM marca")->fetchAll(PDO::FETCH_ASSOC);
-        $categorias = $db->query("SELECT * FROM categorias_equipos")->fetchAll(PDO::FETCH_ASSOC);
-        $ubicaciones = $db->query("SELECT * FROM ubicacion")->fetchAll(PDO::FETCH_ASSOC);
+    $inventario_fisico = $db->query($sql_fisicos)->fetchAll(PDO::FETCH_ASSOC);
+    
+    $modelos = $db->query("SELECT * FROM modelo_marca")->fetchAll(PDO::FETCH_ASSOC);
+    $marcas = $db->query("SELECT * FROM marca")->fetchAll(PDO::FETCH_ASSOC);
+    $categorias = $db->query("SELECT * FROM categorias_equipos")->fetchAll(PDO::FETCH_ASSOC);
+    $ubicaciones = $db->query("SELECT * FROM ubicacion")->fetchAll(PDO::FETCH_ASSOC);
 
-        $currentView = 'inventarios';
+    $currentView = 'inventarios';
 
-        include __DIR__ . '/../View/InventarioFisico.php';
-    }
+    include __DIR__ . '/../View/InventarioFisico.php';
+}
 
     public function guardarActivoFisico()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db = (new Database())->getConnection();
-             $config = Configuracion::getInstance($db);
-        $notificacion = new Notificacion($db);
+            $config = Configuracion::getInstance($db);
+            $notificacion = new Notificacion($db);
+            
             try {
                 $db->beginTransaction();
 
-                // 1. Insertar en tabla inventario
-                $sqlInventario = "INSERT INTO inventario (nombre, tipo_inventario, id_ubicacion, activo, fecha_creacion) 
-                              VALUES (?, 1, ?, 1, NOW())";
+                $cantidad = intval($_POST['cantidad']);
+                $prefijo = $_POST['codigo_prefijo'] ?? 'FD';
+
+                // 1. Insertar en tabla inventario UNA SOLA VEZ
+                $sqlInventario = "INSERT INTO inventario (nombre, tipo_inventario, id_ubicacion, stock_total, activo, fecha_creacion) 
+                                  VALUES (?, 1, ?, ?, 1, NOW())";
 
                 $stmtInventario = $db->prepare($sqlInventario);
                 $stmtInventario->execute([
                     $_POST['nombre_inventario'],
-                    $_POST['id_ubicacion']
+                    $_POST['id_ubicacion'],
+                    $cantidad  // Stock total
                 ]);
 
                 $id_inventario = $db->lastInsertId();
-                $iva = 19;
-                $iva = 19;
-                // 2. Insertar en tabla inventario_fisico
+
+                // 2. Insertar N registros en inventario_fisico (uno por cada unidad)
                 $sqlFisico = "INSERT INTO inventario_fisico 
-              (nombre_activo, serial, estado, fecha_incorporacion, fecha_baja, 
-               valor_unitario, id_categoria, id_inventario, marca, modelo, codigo, stock, iva) 
-              VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                              (nombre_activo, serial, estado, fecha_incorporacion, fecha_baja, 
+                               valor_unitario, id_categoria, id_inventario, marca, modelo, codigo, iva, vida_util_anos) 
+                              VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                 $stmtFisico = $db->prepare($sqlFisico);
 
+                for ($i = 1; $i <= $cantidad; $i++) {
+                    // Generar código y serial únicos
+                    $codigo = $prefijo . '-' . str_pad($id_inventario, 3, '0', STR_PAD_LEFT) . '-' . str_pad($i, 3, '0', STR_PAD_LEFT);
+                    $serial = isset($_POST['serial_' . $i]) && !empty($_POST['serial_' . $i]) 
+                              ? $_POST['serial_' . $i] 
+                              : 'SN-' . strtoupper(substr(uniqid(), -8));
 
+                    $stmtFisico->execute([
+                        $_POST['nombre_activo'] . ($cantidad > 1 ? " #$i" : ''),
+                        $serial,
+                        $_POST['fecha_incorporacion'],
+                        $_POST['fecha_baja'] ?: null,
+                        $_POST['valor_unitario'] ?: null,
+                        $_POST['id_categoria'],
+                        $id_inventario,
+                        $_POST['marca'],
+                        $_POST['modelo'],
+                        $codigo,
+                        19, // IVA
+                        $_POST['vida_util_anos'] ?? 5
+                    ]);
+                }
 
-
-                $stmtFisico->execute([
-                    $_POST['nombre_activo'],
-                    $_POST['serial'] ?: null,
-                    $_POST['fecha_incorporacion'],
-                    $_POST['fecha_baja'] ?: null,
-                    $_POST['valor_unitario'] ?: null,
-                    $_POST['id_categoria'],
-                    $id_inventario,
-                    $_POST['marca'],
-                    $_POST['modelo'],
-                    $_POST['codigo'] ?: null,
-
-                    $_POST['stock'],
-
-                    $iva
-
-                ]);
+                // 3. Auditoría
                 $bitacora = new \App\Models\Auditoria($db);
                 $bitacora->crear(
                     'CREAR',
-                    "Nuevo activo físico creado: {$_POST['nombre_activo']} (ID: $id_inventario)",
+                    "Nuevo lote de activos: {$_POST['nombre_activo']} ($cantidad unidades) - ID Inventario: $id_inventario",
                     'INVENTARIO_FISICO'
                 );
-                            $stockActual = $_POST['stock'];
-            $umbralCritico = $config->getUmbralStockCritico();
-            
-            // Si el stock está por debajo del umbral configurado
-            if ($stockActual <= $umbralCritico) {
-                $notificacion->crear(
-                    'alerta',
-                    'Stock Crítico Detectado',
-                    "El activo {$_POST['nombre_activo']} tiene solo {$stockActual} unidades disponibles. Umbral crítico: {$umbralCritico}",
-                    'alta',
-                    $id_inventario,
-                    'inventario_fisico'
-                );
+
+                // 4. Notificación si stock es crítico
+                $umbralCritico = $config->getUmbralStockCritico();
                 
-                // Si está configurado para notificar al director
-                if ($config->obtener('stock_notificar_director')) {
-                    // Aquí podrías enviar un email adicional
-                    // $this->enviarEmailDirector(...);
+                if ($cantidad <= $umbralCritico) {
+                    $notificacion->crear(
+                        'alerta',
+                        'Stock Crítico Detectado al Crear',
+                        "El lote {$_POST['nombre_activo']} se creó con solo {$cantidad} unidades. Umbral crítico: {$umbralCritico}",
+                        'alta',
+                        $id_inventario,
+                        'inventario'
+                    );
                 }
-            }
+
                 $db->commit();
-                header("Location: /inventario/fisico?success=1");
+                header("Location: /inventario/fisico?success=1&cantidad=$cantidad");
                 exit;
+                
             } catch (\Exception $e) {
                 $db->rollBack();
                 header("Location: /inventario/fisico?error=" . urlencode($e->getMessage()));
                 exit;
             }
+        }
+    }
+
+    public function obtenerUnidadesDisponibles()
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['id_inventario'])) {
+            $db = (new Database())->getConnection();
+            $idInventario = $_GET['id_inventario'];
+
+            $sql = "SELECT id, codigo, serial 
+                    FROM inventario_fisico 
+                    WHERE id_inventario = ? AND estado = 1
+                    ORDER BY codigo";
+            
+            $stmt = $db->prepare($sql);
+            $stmt->execute([$idInventario]);
+            $unidades = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            header('Content-Type: application/json');
+            echo json_encode($unidades);
+            exit;
         }
     }
 }
