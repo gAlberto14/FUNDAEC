@@ -62,6 +62,10 @@
     </div>
 
     <div class="p-4 border-t border-white/5 flex flex-col space-y-2 shrink-0">
+        <button type="button" class="flex items-center w-full rounded-xl px-4 py-3 text-white/70 hover:bg-white/10 hover:text-white border border-transparent transition-all group">
+            <i class="far fa-moon w-4 text-center shrink-0"></i>
+            <span class="sidebar-text ml-4 text-xs font-black uppercase tracking-widest whitespace-nowrap">Tema oscuro</span>
+        </button>
         <button id="toggle-sidebar" class="flex items-center w-full rounded-xl px-4 py-3 bg-white/5 text-keylime hover:bg-keylime hover:text-denim border border-white/5 transition-all group">
             <i class="fas fa-chevron-right transition-transform duration-500" id="chevron-icon"></i>
             <span class="sidebar-text ml-4 text-xs font-black uppercase tracking-widest whitespace-nowrap">Minimizar Panel</span>
