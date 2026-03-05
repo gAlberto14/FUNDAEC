@@ -113,6 +113,41 @@ $eventosJson = $eventosJson ?? '[]';
         padding: 9px 10px !important;
     }
 
+    #calendar-main .fc-col-header-cell[data-date],
+    #calendar-main .fc-timegrid-axis,
+    #calendar-main .fc-timegrid-slot-label,
+    #calendar-main .fc-timegrid-slot-label-cushion {
+        cursor: pointer;
+    }
+
+    #calendar-main .fc-col-header-cell.cal-selected-day-header {
+        box-shadow: inset 0 0 0 2px #0ea5e9;
+        background: #e0f2fe;
+        position: relative;
+        z-index: 2;
+    }
+
+    #calendar-main .fc-timegrid-col.cal-selected-day-column {
+        background: rgba(14, 165, 233, 0.05);
+        box-shadow: inset 2px 0 0 #0ea5e9, inset -2px 0 0 #0ea5e9;
+    }
+
+    #calendar-main .fc-timegrid-slots tr.cal-selected-time-row > td {
+        background: rgba(15, 43, 87, 0.05);
+    }
+
+    #calendar-main .fc-timegrid-slots tr.cal-selected-time-row > td:first-child {
+        box-shadow: inset 2px 0 0 #0f2b57, inset 0 2px 0 #0f2b57, inset 0 -2px 0 #0f2b57;
+    }
+
+    #calendar-main .fc-timegrid-slots tr.cal-selected-time-row > td:not(:first-child):not(:last-child) {
+        box-shadow: inset 0 2px 0 #0f2b57, inset 0 -2px 0 #0f2b57;
+    }
+
+    #calendar-main .fc-timegrid-slots tr.cal-selected-time-row > td:last-child {
+        box-shadow: inset -2px 0 0 #0f2b57, inset 0 2px 0 #0f2b57, inset 0 -2px 0 #0f2b57;
+    }
+
     #calendar-now-line-global {
         position: absolute;
         left: 0;
@@ -215,7 +250,7 @@ $eventosJson = $eventosJson ?? '[]';
         <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div class="space-y-1">
                 <h1 class="text-3xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
-                <p class="text-[11px] font-bold text-denim/70 uppercase tracking-widest">Logistica · Mantenimiento · Auditoria</p>
+                <p class="text-[11px] font-bold text-denim/70 uppercase tracking-widest">Logistica Â· Mantenimiento Â· Auditoria</p>
             </div>
 
             <button type="button" onclick="abrirModalNuevaOperacion()"
@@ -341,12 +376,25 @@ $eventosJson = $eventosJson ?? '[]';
         </div>
     </div>
 
-    <div class="p-8 border-t border-denim/10 shrink-0">
+    <div class="p-8 border-t border-denim/10 shrink-0 space-y-3">
         <button id="drawer-confirm-btn" type="button"
             class="w-full py-4 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95">
             <i class="fas fa-check-circle text-sm"></i>
             <span>Confirmar Ejecucion</span>
         </button>
+
+        <div id="drawer-operacion-actions" class="hidden grid grid-cols-2 gap-3">
+            <button id="drawer-edit-btn" type="button"
+                class="py-3 bg-cerulean text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95">
+                <i class="fas fa-pen text-xs"></i>
+                <span>Editar</span>
+            </button>
+            <button id="drawer-delete-btn" type="button"
+                class="py-3 bg-red-600 text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95">
+                <i class="fas fa-trash text-xs"></i>
+                <span>Eliminar</span>
+            </button>
+        </div>
     </div>
 </aside>
 
@@ -354,13 +402,14 @@ $eventosJson = $eventosJson ?? '[]';
 <div id="modal-operacion" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4">
     <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[88vh] overflow-hidden border border-denim/10">
         <div class="px-8 py-6 border-b border-denim/10 flex items-center justify-between">
-            <h3 class="text-xl font-black text-denim uppercase tracking-wider">Nueva Operacion</h3>
+            <h3 id="modal-operacion-title" class="text-xl font-black text-denim uppercase tracking-wider">Programar Operacion</h3>
             <button type="button" onclick="cerrarModalNuevaOperacion()" class="text-denim hover:text-cerulean p-2">
                 <i class="fas fa-times text-2xl"></i>
             </button>
         </div>
         <div class="modal-scrollbar overflow-y-auto max-h-[calc(88vh-92px)] p-8">
-            <form id="form-nueva-operacion" class="space-y-6">
+            <form id="form-nueva-operacion" action="/calendar/operaciones/guardar" method="POST" class="space-y-6">
+                <input type="hidden" name="id_operacion" id="operacion-id-input" value="">
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Referencia de Activo *</label>
                     <input type="text" name="title" required placeholder="Nombre o codigo del equipo"
@@ -427,14 +476,19 @@ $eventosJson = $eventosJson ?? '[]';
                         Cancelar
                     </button>
                     <button type="submit"
+                        id="modal-operacion-submit"
                         class="px-10 py-3.5 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-lg">
-                        Guardar Operacion
+                        Programar Operacion
                     </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+
+<form id="form-eliminar-operacion" action="/calendar/operaciones/eliminar" method="POST" class="hidden">
+    <input type="hidden" name="id_operacion" id="delete-operacion-id-input" value="">
+</form>
 
 <script>
 const calendarSeedEvents = <?= $eventosJson ?: '[]' ?>;
@@ -443,6 +497,10 @@ let selectedCalendarEvent = null;
 let miniCursor = new Date();
 let calendarExpanded = false;
 let selectedMiniWeekKey = null;
+let modoEdicionOperacion = false;
+let selectedCalendarDate = '';
+let selectedCalendarTime = '';
+let selectedCalendarDayOfWeek = null;
 
 function paletteByType(type) {
     switch (type) {
@@ -477,11 +535,74 @@ function buildCalendarEvents(events) {
     });
 }
 
+function clearCalendarRowColSelection() {
+    document.querySelectorAll('#calendar-main .cal-selected-day-header').forEach((el) => {
+        el.classList.remove('cal-selected-day-header');
+    });
+    document.querySelectorAll('#calendar-main .cal-selected-day-column').forEach((el) => {
+        el.classList.remove('cal-selected-day-column');
+    });
+    document.querySelectorAll('#calendar-main .cal-selected-time-row').forEach((el) => {
+        el.classList.remove('cal-selected-time-row');
+    });
+}
+
+function dayOfWeekFromIsoDate(isoDate) {
+    const raw = String(isoDate || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    const parts = raw.split('-').map((v) => parseInt(v, 10));
+    if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+    const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+    return Number.isNaN(dateObj.getTime()) ? null : dateObj.getDay();
+}
+
+function syncSelectedDateForCurrentView() {
+    if (selectedCalendarDate === '' && selectedCalendarDayOfWeek === null) return;
+
+    const headers = Array.from(document.querySelectorAll('#calendar-main .fc-col-header-cell[data-date]'));
+    if (headers.length === 0) return;
+
+    const existsInView = headers.some((el) => (el.getAttribute('data-date') || '') === selectedCalendarDate);
+    if (existsInView) return;
+
+    if (selectedCalendarDayOfWeek === null) {
+        selectedCalendarDate = '';
+        return;
+    }
+
+    const sameWeekdayHeader = headers.find((el) => {
+        const dateIso = el.getAttribute('data-date') || '';
+        return dayOfWeekFromIsoDate(dateIso) === selectedCalendarDayOfWeek;
+    });
+
+    selectedCalendarDate = sameWeekdayHeader ? (sameWeekdayHeader.getAttribute('data-date') || '') : '';
+}
+
+function applyCalendarRowColSelection() {
+    syncSelectedDateForCurrentView();
+    clearCalendarRowColSelection();
+
+    if (selectedCalendarDate) {
+        document.querySelectorAll(`#calendar-main .fc-col-header-cell[data-date="${selectedCalendarDate}"]`).forEach((el) => {
+            el.classList.add('cal-selected-day-header');
+        });
+        document.querySelectorAll(`#calendar-main .fc-timegrid-col[data-date="${selectedCalendarDate}"]`).forEach((el) => {
+            el.classList.add('cal-selected-day-column');
+        });
+    }
+
+    if (selectedCalendarTime) {
+        document.querySelectorAll(`#calendar-main .fc-timegrid-slot-lane[data-time="${selectedCalendarTime}"]`).forEach((lane) => {
+            lane.closest('tr')?.classList.add('cal-selected-time-row');
+        });
+    }
+}
+
 function weekRangeLabel(startDate) {
     if (!(startDate instanceof Date)) return '';
     const start = new Date(startDate);
     const meses = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
-    return `SEMANA ${String(start.getDate()).padStart(2, '0')} · ${meses[start.getMonth()]} ${start.getFullYear()}`;
+    return `SEMANA ${String(start.getDate()).padStart(2, '0')} Â· ${meses[start.getMonth()]} ${start.getFullYear()}`;
 }
 
 function updateGlobalNowLine() {
@@ -513,6 +634,45 @@ function updateGlobalNowLine() {
     const top = Math.max(0, Math.min(slotsRect.height, ratio * slotsRect.height));
     line.style.top = `${top}px`;
 }
+
+function toInputDate(dateObj) {
+    if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function toInputTime(dateObj) {
+    if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
+    const h = String(dateObj.getHours()).padStart(2, '0');
+    const m = String(dateObj.getMinutes()).padStart(2, '0');
+    return `${h}:${m}`;
+}
+
+function setModalOperacionModoEdicion(esEdicion) {
+    const form = document.getElementById('form-nueva-operacion');
+    const title = document.getElementById('modal-operacion-title');
+    const submit = document.getElementById('modal-operacion-submit');
+    const idInput = document.getElementById('operacion-id-input');
+    if (!form || !title || !submit || !idInput) return;
+
+    modoEdicionOperacion = esEdicion === true;
+    form.action = modoEdicionOperacion ? '/calendar/operaciones/actualizar' : '/calendar/operaciones/guardar';
+    title.textContent = modoEdicionOperacion ? 'Editar Operacion' : 'Programar Operacion';
+    submit.textContent = modoEdicionOperacion ? 'Guardar Cambios' : 'Programar Operacion';
+    if (!modoEdicionOperacion) {
+        idInput.value = '';
+    }
+}
+
+function resetFormularioOperacion() {
+    const form = document.getElementById('form-nueva-operacion');
+    if (!form) return;
+    form.reset();
+    setModalOperacionModoEdicion(false);
+}
+
 function abrirDrawerCalendario(eventObj) {
     if (!eventObj) return;
     selectedCalendarEvent = eventObj;
@@ -534,10 +694,20 @@ function abrirDrawerCalendario(eventObj) {
     document.getElementById('drawer-reason').textContent = props.reason || 'Sin observaciones.';
 
     const btn = document.getElementById('drawer-confirm-btn');
-    const disabled = (props.type || '') === 'finished';
-    btn.disabled = disabled;
-    btn.classList.toggle('opacity-50', disabled);
-    btn.classList.toggle('cursor-not-allowed', disabled);
+    const actionBox = document.getElementById('drawer-operacion-actions');
+    const esOperacionPropia = props.source === 'operacion' && props.can_manage === true;
+
+    if (esOperacionPropia) {
+        btn.classList.add('hidden');
+        actionBox?.classList.remove('hidden');
+    } else {
+        btn.classList.remove('hidden');
+        actionBox?.classList.add('hidden');
+        const disabled = (props.type || '') === 'finished';
+        btn.disabled = disabled;
+        btn.classList.toggle('opacity-50', disabled);
+        btn.classList.toggle('cursor-not-allowed', disabled);
+    }
 
     document.getElementById('calendar-drawer-overlay').classList.remove('hidden');
     document.getElementById('calendar-drawer').classList.remove('translate-x-full');
@@ -549,7 +719,28 @@ function cerrarDrawerCalendario() {
     selectedCalendarEvent = null;
 }
 
-function abrirModalNuevaOperacion() {
+function abrirModalNuevaOperacion(eventObj = null) {
+    const form = document.getElementById('form-nueva-operacion');
+    const idInput = document.getElementById('operacion-id-input');
+    if (!form || !idInput) return;
+
+    if (eventObj && eventObj.extendedProps && eventObj.extendedProps.source === 'operacion') {
+        const props = eventObj.extendedProps;
+        setModalOperacionModoEdicion(true);
+        idInput.value = String(props.source_id || '');
+        form.elements['title'].value = String(props.itemId || '').trim();
+        form.elements['responsible'].value = String(props.responsible || '').trim();
+        form.elements['location'].value = String(props.location || '').trim();
+        form.elements['date'].value = toInputDate(eventObj.start);
+        form.elements['time_start'].value = toInputTime(eventObj.start);
+        form.elements['time_end'].value = toInputTime(eventObj.end);
+        form.elements['type'].value = (props.type === 'maintenance' || props.type === 'audit') ? props.type : 'audit';
+        form.elements['category'].value = String(props.category || '').trim();
+        form.elements['reason'].value = String(props.reason || '').trim();
+    } else {
+        resetFormularioOperacion();
+    }
+
     document.getElementById('modal-operacion-overlay').classList.remove('hidden');
     document.getElementById('modal-operacion').classList.remove('hidden');
 }
@@ -557,6 +748,7 @@ function abrirModalNuevaOperacion() {
 function cerrarModalNuevaOperacion() {
     document.getElementById('modal-operacion-overlay').classList.add('hidden');
     document.getElementById('modal-operacion').classList.add('hidden');
+    resetFormularioOperacion();
 }
 
 function toggleCalendarSize(forceClose = false) {
@@ -727,6 +919,7 @@ document.addEventListener('DOMContentLoaded', function() {
             miniCursor = new Date(info.startStr);
             renderMiniCalendar(miniCursor);
     setTimeout(updateGlobalNowLine, 40);
+            setTimeout(applyCalendarRowColSelection, 50);
             const weekLabel = document.getElementById('cal-week-label');
             if (weekLabel) {
                 weekLabel.textContent = weekRangeLabel(miniCursor);
@@ -761,6 +954,37 @@ document.addEventListener('DOMContentLoaded', function() {
         setTimeout(updateGlobalNowLine, 220);
     });
 
+    calEl.addEventListener('click', function(e) {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target) return;
+
+        const headerCell = target.closest('.fc-col-header-cell[data-date]');
+        if (headerCell) {
+            const clickedDate = headerCell.getAttribute('data-date') || '';
+            if (selectedCalendarDate === clickedDate) {
+                selectedCalendarDate = '';
+                selectedCalendarDayOfWeek = null;
+            } else {
+                selectedCalendarDate = clickedDate;
+                selectedCalendarDayOfWeek = dayOfWeekFromIsoDate(clickedDate);
+            }
+            applyCalendarRowColSelection();
+            return;
+        }
+
+        const hourCell = target.closest('.fc-timegrid-axis, .fc-timegrid-slot-label, .fc-timegrid-slot-label-cushion');
+        if (!hourCell) return;
+        const row = hourCell.closest('tr');
+        if (!row) return;
+
+        const laneCell = row.querySelector('.fc-timegrid-slot-lane[data-time]');
+        const clickedTime = (laneCell && laneCell.getAttribute('data-time')) || '';
+        if (!clickedTime) return;
+
+        selectedCalendarTime = (selectedCalendarTime === clickedTime) ? '' : clickedTime;
+        applyCalendarRowColSelection();
+    });
+
     document.querySelectorAll('.js-upcoming-event').forEach((btn) => {
         btn.addEventListener('click', function() {
             const id = this.getAttribute('data-event-id');
@@ -790,14 +1014,35 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    document.getElementById('form-nueva-operacion')?.addEventListener('submit', function(e) {
-        e.preventDefault();
-        const form = e.target;
-        form.reset();
-        cerrarModalNuevaOperacion();
-        if (typeof appAlert === 'function') {
-            appAlert({ icon: 'info', title: 'Pendiente de integracion', text: 'Esta operacion aun no guarda eventos en base de datos.' });
-        }
+    document.getElementById('drawer-edit-btn')?.addEventListener('click', function() {
+        if (!selectedCalendarEvent) return;
+        const props = selectedCalendarEvent.extendedProps || {};
+        if (props.source !== 'operacion' || props.can_manage !== true) return;
+        const eventoEditar = selectedCalendarEvent;
+        cerrarDrawerCalendario();
+        abrirModalNuevaOperacion(eventoEditar);
+    });
+
+    document.getElementById('drawer-delete-btn')?.addEventListener('click', async function() {
+        if (!selectedCalendarEvent) return;
+        const props = selectedCalendarEvent.extendedProps || {};
+        if (props.source !== 'operacion' || props.can_manage !== true) return;
+
+        const confirmado = await appConfirm({
+            title: 'Eliminar operacion',
+            text: 'Esta accion no se puede deshacer.',
+            icon: 'warning',
+            confirmText: 'Eliminar',
+            cancelText: 'Cancelar'
+        });
+        if (!confirmado) return;
+
+        const deleteIdInput = document.getElementById('delete-operacion-id-input');
+        const deleteForm = document.getElementById('form-eliminar-operacion');
+        if (!deleteIdInput || !deleteForm) return;
+
+        deleteIdInput.value = String(props.source_id || '');
+        deleteForm.submit();
     });
 
     document.addEventListener('keydown', function(e) {
@@ -807,8 +1052,35 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    const calendarParams = new URLSearchParams(window.location.search);
+    if (calendarParams.get('created') === '1') {
+        if (typeof appAlert === 'function') {
+            appAlert({ icon: 'success', title: 'Operacion programada', text: 'La operacion fue guardada en base de datos.' });
+        }
+        window.history.replaceState({}, document.title, '/calendar');
+    }
+
+    if (calendarParams.get('updated') === '1') {
+        if (typeof appAlert === 'function') {
+            appAlert({ icon: 'success', title: 'Operacion actualizada', text: 'Los cambios fueron guardados correctamente.' });
+        }
+        window.history.replaceState({}, document.title, '/calendar');
+    }
+
+    if (calendarParams.get('deleted') === '1') {
+        if (typeof appAlert === 'function') {
+            appAlert({ icon: 'success', title: 'Operacion eliminada', text: 'La operacion fue eliminada correctamente.' });
+        }
+        window.history.replaceState({}, document.title, '/calendar');
+    }
+
+    if (calendarParams.get('error')) {
+        const msg = calendarParams.get('error');
+        appAlert({ icon: 'error', title: 'No se pudo guardar', text: msg });
+        window.history.replaceState({}, document.title, '/calendar');
+    }
+
     window.addEventListener('resize', () => setTimeout(updateGlobalNowLine, 40));
     setInterval(updateGlobalNowLine, 30000);
 });
 </script>
-

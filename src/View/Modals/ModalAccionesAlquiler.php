@@ -41,7 +41,7 @@
             </button>
 
             <!-- Botón Cancelar Alquiler -->
-            <button type="submit" id="btn-cancelar" onclick="return confirm('¿Estás seguro de cancelar este alquiler?') && (document.getElementById('nuevo-estado-hidden').value='cancelado')"
+            <button type="submit" id="btn-cancelar"
                     class="w-full py-4 bg-red-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl flex items-center justify-center space-x-2 hover:bg-red-700 transition-all">
                 <i class="fas fa-times-circle"></i>
                 <span>Cancelar Alquiler</span>
@@ -54,3 +54,22 @@
         </form>
     </div>
 </div>
+
+<script>
+document.getElementById('btn-cancelar')?.addEventListener('click', async function (event) {
+    event.preventDefault();
+    const confirmed = await appConfirm({
+        title: 'Cancelar alquiler',
+        text: 'Esta accion cancelara el alquiler seleccionado.',
+        icon: 'warning',
+        confirmText: 'Cancelar alquiler',
+        cancelText: 'Volver'
+    });
+    if (!confirmed) {
+        return;
+    }
+
+    document.getElementById('nuevo-estado-hidden').value = 'cancelado';
+    this.closest('form')?.submit();
+});
+</script>

@@ -36,6 +36,10 @@ class AuthController {
                 $_SESSION['intentos_login'] = 0;
                 $_SESSION['user_id'] = $user['usuario_cedula'];
                 $_SESSION['user_name'] = $user['primer_nombre'];
+                $_SESSION['user_role_id'] = isset($user['rol']) ? (int) $user['rol'] : 0;
+                $_SESSION['user_role'] = mb_strtoupper(trim((string) ($user['rol_nombre'] ?? '')), 'UTF-8');
+                $rolVista = mb_convert_case(mb_strtolower((string) ($_SESSION['user_role'] ?? ''), 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+                $_SESSION['user_role_view'] = str_replace(' Y ', ' y ', $rolVista);
                 
                 header("Location: /");
                 exit;

@@ -99,9 +99,9 @@ function getEstadoTexto($estado, $diasRestantes = null) {
                             </span>
                         </td>
                         <td class="px-6 py-5 text-center">
-                            <form action="/prestamos/finalizar" method="POST" style="display: inline;">
+                            <form action="/prestamos/finalizar" method="POST" style="display: inline;" class="js-form-finalizar-prestamo">
                                 <input type="hidden" name="id_prestamo" value="<?= $prestamo['id_prestamo'] ?>">
-                                <button type="submit" onclick="return confirm('¿Finalizar este préstamo y devolver el activo al stock?')"
+                                <button type="submit"
                                     class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-cerulean transition-all">
                                     Finalizar
                                 </button>
@@ -198,19 +198,47 @@ function cambiarTab(tab) {
 // Mensajes de notificación
 document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
-    
+
+    document.querySelectorAll('.js-form-finalizar-prestamo').forEach((form) => {
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const confirmed = await appConfirm({
+                title: 'Finalizar prestamo',
+                text: 'El activo sera devuelto al stock disponible.',
+                icon: 'warning',
+                confirmText: 'Finalizar',
+                cancelText: 'Cancelar'
+            });
+            if (confirmed) {
+                form.submit();
+            }
+        });
+    });
+
     if (urlParams.get('success') === '1') {
-        alert(' Préstamo registrado exitosamente');
+        appAlert({
+            icon: 'success',
+            title: 'Prestamo registrado',
+            text: 'El prestamo se registro exitosamente.'
+        });
         window.history.replaceState({}, document.title, '/prestamos');
     }
-    
+
     if (urlParams.get('finalized') === '1') {
-        alert(' Préstamo finalizado. El activo ha sido devuelto al stock.');
+        appAlert({
+            icon: 'success',
+            title: 'Prestamo finalizado',
+            text: 'El activo fue devuelto al stock.'
+        });
         window.history.replaceState({}, document.title, '/prestamos');
     }
-    
+
     if (urlParams.get('error')) {
-        alert(' Error: ' + decodeURIComponent(urlParams.get('error')));
+        appAlert({
+            icon: 'error',
+            title: 'Error',
+            text: decodeURIComponent(urlParams.get('error'))
+        });
         window.history.replaceState({}, document.title, '/prestamos');
     }
 });

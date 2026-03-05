@@ -114,7 +114,11 @@ function cerrarModalNuevoActivo() {
 
 function verDetalleUnidades(fisico) {
     // Implementar modal de detalle si es necesario
-    alert(`Ver detalle de: ${fisico.nombre_inventario}\nTotal: ${fisico.stock_total} unidades`);
+    appAlert({
+        icon: 'info',
+        title: `Detalle de ${fisico.nombre_inventario}`,
+        text: `Total: ${fisico.stock_total} unidades`
+    });
 }
 
 // Búsqueda en tiempo real
@@ -132,12 +136,20 @@ document.addEventListener('DOMContentLoaded', function() {
     
     if (urlParams.get('success') === '1') {
         const cantidad = urlParams.get('cantidad') || '1';
-        alert(`✅ Lote de ${cantidad} unidades creado exitosamente`);
+        appAlert({
+            icon: 'success',
+            title: 'Lote creado',
+            text: `Se crearon ${cantidad} unidades exitosamente.`
+        });
         window.history.replaceState({}, document.title, '/inventario/fisico');
     }
     
     if (urlParams.get('error')) {
-        alert('❌ Error: ' + decodeURIComponent(urlParams.get('error')));
+        appAlert({
+            icon: 'error',
+            title: 'Error',
+            text: decodeURIComponent(urlParams.get('error'))
+        });
         window.history.replaceState({}, document.title, '/inventario/fisico');
     }
 });

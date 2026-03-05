@@ -1,7 +1,10 @@
 <?php
 $db = (new \App\Models\Database())->getConnection();
 $notificacionModel = new \App\Models\Notificacion($db);
-$noLeidas = $notificacionModel->contarNoLeidas((int) ($_SESSION['user_id'] ?? 0));
+$noLeidas = $notificacionModel->contarNoLeidas(
+    (int) ($_SESSION['user_id'] ?? 0),
+    (string) ($rolUsuarioActual ?? '')
+);
 $puedeAccederPqrsTopbar = isset($puedeAccederPqrs) ? (bool) $puedeAccederPqrs : false;
 $pqrsAbiertas = 0;
 if ($puedeAccederPqrsTopbar) {

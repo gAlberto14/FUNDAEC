@@ -11,43 +11,63 @@
 
     <div class="flex-1 overflow-y-auto custom-scrollbar py-6 space-y-6">
         <?php
+        $rolSidebar = mb_strtoupper(trim((string) ($rolUsuarioActual ?? '')), 'UTF-8');
+        $seccionesOcultas = [];
+        if ($rolSidebar === 'RECURSOS HUMANOS') {
+            $seccionesOcultas = ['configuracion'];
+        } elseif ($rolSidebar !== 'ADMINISTRADOR') {
+            $seccionesOcultas = ['configuracion', 'usuarios'];
+        }
+
         $menuGroups = [
             'Principal' => [
                 ['id' => '', 'label' => 'Inicio', 'icon' => 'fa-th-large']
             ],
             'Activos' => [
-                ['id' => 'inventario/fisico', 'label' => 'Inventario Físico', 'icon' => 'fa-box'],
+                ['id' => 'inventario/fisico', 'label' => 'Inventario Fisico', 'icon' => 'fa-box'],
                 ['id' => 'alquileres', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag'],
-                ['id' => 'qr', 'label' => 'Verificación QR', 'icon' => 'fa-qrcode']
+                ['id' => 'qr', 'label' => 'Verificacion QR', 'icon' => 'fa-qrcode']
             ],
             'Operaciones' => [
-                ['id' => 'prestamos', 'label' => 'Préstamos', 'icon' => 'fa-exchange-alt'],
+                ['id' => 'prestamos', 'label' => 'Prestamos', 'icon' => 'fa-exchange-alt'],
                 ['id' => 'calendar', 'label' => 'Calendario', 'icon' => 'fa-calendar-alt'],
-                ['id' => 'auditoria', 'label' => 'Auditorías', 'icon' => 'fa-clipboard-check']
+                ['id' => 'auditoria', 'label' => 'Auditorias', 'icon' => 'fa-clipboard-check']
             ],
-            'Análisis' => [
+            'Analisis' => [
                 ['id' => 'reportes', 'label' => 'Reportes', 'icon' => 'fa-chart-bar'],
-                ['id' => 'economico', 'label' => 'Económico', 'icon' => 'fa-dollar-sign'],
+                ['id' => 'economico', 'label' => 'Economico', 'icon' => 'fa-dollar-sign'],
             ],
-            'Administración' => [
+            'Administracion' => [
                 ['id' => 'inventario/digital', 'label' => 'Licencias', 'icon' => 'fa-key'],
-                ['id' => 'usuarios', 'label' => 'Usuarios', 'icon' => 'fa-users'], 
-                ['id' => 'configuracion', 'label' => 'Configuración', 'icon' => 'fa-cogs']
+                ['id' => 'usuarios', 'label' => 'Usuarios', 'icon' => 'fa-users'],
+                ['id' => 'configuracion', 'label' => 'Configuracion', 'icon' => 'fa-cogs']
             ]
         ];
 
-        foreach ($menuGroups as $title => $items): ?>
+        foreach ($menuGroups as $title => $items):
+            $itemsFiltrados = [];
+            foreach ($items as $item) {
+                $itemId = (string) ($item['id'] ?? '');
+                if (in_array($itemId, $seccionesOcultas, true)) {
+                    continue;
+                }
+                $itemsFiltrados[] = $item;
+            }
+
+            if (empty($itemsFiltrados)) {
+                continue;
+            }
+        ?>
             <div class="px-4">
                 <p class="sidebar-text text-[10px] font-black uppercase tracking-[0.2em] text-white/30 mb-3 ml-2 animate-in fade-in duration-300">
                     <?= $title ?>
                 </p>
                 <div class="flex flex-col space-y-1.5">
-<?php foreach ($items as $item): 
-    
+<?php foreach ($itemsFiltrados as $item):
     $isActive = (str_replace('/', '', $route) === $item['id']);
 ?>
     <div class="relative group/tooltip flex justify-center lg:justify-start w-full">
-        <a href="/<?= $item['id'] ?>" 
+        <a href="/<?= $item['id'] ?>"
            class="flex items-center w-full rounded-xl transition-all duration-300 px-4 py-3 <?= $isActive ? 'bg-keylime text-denim shadow-lg shadow-keylime/20 font-black' : 'text-white/50 hover:bg-white/10 hover:text-white font-bold' ?>">
             <i class="fas <?= $item['icon'] ?> w-5 text-center shrink-0"></i>
             <span class="sidebar-text ml-4 text-xs uppercase tracking-widest whitespace-nowrap animate-in fade-in duration-300">

@@ -33,7 +33,6 @@ class NotificacionVencida
                     WHERE n.referencia_id = p.id_prestamo 
                     AND n.referencia_tabla = 'prestamo'
                     AND n.titulo LIKE '%Vencido%'
-                    AND n.fecha_creacion > DATE_SUB(NOW(), INTERVAL 1 DAY)
                 )";
 
         $prestamosVencidos = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
@@ -67,7 +66,6 @@ class NotificacionVencida
                     WHERE n.referencia_id = p.id_prestamo 
                     AND n.referencia_tabla = 'prestamo'
                     AND n.titulo LIKE '%Por Vencer%'
-                    AND n.fecha_creacion > DATE_SUB(NOW(), INTERVAL 1 DAY)
                 )";
 
         $stmt = $db->prepare($sql);
@@ -102,7 +100,6 @@ class NotificacionVencida
                     WHERE n.referencia_id = a.id_alquiler 
                     AND n.referencia_tabla = 'alquiler'
                     AND n.titulo LIKE '%Vencido%'
-                    AND n.fecha_creacion > DATE_SUB(NOW(), INTERVAL 1 DAY)
                 )";
 
         $alquileresVencidos = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
@@ -133,7 +130,6 @@ class NotificacionVencida
                     WHERE n.referencia_id = a.id_alquiler 
                     AND n.referencia_tabla = 'alquiler'
                     AND n.titulo LIKE '%Por Vencer%'
-                    AND n.fecha_creacion > DATE_SUB(NOW(), INTERVAL 1 DAY)
                 )";
 
         $alquileresPorVencer = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);

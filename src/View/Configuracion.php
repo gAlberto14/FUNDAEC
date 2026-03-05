@@ -245,12 +245,20 @@ document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
     
     if (urlParams.get('success') === '1') {
-        alert('✅ Configuración actualizada correctamente. Los cambios se aplican a todo el sistema.');
+        appAlert({
+            icon: 'success',
+            title: 'Configuracion actualizada',
+            text: 'Los cambios se aplicaron a todo el sistema.'
+        });
         window.history.replaceState({}, document.title, window.location.pathname + '?tab=<?= $tabActual ?>');
     }
     
     if (urlParams.get('error')) {
-        alert('❌ Error: ' + decodeURIComponent(urlParams.get('error')));
+        appAlert({
+            icon: 'error',
+            title: 'Error',
+            text: decodeURIComponent(urlParams.get('error'))
+        });
         window.history.replaceState({}, document.title, window.location.pathname + '?tab=<?= $tabActual ?>');
     }
 });

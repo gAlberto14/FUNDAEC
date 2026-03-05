@@ -1,32 +1,16 @@
 <?php
-$puedeAccederPqrs = false;
-$rolUsuarioActual = 'Sin rol';
-$rolUsuarioActualVista = 'Sin rol';
-try {
-    $usuarioCedula = (int) ($_SESSION['user_id'] ?? 0);
-    if ($usuarioCedula > 0) {
-        $dbMaster = (new \App\Models\Database())->getConnection();
-        $stmtRol = $dbMaster->prepare("SELECT r.rol_nombre
-                                       FROM usuarios u
-                                       LEFT JOIN roles r ON u.rol = r.rol_id
-                                       WHERE u.usuario_cedula = :cedula
-                                       LIMIT 1");
-        $stmtRol->execute([':cedula' => $usuarioCedula]);
-        $rolNombreRaw = trim((string) ($stmtRol->fetchColumn() ?: ''));
-        if ($rolNombreRaw !== '') {
-            $rolUsuarioActual = $rolNombreRaw;
-        }
-        $rolLower = mb_strtolower($rolUsuarioActual, 'UTF-8');
-        $rolUsuarioActualVista = mb_convert_case($rolLower, MB_CASE_TITLE, 'UTF-8');
-        $rolUsuarioActualVista = str_replace(' Y ', ' y ', $rolUsuarioActualVista);
-
-        $rolNombre = mb_strtoupper($rolNombreRaw, 'UTF-8');
-        $puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
-    }
-} catch (\Throwable $e) {
-    $puedeAccederPqrs = false;
-    $rolUsuarioActualVista = 'Sin rol';
+$rolUsuarioActual = trim((string) ($_SESSION['user_role'] ?? ''));
+$rolUsuarioActualVista = trim((string) ($_SESSION['user_role_view'] ?? ''));
+if ($rolUsuarioActual === '') {
+    $rolUsuarioActual = 'Sin rol';
 }
+if ($rolUsuarioActualVista === '') {
+    $rolLower = mb_strtolower($rolUsuarioActual, 'UTF-8');
+    $rolUsuarioActualVista = mb_convert_case($rolLower, MB_CASE_TITLE, 'UTF-8');
+    $rolUsuarioActualVista = str_replace(' Y ', ' y ', $rolUsuarioActualVista);
+}
+$rolNombre = mb_strtoupper($rolUsuarioActual, 'UTF-8');
+$puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -130,7 +114,7 @@ try {
             const text = opts.text || '';
             const icon = opts.icon || 'info';
             if (typeof Swal === 'undefined') {
-                alert(text || title);
+                console.warn('SweetAlert no disponible:', title, text);
                 return Promise.resolve();
             }
             return Swal.fire({
@@ -153,7 +137,8 @@ try {
             const title = opts.title || 'Confirmar accion';
             const text = opts.text || '';
             if (typeof Swal === 'undefined') {
-                return Promise.resolve(confirm(text || title));
+                console.warn('SweetAlert no disponible para confirmacion:', title, text);
+                return Promise.resolve(false);
             }
             return Swal.fire({
                 title,

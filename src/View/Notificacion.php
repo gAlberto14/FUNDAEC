@@ -154,7 +154,7 @@ function tiempoRelativo($fecha) {
                 </div>
 
                 <div class="flex flex-col space-y-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <form action="/notificaciones/eliminar" method="POST" onsubmit="return confirm('¿Eliminar esta notificación?')">
+                    <form action="/notificaciones/eliminar" method="POST" class="js-form-eliminar-notificacion">
                         <input type="hidden" name="id_notificacion" value="<?= $notif['id_notificacion'] ?>">
                         <button type="submit" class="p-2 text-denim/20 hover:text-red-500 transition-colors">
                             <i class="fas fa-trash"></i>
@@ -188,14 +188,38 @@ function tiempoRelativo($fecha) {
 // Mensajes de notificación
 document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
-    
+
+    document.querySelectorAll('.js-form-eliminar-notificacion').forEach((form) => {
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const confirmed = await appConfirm({
+                title: 'Eliminar notificacion',
+                text: 'Esta accion no se puede deshacer.',
+                icon: 'warning',
+                confirmText: 'Eliminar',
+                cancelText: 'Cancelar'
+            });
+            if (confirmed) {
+                form.submit();
+            }
+        });
+    });
+
     if (urlParams.get('marked') === 'all') {
-        alert('✅ Todas las notificaciones marcadas como leídas');
+        appAlert({
+            icon: 'success',
+            title: 'Notificaciones actualizadas',
+            text: 'Todas las notificaciones fueron marcadas como leidas.'
+        });
         window.history.replaceState({}, document.title, '/notificaciones');
     }
-    
+
     if (urlParams.get('deleted') === '1') {
-        alert('✅ Notificación eliminada');
+        appAlert({
+            icon: 'success',
+            title: 'Notificacion eliminada',
+            text: 'La notificacion fue eliminada correctamente.'
+        });
         window.history.replaceState({}, document.title, '/notificaciones');
     }
 });

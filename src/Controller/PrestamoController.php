@@ -131,9 +131,9 @@ class PrestamoController
                 $nombreResponsable = $usuario['primer_nombre'] . ' ' . $usuario['primer_apellido'];
 
                 // Insertar préstamo
-                $sqlPrestamo = "INSERT INTO prestamo 
-                               (id_activo_fisico, usuario_responsable, responsable, fecha_inicio, fecha_fin, estado, motivo) 
-                               VALUES (?, ?, ?, ?, ?, 'activo', ?)";
+                $sqlPrestamo = "INSERT INTO prestamo
+                               (id_activo_fisico, usuario_responsable, responsable, fecha_inicio, fecha_fin, cantidad, estado, motivo)
+                               VALUES (?, ?, ?, ?, ?, 1, 'activo', ?)";
 
                 $stmtPrestamo = $db->prepare($sqlPrestamo);
                 $stmtPrestamo->execute([

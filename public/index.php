@@ -35,21 +35,16 @@ if (!isset($_SESSION['user_id'])) {
     include __DIR__ . '/../src/View/login.php';
     exit;
 }
-
-$accesoPqrsRutas = false;
-try {
-    $dbAcceso = (new \App\Models\Database())->getConnection();
-    $stmtAcceso = $dbAcceso->prepare("SELECT r.rol_nombre
-                                      FROM usuarios u
-                                      LEFT JOIN roles r ON u.rol = r.rol_id
-                                      WHERE u.usuario_cedula = :cedula
-                                      LIMIT 1");
-    $stmtAcceso->execute([':cedula' => (int) $_SESSION['user_id']]);
-    $rolAcceso = mb_strtoupper(trim((string) ($stmtAcceso->fetchColumn() ?: '')), 'UTF-8');
-    $accesoPqrsRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
-} catch (\Throwable $e) {
-    $accesoPqrsRutas = false;
+if (!isset($_SESSION['user_role'])) {
+    session_destroy();
+    header("Location: /?error=sesion");
+    exit;
 }
+
+$rolAcceso = mb_strtoupper(trim((string) ($_SESSION['user_role'] ?? '')), 'UTF-8');
+$accesoPqrsRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
+$accesoUsuariosRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
+$accesoConfiguracionRutas = ($rolAcceso === 'ADMINISTRADOR');
 
 ob_start(); //Tener el contenido para colocarlo en el master layout
 
@@ -63,6 +58,11 @@ if ($route === '/' || $route === '/index.php') {
 } 
 
 elseif ($route === '/usuarios') {
+    if (!$accesoUsuariosRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\UsuarioController();
     $controller->index();
     $modulo = "Control de Usuarios";
@@ -142,6 +142,11 @@ elseif ($route === '/reportes') {
     $modulo = "Reportes Operativos";
 }
 elseif ($route === '/configuracion') {
+    if (!$accesoConfiguracionRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\ConfiguracionController();
     $controller->index();
     $modulo = "Configuración General";
@@ -168,36 +173,66 @@ elseif ($route === '/actualizar-estado') {
 }
 
 elseif ($route === '/usuarios/guardar') {
+    if (!$accesoUsuariosRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\UsuarioController();
     $controller->guardar();
     exit; 
 }
 
 elseif ($route === '/usuarios/cambiarEstado') {
+    if (!$accesoUsuariosRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\UsuarioController();
     $controller->cambiarEstado();
     exit; 
 }
 
 elseif ($route === '/roles/guardar') {
+    if (!$accesoUsuariosRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\RolController();
     $controller->guardarRol();
     exit; 
 }
 
 elseif($route === '/roles/actualizar') {
+    if (!$accesoUsuariosRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\RolController();
     $controller->actualizarRol();
     exit; 
 }
 
 elseif ($route === '/permisos/guardar') {
+    if (!$accesoUsuariosRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\PermisoController();
     $controller->guardarPermiso();
     exit; 
 }
 
 elseif($route === '/permisos/actualizar') {
+    if (!$accesoUsuariosRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\PermisoController();
     $controller->actualizarPermiso();
     exit; 
@@ -228,6 +263,24 @@ elseif ($route === '/alquileres/cambiarEstado') {
 elseif ($route === '/prestamos/guardar') {
     $controller = new \App\Controller\PrestamoController();
     $controller->guardar();
+    exit;
+}
+
+elseif ($route === '/calendar/operaciones/guardar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $controller = new \App\Controller\CalendarController();
+    $controller->guardarOperacion();
+    exit;
+}
+
+elseif ($route === '/calendar/operaciones/actualizar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $controller = new \App\Controller\CalendarController();
+    $controller->actualizarOperacion();
+    exit;
+}
+
+elseif ($route === '/calendar/operaciones/eliminar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $controller = new \App\Controller\CalendarController();
+    $controller->eliminarOperacion();
     exit;
 }
 
@@ -272,6 +325,11 @@ elseif ($route === '/reportes/api/datos') {
 }
 
 elseif ($route === '/configuracion/guardar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!$accesoConfiguracionRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
     $controller = new \App\Controller\ConfiguracionController();
     $controller->guardar();
     exit;

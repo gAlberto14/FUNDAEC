@@ -47,23 +47,28 @@ class NotificacionController
                             SUM(CASE WHEN leida = 0 THEN 1 ELSE 0 END) as no_leidas,
                             SUM(CASE WHEN prioridad = 'alta' THEN 1 ELSE 0 END) as alertas
                           FROM notificacion
-                          WHERE 1=1";
+                          WHERE eliminada = 0";
 
         // Aplicar filtros de rol
         $params = [];
         if ($usuarioCedula && $rol) {
             $rol = strtoupper(trim($rol));
             
-            if ($rol !== 'ADMINISTRADOR') {
+            if ($rol === 'ADMINISTRADOR') {
+                $sqlCategorias .= " AND (usuario_destino IS NULL OR usuario_destino = ?)";
+                $params[] = $usuarioCedula;
+            } else {
                 if ($rol === 'RECURSOS HUMANOS') {
-                    $sqlCategorias .= " AND (referencia_tabla IN ('pqrs', 'usuarios') 
-                                           OR usuario_destino = ? 
-                                           OR usuario_destino IS NULL)";
+                    $sqlCategorias .= " AND (
+                                        usuario_destino = ?
+                                        OR (usuario_destino IS NULL AND referencia_tabla IN ('pqrs', 'usuarios'))
+                                      )";
                     $params[] = $usuarioCedula;
                 } elseif ($rol === 'OPERADOR LOGISTICO') {
-                    $sqlCategorias .= " AND (referencia_tabla IN ('prestamo', 'prestamos', 'alquiler', 'alquileres', 'inventario_fisico', 'inventario') 
-                                           OR usuario_destino = ? 
-                                           OR usuario_destino IS NULL)";
+                    $sqlCategorias .= " AND (
+                                        usuario_destino = ?
+                                        OR (usuario_destino IS NULL AND referencia_tabla IN ('prestamo', 'prestamos', 'alquiler', 'alquileres', 'inventario_fisico', 'inventario'))
+                                      )";
                     $params[] = $usuarioCedula;
                 } else {
                     $sqlCategorias .= " AND usuario_destino = ?";

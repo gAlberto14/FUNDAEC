@@ -110,7 +110,11 @@ function actualizarStockAlquiler() {
     if (parseInt(cantidadInput.value) > disponibles) {
         cantidadInput.value = disponibles;
         if (disponibles > 0) {
-            alert(`Solo hay ${disponibles} unidades disponibles`);
+            appAlert({
+                icon: 'warning',
+                title: 'Stock insuficiente',
+                text: `Solo hay ${disponibles} unidades disponibles.`
+            });
         }
     }
     
@@ -161,7 +165,11 @@ document.getElementById('cantidad-input-alquiler')?.addEventListener('input', fu
     
     if (cantidad > disponibles) {
         this.value = disponibles;
-        alert(`Solo hay ${disponibles} unidades disponibles`);
+        appAlert({
+            icon: 'warning',
+            title: 'Stock insuficiente',
+            text: `Solo hay ${disponibles} unidades disponibles.`
+        });
     }
     calcularTotalAlquiler();
 });

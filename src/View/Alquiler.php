@@ -1,7 +1,7 @@
 <?php
 $modulo = "Alquiler de Activos";
 
-// Función para determinar clase de estado
+// FunciÃ³n para determinar clase de estado
 function getEstadoClass($estado, $diasRestantes = null)
 {
     switch ($estado) {
@@ -23,7 +23,7 @@ function getEstadoClass($estado, $diasRestantes = null)
     }
 }
 
-// Función para formatear estado
+// FunciÃ³n para formatear estado
 function formatearEstado($estado)
 {
     return ucwords(str_replace('_', ' ', $estado));
@@ -36,13 +36,13 @@ function formatearEstado($estado)
     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
             <h1 class="text-4xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
-            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Gestión comercial, contratos y cotizaciones</p>
+            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">GestiÃ³n comercial, contratos y cotizaciones</p>
         </div>
 
         <button onclick="abrirModalCotizacion()"
             class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
             <i class="fas fa-plus"></i>
-            <span>Nueva Cotización</span>
+            <span>Nueva CotizaciÃ³n</span>
         </button>
     </div>
 
@@ -77,7 +77,7 @@ function formatearEstado($estado)
                         <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Periodo</th>
                         <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Total (Inc. IVA)</th>
                         <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Estado</th>
-                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Acción</th>
+                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">AcciÃ³n</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/5">
@@ -99,14 +99,14 @@ function formatearEstado($estado)
                                     </div>
                                     <div>
                                         <span class="text-xs font-bold text-denim block"><?= htmlspecialchars($alq['nombre_activo']) ?></span>
-                                        <span class="text-[9px] text-denim/50"><?= htmlspecialchars($alq['codigo']) ?> • Cant: <?= $alq['cantidad'] ?></span>
+                                        <span class="text-[9px] text-denim/50"><?= htmlspecialchars($alq['codigo']) ?> â€¢ Cant: <?= $alq['cantidad'] ?></span>
                                     </div>
                                 </div>
                             </td>
                             <td class="px-6 py-6">
                                 <div class="flex items-center space-x-2 text-denim/60">
                                     <i class="far fa-calendar text-xs"></i>
-                                    <span class="text-xs font-bold"><?= $dias ?> Días</span>
+                                    <span class="text-xs font-bold"><?= $dias ?> DÃ­as</span>
                                 </div>
                             </td>
                             <td class="px-6 py-6">
@@ -149,7 +149,7 @@ function abrirModalAcciones(alquiler) {
     document.getElementById('alquiler-cliente-nombre').textContent = alquiler.cliente;
     document.getElementById('alquiler-activo-nombre').textContent = alquiler.nombre_activo;
     
-    // Mostrar/ocultar botones según estado
+    // Mostrar/ocultar botones segÃºn estado
     const btnIniciar = document.getElementById('btn-iniciar');
     const btnFinalizar = document.getElementById('btn-finalizar');
     const btnCancelar = document.getElementById('btn-cancelar');
@@ -171,7 +171,7 @@ function cerrarModalAcciones() {
     document.getElementById('modalAccionesAlquiler').classList.add('hidden');
 }
 
-// Búsqueda en tiempo real
+// BÃºsqueda en tiempo real
 document.getElementById('search-alquileres')?.addEventListener('input', (e) => {
     const term = e.target.value.toLowerCase();
     document.querySelectorAll('tbody tr').forEach(row => {
@@ -180,7 +180,7 @@ document.getElementById('search-alquileres')?.addEventListener('input', (e) => {
     });
 });
 
-// Cerrar modal y descargar PDF al crear cotización
+// Cerrar modal y descargar PDF al crear cotizaciÃ³n
 document.addEventListener('DOMContentLoaded', function() {
     const urlParams = new URLSearchParams(window.location.search);
     
@@ -188,7 +188,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (urlParams.get('success') === '1' && urlParams.get('pdf')) {
         cerrarModalCotizacion();
         
-        // Descargar PDF automáticamente
+        // Descargar PDF automÃ¡ticamente
         const pdfFilename = urlParams.get('pdf');
         const link = document.createElement('a');
         link.href = '/downloads/' + pdfFilename;
@@ -200,19 +200,31 @@ document.addEventListener('DOMContentLoaded', function() {
         // Limpiar URL
         window.history.replaceState({}, document.title, '/alquileres');
         
-        // Mostrar mensaje de éxito
-        alert(' Cotización creada exitosamente. El PDF se está descargando...');
+        // Mostrar mensaje de exito
+        appAlert({
+            icon: 'success',
+            title: 'Cotizacion creada',
+            text: 'La cotizacion se creo exitosamente. El PDF se esta descargando.'
+        });
     }
     
-    // Mensaje de actualización
+    // Mensaje de actualizacion
     if (urlParams.get('update') === '1') {
-        alert(' Estado del alquiler actualizado correctamente');
+        appAlert({
+            icon: 'success',
+            title: 'Estado actualizado',
+            text: 'El estado del alquiler fue actualizado correctamente.'
+        });
         window.history.replaceState({}, document.title, '/alquileres');
     }
     
     // Mensaje de error
     if (urlParams.get('error')) {
-        alert(' Error: ' + decodeURIComponent(urlParams.get('error')));
+        appAlert({
+            icon: 'error',
+            title: 'No se pudo actualizar',
+            text: decodeURIComponent(urlParams.get('error'))
+        });
         window.history.replaceState({}, document.title, '/alquileres');
     }
 });

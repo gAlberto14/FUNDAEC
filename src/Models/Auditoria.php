@@ -54,11 +54,3 @@ class Auditoria
         return $stmt->fetchColumn();
     }
 }
-?>
-
-  <!-- `id_bitacora` int NOT NULL AUTO_INCREMENT,
-  `accion` int NOT NULL,
-  `detalle` varchar(255) DEFAULT NULL,
-  `fecha_registro` datetime NOT NULL,
-  `autor` int NOT NULL,
-  `modulo` varchar(100) NOT NULL, -->

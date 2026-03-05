@@ -11,9 +11,10 @@ class Auth {
 
   public function login($identifier, $password) {
    
-    $query = "SELECT c.contrasenia, u.primer_nombre, u.usuario_cedula 
+    $query = "SELECT c.contrasenia, u.primer_nombre, u.usuario_cedula, u.rol, r.rol_nombre
               FROM credenciales_ingreso c
               JOIN usuarios u ON c.usuario_cedula = u.usuario_cedula
+              LEFT JOIN roles r ON u.rol = r.rol_id
               WHERE c.nombre_usuario = :id OR u.correo = :id 
               LIMIT 1";
     

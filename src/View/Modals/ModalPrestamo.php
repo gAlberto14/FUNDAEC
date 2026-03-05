@@ -126,7 +126,11 @@ async function cargarUnidadesDisponibles() {
         contenedor.style.display = 'block';
     } catch (error) {
         console.error('Error al cargar unidades:', error);
-        alert('Error al cargar las unidades disponibles');
+        appAlert({
+            icon: 'error',
+            title: 'Error al cargar unidades',
+            text: 'No fue posible cargar las unidades disponibles.'
+        });
     }
 }
 </script>

@@ -38,9 +38,260 @@ class CalendarController
         return str_pad((string) $hour, 2, '0', STR_PAD_LEFT) . ':00:00';
     }
 
+    private function normalizarHora($valor)
+    {
+        $valor = trim((string) $valor);
+        if ($valor === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d{2}:\d{2}$/', $valor)) {
+            return $valor . ':00';
+        }
+
+        if (preg_match('/^\d{2}:\d{2}:\d{2}$/', $valor)) {
+            return $valor;
+        }
+
+        return null;
+    }
+
+    private function obtenerUsuarioActualId()
+    {
+        return (int) ($_SESSION['user_id'] ?? 0);
+    }
+
+    private function extraerDatosOperacion($data)
+    {
+        $titulo = trim((string) ($data['title'] ?? ''));
+        $responsable = trim((string) ($data['responsible'] ?? ''));
+        $ubicacion = trim((string) ($data['location'] ?? ''));
+        $fecha = trim((string) ($data['date'] ?? ''));
+        $horaInicio = $this->normalizarHora($data['time_start'] ?? '');
+        $horaFin = $this->normalizarHora($data['time_end'] ?? '');
+        $tipo = trim((string) ($data['type'] ?? 'maintenance'));
+        $categoria = trim((string) ($data['category'] ?? ''));
+        $detalle = trim((string) ($data['reason'] ?? ''));
+
+        if ($titulo === '' || $responsable === '' || $fecha === '' || !$horaInicio || !$horaFin) {
+            throw new \Exception('Debes completar titulo, responsable, fecha y horario.');
+        }
+
+        $fechaObj = DateTime::createFromFormat('Y-m-d', $fecha);
+        if (!$fechaObj || $fechaObj->format('Y-m-d') !== $fecha) {
+            throw new \Exception('La fecha de la operacion no es valida.');
+        }
+
+        if (!in_array($tipo, ['maintenance', 'audit'], true)) {
+            $tipo = 'audit';
+        }
+
+        if (strtotime($fecha . ' ' . $horaFin) <= strtotime($fecha . ' ' . $horaInicio)) {
+            throw new \Exception('La hora fin debe ser mayor a la hora inicio.');
+        }
+
+        return [
+            'titulo' => $titulo,
+            'responsable' => $responsable,
+            'ubicacion' => $ubicacion !== '' ? $ubicacion : null,
+            'fecha' => $fecha,
+            'hora_inicio' => $horaInicio,
+            'hora_fin' => $horaFin,
+            'tipo' => $tipo,
+            'categoria' => $categoria !== '' ? $categoria : 'General',
+            'detalle' => $detalle !== '' ? $detalle : null
+        ];
+    }
+
+    private function obtenerOperacionPorId($db, $idOperacion)
+    {
+        $sql = "SELECT id_operacion, titulo, responsable, ubicacion, fecha, hora_inicio, hora_fin, tipo, categoria, detalle, creado_por
+                FROM operacion_calendario
+                WHERE id_operacion = :id
+                LIMIT 1";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([':id' => $idOperacion]);
+        $op = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $op ?: null;
+    }
+
+    public function guardarOperacion()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /calendar');
+            exit;
+        }
+
+        $db = (new Database())->getConnection();
+
+        try {
+            $datos = $this->extraerDatosOperacion($_POST);
+            $usuarioId = $this->obtenerUsuarioActualId();
+
+            $sql = "INSERT INTO operacion_calendario
+                        (titulo, responsable, ubicacion, fecha, hora_inicio, hora_fin, tipo, categoria, detalle, creado_por)
+                    VALUES
+                        (:titulo, :responsable, :ubicacion, :fecha, :hora_inicio, :hora_fin, :tipo, :categoria, :detalle, :creado_por)";
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                ':titulo' => $datos['titulo'],
+                ':responsable' => $datos['responsable'],
+                ':ubicacion' => $datos['ubicacion'],
+                ':fecha' => $datos['fecha'],
+                ':hora_inicio' => $datos['hora_inicio'],
+                ':hora_fin' => $datos['hora_fin'],
+                ':tipo' => $datos['tipo'],
+                ':categoria' => $datos['categoria'],
+                ':detalle' => $datos['detalle'],
+                ':creado_por' => $usuarioId > 0 ? $usuarioId : null
+            ]);
+
+            $bitacora = new \App\Models\Auditoria($db);
+            $bitacora->crear(
+                'CREAR',
+                "Nueva operacion programada: {$datos['titulo']} ({$datos['fecha']} {$datos['hora_inicio']} - {$datos['hora_fin']})",
+                'CALENDARIO'
+            );
+
+            header('Location: /calendar?created=1');
+            exit;
+        } catch (\Throwable $e) {
+            header('Location: /calendar?error=' . urlencode($e->getMessage()));
+            exit;
+        }
+    }
+
+    public function actualizarOperacion()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /calendar');
+            exit;
+        }
+
+        $db = (new Database())->getConnection();
+
+        try {
+            $usuarioId = $this->obtenerUsuarioActualId();
+            if ($usuarioId <= 0) {
+                throw new \Exception('No se pudo identificar el usuario actual.');
+            }
+
+            $idOperacion = (int) ($_POST['id_operacion'] ?? 0);
+            if ($idOperacion <= 0) {
+                throw new \Exception('Operacion invalida.');
+            }
+
+            $operacion = $this->obtenerOperacionPorId($db, $idOperacion);
+            if (!$operacion) {
+                throw new \Exception('La operacion no existe.');
+            }
+
+            if ((int) ($operacion['creado_por'] ?? 0) !== $usuarioId) {
+                throw new \Exception('Solo el creador puede editar esta operacion.');
+            }
+
+            $datos = $this->extraerDatosOperacion($_POST);
+
+            $sql = "UPDATE operacion_calendario
+                    SET titulo = :titulo,
+                        responsable = :responsable,
+                        ubicacion = :ubicacion,
+                        fecha = :fecha,
+                        hora_inicio = :hora_inicio,
+                        hora_fin = :hora_fin,
+                        tipo = :tipo,
+                        categoria = :categoria,
+                        detalle = :detalle
+                    WHERE id_operacion = :id_operacion
+                      AND creado_por = :creado_por";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                ':titulo' => $datos['titulo'],
+                ':responsable' => $datos['responsable'],
+                ':ubicacion' => $datos['ubicacion'],
+                ':fecha' => $datos['fecha'],
+                ':hora_inicio' => $datos['hora_inicio'],
+                ':hora_fin' => $datos['hora_fin'],
+                ':tipo' => $datos['tipo'],
+                ':categoria' => $datos['categoria'],
+                ':detalle' => $datos['detalle'],
+                ':id_operacion' => $idOperacion,
+                ':creado_por' => $usuarioId
+            ]);
+
+            $bitacora = new \App\Models\Auditoria($db);
+            $bitacora->crear(
+                'EDITAR',
+                "Operacion actualizada: {$datos['titulo']} (#{$idOperacion})",
+                'CALENDARIO'
+            );
+
+            header('Location: /calendar?updated=1');
+            exit;
+        } catch (\Throwable $e) {
+            header('Location: /calendar?error=' . urlencode($e->getMessage()));
+            exit;
+        }
+    }
+
+    public function eliminarOperacion()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /calendar');
+            exit;
+        }
+
+        $db = (new Database())->getConnection();
+
+        try {
+            $usuarioId = $this->obtenerUsuarioActualId();
+            if ($usuarioId <= 0) {
+                throw new \Exception('No se pudo identificar el usuario actual.');
+            }
+
+            $idOperacion = (int) ($_POST['id_operacion'] ?? 0);
+            if ($idOperacion <= 0) {
+                throw new \Exception('Operacion invalida.');
+            }
+
+            $operacion = $this->obtenerOperacionPorId($db, $idOperacion);
+            if (!$operacion) {
+                throw new \Exception('La operacion no existe.');
+            }
+
+            if ((int) ($operacion['creado_por'] ?? 0) !== $usuarioId) {
+                throw new \Exception('Solo el creador puede eliminar esta operacion.');
+            }
+
+            $sql = "DELETE FROM operacion_calendario
+                    WHERE id_operacion = :id_operacion
+                      AND creado_por = :creado_por";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                ':id_operacion' => $idOperacion,
+                ':creado_por' => $usuarioId
+            ]);
+
+            $bitacora = new \App\Models\Auditoria($db);
+            $bitacora->crear(
+                'ELIMINAR',
+                "Operacion eliminada: {$operacion['titulo']} (#{$idOperacion})",
+                'CALENDARIO'
+            );
+
+            header('Location: /calendar?deleted=1');
+            exit;
+        } catch (\Throwable $e) {
+            header('Location: /calendar?error=' . urlencode($e->getMessage()));
+            exit;
+        }
+    }
+
     public function index()
     {
         $db = (new Database())->getConnection();
+        $usuarioActualId = $this->obtenerUsuarioActualId();
         $eventos = [];
 
         $sqlPrestamos = "SELECT p.id_prestamo, p.estado, p.responsable, p.fecha_inicio, p.fecha_fin, p.motivo, p.cantidad,
@@ -57,24 +308,58 @@ class CalendarController
             $hInicio = $this->horaBase($id);
             $hFin = date('H:i:s', strtotime($hInicio . ' +1 hour'));
             $tipo = $this->colorTipo($p['estado'] ?? '', '');
+            $estadoPrestamo = mb_strtolower((string) ($p['estado'] ?? ''), 'UTF-8');
+            $cantidadPrestamo = (int) ($p['cantidad'] ?? 1);
+            $motivoPrestamo = trim((string) ($p['motivo'] ?? ''));
+            $detallePrestamo = 'Cantidad: ' . $cantidadPrestamo;
+            if ($motivoPrestamo !== '') {
+                $detallePrestamo .= ' | ' . $motivoPrestamo;
+            }
 
-            $vencido = (mb_strtolower((string) ($p['estado'] ?? ''), 'UTF-8') === 'activo')
+            $vencido = ($estadoPrestamo === 'activo')
                 && (strtotime($fechaFin) < strtotime(date('Y-m-d')));
 
             $eventos[] = [
                 'id' => 'loan_' . $id,
-                'title' => ($vencido ? 'Mora: ' : 'Prestamo: ') . (($p['nombre_activo'] ?? 'Activo')),
+                'title' => 'Prestamo: ' . (($p['nombre_activo'] ?? 'Activo')),
                 'start' => $fechaInicio . 'T' . $hInicio,
                 'end' => $fechaInicio . 'T' . $hFin,
-                'type' => $vencido ? 'overdue' : $tipo,
+                'type' => $tipo,
                 'responsible' => (string) ($p['responsable'] ?? 'Sin responsable'),
                 'itemId' => (string) ($p['codigo'] ?? ''),
                 'category' => (string) ($p['estado'] ?? ''),
                 'location' => '',
-                'reason' => trim((string) ($p['motivo'] ?? '')),
+                'reason' => $detallePrestamo,
                 'source' => 'prestamo',
                 'source_id' => $id
             ];
+
+            if ($vencido) {
+                $moraTs = strtotime($fechaFin . ' +1 day');
+                $fechaMora = $moraTs !== false ? date('Y-m-d', $moraTs) : $fechaFin;
+                $hMoraInicio = $this->horaBase($id + 19);
+                $hMoraFin = date('H:i:s', strtotime($hMoraInicio . ' +1 hour'));
+
+                $detalleMora = 'El prestamo entro en MORA (retraso) el ' . $fechaMora . '. Cantidad: ' . $cantidadPrestamo;
+                if ($motivoPrestamo !== '') {
+                    $detalleMora .= ' | ' . $motivoPrestamo;
+                }
+
+                $eventos[] = [
+                    'id' => 'loan_overdue_' . $id,
+                    'title' => 'ALERTA: EN MORA (retraso) - ' . (($p['nombre_activo'] ?? 'Activo')),
+                    'start' => $fechaMora . 'T' . $hMoraInicio,
+                    'end' => $fechaMora . 'T' . $hMoraFin,
+                    'type' => 'overdue',
+                    'responsible' => (string) ($p['responsable'] ?? 'Sin responsable'),
+                    'itemId' => (string) ($p['codigo'] ?? ''),
+                    'category' => 'Mora',
+                    'location' => '',
+                    'reason' => $detalleMora,
+                    'source' => 'prestamo_mora',
+                    'source_id' => $id
+                ];
+            }
         }
 
         $sqlAlquileres = "SELECT a.id_alquiler, a.estado, a.cliente, a.proyecto, a.fecha_inicio, a.fecha_fin, a.cantidad,
@@ -113,6 +398,47 @@ class CalendarController
                 'location' => (string) ($a['proyecto'] ?? 'Proyecto'),
                 'reason' => (string) ((int) ($a['cantidad'] ?? 1)),
                 'source' => 'alquiler',
+                'source_id' => $id
+            ];
+        }
+
+        $sqlOperaciones = "SELECT id_operacion, titulo, responsable, ubicacion, fecha, hora_inicio, hora_fin, tipo, categoria, detalle, creado_por
+                           FROM operacion_calendario
+                           ORDER BY fecha DESC, hora_inicio DESC
+                           LIMIT 500";
+
+        $operaciones = [];
+        try {
+            $operaciones = $db->query($sqlOperaciones)->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {
+            $operaciones = [];
+        }
+
+        foreach ($operaciones as $op) {
+            $id = (int) ($op['id_operacion'] ?? 0);
+            $fecha = (string) ($op['fecha'] ?? date('Y-m-d'));
+            $horaInicio = (string) ($op['hora_inicio'] ?? '08:00:00');
+            $horaFin = (string) ($op['hora_fin'] ?? '09:00:00');
+            $tipo = (string) ($op['tipo'] ?? 'audit');
+            if (!in_array($tipo, ['maintenance', 'audit'], true)) {
+                $tipo = 'audit';
+            }
+
+            $creadoPor = (int) ($op['creado_por'] ?? 0);
+            $eventos[] = [
+                'id' => 'op_' . $id,
+                'title' => 'Operacion: ' . ((string) ($op['titulo'] ?? 'General')),
+                'start' => $fecha . 'T' . $horaInicio,
+                'end' => $fecha . 'T' . $horaFin,
+                'type' => $tipo,
+                'responsible' => (string) ($op['responsable'] ?? 'Sin responsable'),
+                'itemId' => (string) ($op['titulo'] ?? ''),
+                'category' => (string) ($op['categoria'] ?? 'General'),
+                'location' => (string) ($op['ubicacion'] ?? ''),
+                'reason' => trim((string) ($op['detalle'] ?? '')),
+                'created_by' => $creadoPor,
+                'can_manage' => ($creadoPor > 0 && $creadoPor === $usuarioActualId),
+                'source' => 'operacion',
                 'source_id' => $id
             ];
         }
