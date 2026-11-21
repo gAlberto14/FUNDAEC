@@ -25,8 +25,8 @@ class Inventario {
                     i.id_inventario,
                     i.nombre,
                     i.stock_total,
-                    ANY_VALUE(c.nombre_categoria) as nombre_categoria,
-                    ANY_VALUE(f.estado) as estado,
+                    MAX(c.nombre_categoria) as nombre_categoria,
+                    MAX(f.estado) as estado,
                     COUNT(CASE WHEN f.estado = 1 THEN 1 END) as disponibles
                   FROM inventario i
                   LEFT JOIN inventario_fisico f ON i.id_inventario = f.id_inventario
@@ -43,21 +43,23 @@ class Inventario {
                     i.id_inventario,
                     i.nombre as nombre_activo,
                     i.stock_total,
-                    c.nombre_categoria,
+                    MAX(c.nombre_categoria) as nombre_categoria,
                     COUNT(CASE WHEN f.estado = 1 THEN 1 END) as stock_disponible
                   FROM inventario i
                   LEFT JOIN inventario_fisico f ON i.id_inventario = f.id_inventario
                   LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
-                  WHERE (i.nombre LIKE :termino 
-                     OR f.codigo LIKE :termino
-                     OR f.serial LIKE :termino)
+                  WHERE (i.nombre LIKE :termino1 
+                     OR f.codigo LIKE :termino2
+                     OR f.serial LIKE :termino3)
                   AND i.activo = 1
                   GROUP BY i.id_inventario
                   LIMIT 10";
         
         $stmt = $this->conn->prepare($query);
         $t = "%$termino%";
-        $stmt->bindParam(':termino', $t);
+        $stmt->bindParam(':termino1', $t);
+        $stmt->bindParam(':termino2', $t);
+        $stmt->bindParam(':termino3', $t);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

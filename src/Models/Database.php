@@ -3,29 +3,103 @@ namespace App\Models;
 
 use PDO;
 use PDOException;
+use RuntimeException;
 
-class Database {
+class Database
+{
+    private string $host;
+    private int $port;
+    private string $db_name;
+    private string $username;
+    private string $password;
+    private bool $ssl;
+    private ?string $sslCa;
+    private bool $sslVerify;
 
-    private $host = "db"; 
-    private $db_name = "inventario_db";
-    private $username = "root";
-    private $password = "root123"; 
-    public $conn;
+    public ?PDO $conn = null;
 
-    public function getConnection() {
-        $this->conn = null;
-        try {
-            $this->conn = new PDO(
-                "mysql:host=" . $this->host . ";dbname=" . $this->db_name . ";charset=utf8mb4", 
-                $this->username, 
-                $this->password,
-                [PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4"]
-            );
-            $this->conn->exec("SET time_zone = '-05:00'");
-            $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        } catch(PDOException $exception) {
-            echo "Error de conexión: " . $exception->getMessage();
+    public function __construct()
+    {
+        // En local (docker-compose) se usan estos valores por defecto.
+        // En Render u otro host se configuran con variables de entorno.
+        $this->host = self::env('DB_HOST', 'db');
+        $this->port = (int) self::env('DB_PORT', '3306');
+        $this->db_name = self::env('DB_NAME', 'inventario_db');
+        $this->username = self::env('DB_USER', 'root');
+        $this->password = self::env('DB_PASSWORD', 'root123');
+        $this->ssl = self::envBool('DB_SSL', false);
+        $this->sslCa = self::env('DB_SSL_CA') ?: null;
+        $this->sslVerify = self::envBool('DB_SSL_VERIFY', false);
+    }
+
+    public function getConnection(): PDO
+    {
+        if ($this->conn instanceof PDO) {
+            return $this->conn;
         }
+
+        $dsn = sprintf(
+            'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+            $this->host,
+            $this->port,
+            $this->db_name
+        );
+
+        $options = [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_TIMEOUT => max(1, (int) self::env('DB_TIMEOUT', '8')),
+        ];
+
+        if ($this->ssl) {
+            // Aiven y TiDB Cloud usan TLS en su conexion publica.
+            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = $this->sslVerify;
+            $ca = $this->sslCa;
+            if ($ca === null && is_file('/etc/ssl/certs/ca-certificates.crt')) {
+                $ca = '/etc/ssl/certs/ca-certificates.crt';
+            }
+            if ($ca !== null) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+            }
+        }
+
+        try {
+            $this->conn = new PDO($dsn, $this->username, $this->password, $options);
+
+            $timezone = self::env('DB_TIMEZONE', '-05:00');
+            if ($timezone !== '') {
+                $this->conn->exec('SET time_zone = ' . $this->conn->quote($timezone));
+            }
+        } catch (PDOException $exception) {
+            error_log('[DB] Error de conexion: ' . $exception->getMessage());
+            throw new RuntimeException(
+                'No se pudo conectar con la base de datos. Verifique DB_HOST, DB_PORT, DB_NAME, DB_USER y DB_PASSWORD.',
+                0,
+                $exception
+            );
+        }
+
         return $this->conn;
+    }
+
+    private static function env(string $key, string $default = ''): string
+    {
+        $value = getenv($key);
+        if ($value === false) {
+            $value = $_ENV[$key] ?? $_SERVER[$key] ?? null;
+        }
+
+        return $value === null ? $default : (string) $value;
+    }
+
+    private static function envBool(string $key, bool $default = false): bool
+    {
+        $value = self::env($key);
+        if ($value === '') {
+            return $default;
+        }
+
+        return in_array(strtolower(trim($value)), ['1', 'true', 'yes', 'on', 'si', 'sí'], true);
     }
 }

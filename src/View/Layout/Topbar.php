@@ -20,7 +20,7 @@ if ($puedeAccederPqrsTopbar) {
             <div class="flex items-center space-x-2">
                 <span class="w-1.5 h-1.5 rounded-full bg-keylime"></span>
                 <p class="text-[10px] font-bold uppercase tracking-widest text-denim/40">
-                    FUNDAEC ERP • Módulo Enterprise
+                    ECF • Módulo Enterprise
                 </p>
             </div>
         </div>

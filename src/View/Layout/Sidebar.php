@@ -4,7 +4,7 @@
         <a href="/">
         <div class="flex items-center justify-center text-keylime cursor-pointer group w-full">
             <i class="fas fa-layer-group text-2xl group-hover:scale-110 transition-transform shrink-0"></i>
-            <span class="sidebar-text ml-3 font-black text-lg tracking-widest uppercase animate-in fade-in duration-500 whitespace-nowrap">FUNDAEC</span>
+            <span class="sidebar-text ml-3 font-black text-lg tracking-widest uppercase animate-in fade-in duration-500 whitespace-nowrap">ECF</span>
         </div>
         </a>
     </div>
@@ -25,8 +25,7 @@
             ],
             'Activos' => [
                 ['id' => 'inventario/fisico', 'label' => 'Inventario Fisico', 'icon' => 'fa-box'],
-                ['id' => 'alquileres', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag'],
-                ['id' => 'qr', 'label' => 'Verificacion QR', 'icon' => 'fa-qrcode']
+                ['id' => 'alquileres', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag']
             ],
             'Operaciones' => [
                 ['id' => 'prestamos', 'label' => 'Prestamos', 'icon' => 'fa-exchange-alt'],

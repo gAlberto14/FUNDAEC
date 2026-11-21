@@ -1,6 +1,12 @@
 /vendor/
 .env
+.env.*
 docker/db_data/
+docker/database_clean.sql
+docker/database_final.sql
 *.log
 /layouts/
 /public/uploads/
+/public/downloads/*.pdf
+.DS_Store
+Thumbs.db

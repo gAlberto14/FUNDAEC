@@ -216,8 +216,8 @@ class AlquilerController
         $pdf = new \TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
 
         // Configuración del documento
-        $pdf->SetCreator('FUNDAEC ERP');
-        $pdf->SetAuthor('FUNDAEC');
+        $pdf->SetCreator('FEC');
+        $pdf->SetAuthor('FEC');
         $pdf->SetTitle('Cotización de Alquiler #' . $idAlquiler);
 
         $pdf->setPrintHeader(false);
@@ -230,7 +230,11 @@ class AlquilerController
 
         // Guardar archivo
         $filename = 'Cotizacion_' . $idAlquiler . '_' . date('Ymd') . '.pdf';
-        $filepath = __DIR__ . '/../../public/downloads/' . $filename;
+        $downloadsDir = __DIR__ . '/../../public/downloads';
+        if (!is_dir($downloadsDir) && !@mkdir($downloadsDir, 0775, true) && !is_dir($downloadsDir)) {
+            throw new \RuntimeException('No fue posible preparar el directorio de descargas.');
+        }
+        $filepath = $downloadsDir . '/' . $filename;
         $pdf->Output($filepath, 'F');
 
         // Retornar nombre del archivo (NO hacer exit aquí)

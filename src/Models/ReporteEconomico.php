@@ -98,24 +98,24 @@ public function obtenerValorActualNeto()
                     i.nombre_activo,
                     i.codigo,
                     i.valor_unitario,
-                    i.stock,
+                    1 as stock,
                     i.fecha_incorporacion,
                     i.vida_util_anos,
-                    (i.valor_unitario * i.stock) as inversion_total,
+                    i.valor_unitario as inversion_total,
                     CASE 
                         WHEN i.fecha_incorporacion IS NULL THEN 0
                         WHEN TIMESTAMPDIFF(YEAR, i.fecha_incorporacion, NOW()) >= i.vida_util_anos 
-                            THEN i.valor_unitario * i.stock
+                            THEN i.valor_unitario
                         ELSE 
-                            (i.valor_unitario * i.stock) * 
+                            i.valor_unitario * 
                             (TIMESTAMPDIFF(YEAR, i.fecha_incorporacion, NOW()) / i.vida_util_anos)
                     END as depreciacion_acumulada,
                     CASE 
-                        WHEN i.fecha_incorporacion IS NULL THEN i.valor_unitario * i.stock
+                        WHEN i.fecha_incorporacion IS NULL THEN i.valor_unitario
                         WHEN TIMESTAMPDIFF(YEAR, i.fecha_incorporacion, NOW()) >= i.vida_util_anos 
                             THEN 0
                         ELSE 
-                            (i.valor_unitario * i.stock) * 
+                            i.valor_unitario * 
                             (1 - (TIMESTAMPDIFF(YEAR, i.fecha_incorporacion, NOW()) / i.vida_util_anos))
                     END as valor_neto_actual
                 FROM inventario_fisico i

@@ -20,29 +20,20 @@
 --
 
 DROP TABLE IF EXISTS `accesorios`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `accesorios` (
   `id_accesorio` int NOT NULL AUTO_INCREMENT,
   `id_inventario` int NOT NULL,
   `nombre_accesorio` varchar(100) NOT NULL,
   `descripcion` varchar(255) DEFAULT NULL,
   `cantidad` int NOT NULL DEFAULT '1',
-  `estado` tinyint NOT NULL COMMENT '1=Activo, 2=Da├▒ado, 3=Baja',
+  `estado` tinyint NOT NULL COMMENT '1=Activo, 2=Danado, 3=Baja',
   PRIMARY KEY (`id_accesorio`),
   KEY `fk_accesorios_inventario` (`id_inventario`),
   CONSTRAINT `fk_accesorios_inventario` FOREIGN KEY (`id_inventario`) REFERENCES `inventario_fisico` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `accesorios`
---
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `accesorios` WRITE;
-/*!40000 ALTER TABLE `accesorios` DISABLE KEYS */;
-INSERT INTO `accesorios` VALUES (1,1,'Cargador','Cargador original HP',1,1),(2,1,'Mouse','Mouse inal├ímbrico',1,1),(3,2,'Teclado','Teclado est├índar USB',5,1),(4,3,'Cable de red','Cable UTP categor├¡a 6',10,1),(5,5,'Soporte','Soporte met├ílico para c├ímara',8,1),(6,6,'Bater├¡a interna','Bater├¡a de reemplazo',3,2);
-/*!40000 ALTER TABLE `accesorios` ENABLE KEYS */;
+INSERT INTO `accesorios` VALUES (1,1,'Cargador','Cargador original HP',1,1),(2,1,'Mouse','Mouse inalambrico',1,1),(3,2,'Teclado','Teclado estandar USB',5,1),(4,3,'Cable de red','Cable UTP categoria 6',10,1),(5,5,'Soporte','Soporte metalico para camara',8,1),(6,6,'Bateria interna','Bateria de reemplazo',3,2);
 UNLOCK TABLES;
 
 --
@@ -50,23 +41,14 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `accion`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `accion` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nombre` varchar(100) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `accion`
---
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `accion` WRITE;
-/*!40000 ALTER TABLE `accion` DISABLE KEYS */;
 INSERT INTO `accion` VALUES (1,'CREAR'),(2,'EDITAR'),(3,'ELIMINAR');
-/*!40000 ALTER TABLE `accion` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -74,8 +56,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `alquiler`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `alquiler` (
   `id_alquiler` int NOT NULL AUTO_INCREMENT,
   `estado` varchar(100) NOT NULL,
@@ -89,17 +69,10 @@ CREATE TABLE `alquiler` (
   PRIMARY KEY (`id_alquiler`),
   KEY `alquiler_inventario_fisico_FK` (`activo`),
   CONSTRAINT `alquiler_inventario_fisico_FK` FOREIGN KEY (`activo`) REFERENCES `inventario_fisico` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `alquiler`
---
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `alquiler` WRITE;
-/*!40000 ALTER TABLE `alquiler` DISABLE KEYS */;
 INSERT INTO `alquiler` VALUES (1,'finalizado','BWT','Mini pelicula escolar',1,'2026-02-27','2026-03-09',1071000,2),(2,'cancelado','BWT','Mini pelicula escolar',1,'2026-02-27','2026-03-09',1071000,2),(3,'en curso','Cocktails jamundi','Evento celebrando aniversario del negocio',4,'2026-02-27','2026-03-02',160650,1),(4,'cotizacion','FERRETERIA LOS FER','Evento privado',7,'2026-02-27','2026-03-02',481950,3),(5,'en curso','FERRETERIA LOS FER','Evento publico',2,'2026-02-28','2026-03-01',160650,3),(6,'cotizacion','BWT','Evento privado',9,'2026-03-03','2026-03-08',267750,2),(7,'cancelado','BWT','Evento privado',10,'2026-03-03','2026-03-08',267750,2),(8,'cotizacion','BWT','Evento privado',10,'2026-03-03','2026-03-08',267750,1);
-/*!40000 ALTER TABLE `alquiler` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -107,8 +80,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `bitacora`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `bitacora` (
   `id_bitacora` int NOT NULL AUTO_INCREMENT,
   `accion` int NOT NULL,
@@ -121,17 +92,10 @@ CREATE TABLE `bitacora` (
   KEY `bitacora_usuarios_FK` (`autor`),
   CONSTRAINT `bitacora_accion_FK` FOREIGN KEY (`accion`) REFERENCES `accion` (`id`),
   CONSTRAINT `bitacora_usuarios_FK` FOREIGN KEY (`autor`) REFERENCES `usuarios` (`usuario_cedula`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `bitacora`
---
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `bitacora` WRITE;
-/*!40000 ALTER TABLE `bitacora` DISABLE KEYS */;
-INSERT INTO `bitacora` VALUES (1,1,'Nuevo pr├®stamo creado para el activo Asus Vivobook pro 14 (FD-EQ-002) asignado a Miguel Cuellar hasta el 2026-03-03','2026-03-01 07:42:18',101010,'PRESTAMOS'),(2,1,'Nuevo pr├®stamo creado para el activo Router Principal (INV-004) asignado a Emmir Angel hasta el 2026-03-05','2026-03-01 14:58:15',101010,'PRESTAMOS'),(3,2,'Estado del usuario con c├®dula 112244887 cambiado a inactivo','2026-03-01 15:07:33',101010,'USUARIOS'),(4,2,'Estado del usuario con c├®dula 112244887 cambiado a activo','2026-03-01 15:07:37',101010,'USUARIOS'),(5,1,'Nuevo activo f├¡sico creado: JBL 14 New Generation (ID: 12)','2026-03-01 15:29:15',101010,'INVENTARIO_FISICO'),(6,1,'Nuevo activo digital creado: Adobe editor (ID: 13)','2026-03-01 15:30:18',101010,'INVENTARIO_DIGITAL'),(7,2,'Rol actualizado: ADMINISTRADOR (ID: 1)','2026-03-01 10:43:22',101010,'ROLES'),(8,1,'Nuevo lote de activos: HilkVision (4 unidades) - ID Inventario: 14','2026-03-03 18:52:55',101010,'INVENTARIO_FISICO'),(9,2,'Unidad f├¡sica ID 11 asignada en pr├®stamo (ID: 5)','2026-03-03 19:25:48',101010,'PRESTAMOS'),(10,1,'Nuevo pr├®stamo creado para Lector biom├®trico HilkVision (SN: SNK-23-47) asignado a Miguel Cuellar','2026-03-03 19:25:48',101010,'PRESTAMOS'),(11,1,'Nueva cotizaci├│n de 2 unidades para BWT','2026-03-03 19:51:15',101010,'ALQUILER'),(12,2,'Alquiler #1 finalizado. Unidad ID 1 devuelta','2026-03-03 20:15:34',101010,'ALQUILER'),(13,2,'Alquiler #7 cancelado. Unidad ID 10 devuelta','2026-03-03 20:15:48',101010,'ALQUILER'),(14,1,'Nueva cotizaci├│n de 1 unidades para BWT','2026-03-03 20:21:29',101010,'ALQUILER'),(15,2,'Pr├®stamo #5 finalizado. Unidad f├¡sica ID 11 devuelta','2026-03-03 20:26:00',101010,'PRESTAMOS'),(16,2,'Pr├®stamo #5 marcado como finalizado','2026-03-03 20:26:00',101010,'PRESTAMOS'),(17,2,'Pr├®stamo #3 finalizado. Unidad f├¡sica ID 2 devuelta','2026-03-03 20:26:07',101010,'PRESTAMOS'),(18,2,'Pr├®stamo #3 marcado como finalizado','2026-03-03 20:26:07',101010,'PRESTAMOS'),(19,1,'Nuevo pr├®stamo creado para Laptop Asus Vivobook pro 14 (SN: SN-8224-36XP) asignado a Alberto Gomez (C├®dula: 101010)','2026-03-03 21:25:00',101010,'PRESTAMOS'),(20,1,'Nuevo rol creado: Ingeniero (ID: 6) con 3 permisos y 1 tipos de notificaciones','2026-03-03 21:43:23',101010,'ROLES');
-/*!40000 ALTER TABLE `bitacora` ENABLE KEYS */;
+INSERT INTO `bitacora` VALUES (1,1,'Nuevo prestamo creado para el activo Asus Vivobook pro 14 (FD-EQ-002) asignado a Miguel Cuellar hasta el 2026-03-03','2026-03-01 07:42:18',101010,'PRESTAMOS'),(2,1,'Nuevo prestamo creado para el activo Router Principal (INV-004) asignado a Emmir Angel hasta el 2026-03-05','2026-03-01 14:58:15',101010,'PRESTAMOS'),(3,2,'Estado del usuario con cedula 112244887 cambiado a inactivo','2026-03-01 15:07:33',101010,'USUARIOS'),(4,2,'Estado del usuario con cedula 112244887 cambiado a activo','2026-03-01 15:07:37',101010,'USUARIOS'),(5,1,'Nuevo activo fisico creado: JBL 14 New Generation (ID: 12)','2026-03-01 15:29:15',101010,'INVENTARIO_FISICO'),(6,1,'Nuevo activo digital creado: Adobe editor (ID: 13)','2026-03-01 15:30:18',101010,'INVENTARIO_DIGITAL'),(7,2,'Rol actualizado: ADMINISTRADOR (ID: 1)','2026-03-01 10:43:22',101010,'ROLES'),(8,1,'Nuevo lote de activos: HilkVision (4 unidades) - ID Inventario: 14','2026-03-03 18:52:55',101010,'INVENTARIO_FISICO'),(9,2,'Unidad fisica ID 11 asignada en prestamo (ID: 5)','2026-03-03 19:25:48',101010,'PRESTAMOS'),(10,1,'Nuevo prestamo creado para Lector biometrico HilkVision (SN: SNK-23-47) asignado a Miguel Cuellar','2026-03-03 19:25:48',101010,'PRESTAMOS'),(11,1,'Nueva cotizacion de 2 unidades para BWT','2026-03-03 19:51:15',101010,'ALQUILER'),(12,2,'Alquiler #1 finalizado. Unidad ID 1 devuelta','2026-03-03 20:15:34',101010,'ALQUILER'),(13,2,'Alquiler #7 cancelado. Unidad ID 10 devuelta','2026-03-03 20:15:48',101010,'ALQUILER'),(14,1,'Nueva cotizacion de 1 unidades para BWT','2026-03-03 20:21:29',101010,'ALQUILER'),(15,2,'Prestamo #5 finalizado. Unidad fisica ID 11 devuelta','2026-03-03 20:26:00',101010,'PRESTAMOS'),(16,2,'Prestamo #5 marcado como finalizado','2026-03-03 20:26:00',101010,'PRESTAMOS'),(17,2,'Prestamo #3 finalizado. Unidad fisica ID 2 devuelta','2026-03-03 20:26:07',101010,'PRESTAMOS'),(18,2,'Prestamo #3 marcado como finalizado','2026-03-03 20:26:07',101010,'PRESTAMOS'),(19,1,'Nuevo prestamo creado para Laptop Asus Vivobook pro 14 (SN: SN-8224-36XP) asignado a Alberto Gomez (Cedula: 101010)','2026-03-03 21:25:00',101010,'PRESTAMOS'),(20,1,'Nuevo rol creado: Ingeniero (ID: 6) con 3 permisos y 1 tipos de notificaciones','2026-03-03 21:43:23',101010,'ROLES');
 UNLOCK TABLES;
 
 --
@@ -139,24 +103,15 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `categorias_equipos`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `categorias_equipos` (
   `id_categoria` int NOT NULL AUTO_INCREMENT,
   `nombre_categoria` varchar(100) NOT NULL,
   `descripcion` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id_categoria`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `categorias_equipos`
---
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `categorias_equipos` WRITE;
-/*!40000 ALTER TABLE `categorias_equipos` DISABLE KEYS */;
-INSERT INTO `categorias_equipos` VALUES (1,'Computadores','Equipos de c├│mputo de escritorio y port├ítiles'),(2,'Redes','Equipos de red y comunicaciones'),(3,'Perif├®ricos','Dispositivos de entrada y salida'),(4,'Seguridad','Equipos de seguridad electr├│nica'),(5,'Energ├¡a','Equipos de respaldo y energ├¡a');
-/*!40000 ALTER TABLE `categorias_equipos` ENABLE KEYS */;
+INSERT INTO `categorias_equipos` VALUES (1,'Computadores','Equipos de computo de escritorio y portatiles'),(2,'Redes','Equipos de red y comunicaciones'),(3,'Perifericos','Dispositivos de entrada y salida'),(4,'Seguridad','Equipos de seguridad electronica'),(5,'Energia','Equipos de respaldo y energia');
 UNLOCK TABLES;
 
 --
@@ -164,8 +119,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `configuracion`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `configuracion` (
   `id_config` int NOT NULL AUTO_INCREMENT,
   `clave` varchar(100) NOT NULL,
@@ -179,17 +132,10 @@ CREATE TABLE `configuracion` (
   UNIQUE KEY `clave` (`clave`),
   KEY `configuracion_usuario_FK` (`modificado_por`),
   CONSTRAINT `configuracion_usuario_FK` FOREIGN KEY (`modificado_por`) REFERENCES `usuarios` (`usuario_cedula`)
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `configuracion`
---
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `configuracion` WRITE;
-/*!40000 ALTER TABLE `configuracion` DISABLE KEYS */;
-INSERT INTO `configuracion` VALUES (1,'empresa_razon_social','FUNDAEC - Fundaci├│n para la Aplicaci├│n y Ense├▒anza de las Ciencias','texto','empresa','Raz├│n social de la empresa','2026-03-02 01:50:23',NULL),(2,'empresa_nit','900.231.554-1','texto','empresa','NIT o registro fiscal','2026-03-02 01:50:23',NULL),(3,'empresa_direccion','Diagonal 45 # 22-10, Sede Administrativa, Cali, Colombia','texto','empresa','Direcci├│n principal','2026-03-02 01:50:23',NULL),(4,'empresa_email','administracion@fundaec.org','email','empresa','Email de contacto','2026-03-02 01:50:23',NULL),(5,'empresa_web','www.fundaec.org','texto','empresa','Sitio web corporativo','2026-03-02 01:50:23',NULL),(6,'prestamo_dias_maximo','15','numero','sistema','Duraci├│n m├íxima de pr├®stamo en d├¡as','2026-03-02 01:50:23',NULL),(7,'prestamo_alerta_horas','24','numero','sistema','Horas antes del vencimiento para alertar','2026-03-02 01:50:23',NULL),(8,'stock_umbral_critico','3','numero','sistema','Cantidad m├¡nima para alerta de stock','2026-03-02 01:50:23',NULL),(9,'stock_notificar_director','1','booleano','sistema','Notificar al director en bajas de stock','2026-03-02 01:50:23',NULL),(10,'sesion_expiracion_minutos','60','numero','seguridad','Minutos de inactividad para cerrar sesi├│n','2026-03-01 21:52:57',101010),(11,'login_intentos_maximos','4','numero','seguridad','Intentos fallidos antes de bloquear','2026-03-01 21:52:58',101010),(12,'2fa_habilitado','0','booleano','seguridad','Doble factor de autenticaci├│n activado','2026-03-02 01:50:23',NULL),(13,'integracion_api_externa','0','booleano','integracion','Sincronizaci├│n con ERP externo','2026-03-02 01:50:23',NULL),(14,'integracion_smtp','1','booleano','integracion','Env├¡o de emails habilitado','2026-03-02 01:50:23',NULL),(15,'integracion_backup_nube','1','booleano','integracion','Respaldo en nube activado','2026-03-02 01:50:23',NULL);
-/*!40000 ALTER TABLE `configuracion` ENABLE KEYS */;
+INSERT INTO `configuracion` VALUES (1,'empresa_razon_social','FUNDAEC - Fundacion para la Aplicacion y Ensenanza de las Ciencias','texto','empresa','Razon social de la empresa','2026-03-02 01:50:23',NULL),(2,'empresa_nit','900.231.554-1','texto','empresa','NIT o registro fiscal','2026-03-02 01:50:23',NULL),(3,'empresa_direccion','Diagonal 45 # 22-10, Sede Administrativa, Cali, Colombia','texto','empresa','Direccion principal','2026-03-02 01:50:23',NULL),(4,'empresa_email','administracion@fundaec.org','email','empresa','Email de contacto','2026-03-02 01:50:23',NULL),(5,'empresa_web','www.fundaec.org','texto','empresa','Sitio web corporativo','2026-03-02 01:50:23',NULL),(6,'prestamo_dias_maximo','15','numero','sistema','Duracion maxima de prestamo en dias','2026-03-02 01:50:23',NULL),(7,'prestamo_alerta_horas','24','numero','sistema','Horas antes del vencimiento para alertar','2026-03-02 01:50:23',NULL),(8,'stock_umbral_critico','3','numero','sistema','Cantidad minima para alerta de stock','2026-03-02 01:50:23',NULL),(9,'stock_notificar_director','1','booleano','sistema','Notificar al director en bajas de stock','2026-03-02 01:50:23',NULL),(10,'sesion_expiracion_minutos','60','numero','seguridad','Minutos de inactividad para cerrar sesion','2026-03-01 21:52:57',101010),(11,'login_intentos_maximos','4','numero','seguridad','Intentos fallidos antes de bloquear','2026-03-01 21:52:58',101010),(12,'2fa_habilitado','0','booleano','seguridad','Doble factor de autenticacion activado','2026-03-02 01:50:23',NULL),(13,'integracion_api_externa','0','booleano','integracion','Sincronizacion con ERP externo','2026-03-02 01:50:23',NULL),(14,'integracion_smtp','1','booleano','integracion','Envio de emails habilitado','2026-03-02 01:50:23',NULL),(15,'integracion_backup_nube','1','booleano','integracion','Respaldo en nube activado','2026-03-02 01:50:23',NULL);
 UNLOCK TABLES;
 
 --
@@ -197,28 +143,19 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `credenciales_ingreso`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `credenciales_ingreso` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nombre_usuario` varchar(100) NOT NULL,
-  `contrasenia` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `contrasenia` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `usuario_cedula` int NOT NULL,
   `fecha_cambio_password` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fk_credenciales` (`usuario_cedula`),
   CONSTRAINT `fk_credenciales` FOREIGN KEY (`usuario_cedula`) REFERENCES `usuarios` (`usuario_cedula`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `credenciales_ingreso`
---
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `credenciales_ingreso` WRITE;
-/*!40000 ALTER TABLE `credenciales_ingreso` DISABLE KEYS */;
 INSERT INTO `credenciales_ingreso` VALUES (1,'PR1','1234',1111,NULL),(2,'admin','$2y$10$54X.6mCeoNfw5X/zJjsC.enKJC.puvDp2LfjCZUAYU5UE4/uGxOaa',101010,NULL),(3,'pruebas123','$2y$10$nCTLQAAejmjuRC02QJamMOkvubzc.Q3a44y2n2EBmHI9SnFnOuLVu',112244887,NULL);
-/*!40000 ALTER TABLE `credenciales_ingreso` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -226,8 +163,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `especificaciones`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `especificaciones` (
   `id_especificacion` int NOT NULL AUTO_INCREMENT,
   `id_inventario` int NOT NULL,
@@ -235,17 +170,10 @@ CREATE TABLE `especificaciones` (
   PRIMARY KEY (`id_especificacion`),
   KEY `fk_especificaciones_inventario` (`id_inventario`),
   CONSTRAINT `fk_especificaciones_inventario` FOREIGN KEY (`id_inventario`) REFERENCES `inventario_fisico` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `especificaciones`
---
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `especificaciones` WRITE;
-/*!40000 ALTER TABLE `especificaciones` DISABLE KEYS */;
-INSERT INTO `especificaciones` VALUES (1,1,'Procesador Intel Core i7 11th Gen'),(2,1,'RAM 16GB DDR4'),(3,1,'Disco SSD 512GB'),(4,2,'Procesador Intel Core i5'),(5,2,'RAM 8GB'),(6,3,'Soporte VLAN y QoS'),(7,3,'Administrable'),(8,4,'Firewall integrado'),(9,4,'VPN soportada'),(10,6,'Autonom├¡a aproximada 45 minutos');
-/*!40000 ALTER TABLE `especificaciones` ENABLE KEYS */;
+INSERT INTO `especificaciones` VALUES (1,1,'Procesador Intel Core i7 11th Gen'),(2,1,'RAM 16GB DDR4'),(3,1,'Disco SSD 512GB'),(4,2,'Procesador Intel Core i5'),(5,2,'RAM 8GB'),(6,3,'Soporte VLAN y QoS'),(7,3,'Administrable'),(8,4,'Firewall integrado'),(9,4,'VPN soportada'),(10,6,'Autonomia aproximada 45 minutos');
 UNLOCK TABLES;
 
 --
@@ -253,23 +181,14 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `estado_inventario`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `estado_inventario` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nombre` varchar(200) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `estado_inventario`
---
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `estado_inventario` WRITE;
-/*!40000 ALTER TABLE `estado_inventario` DISABLE KEYS */;
 INSERT INTO `estado_inventario` VALUES (1,'DISPONIBLE'),(2,'NO DISPONIBLE'),(3,'MANTENIMIENTO'),(4,'ALQUILER'),(5,'PRESTAMO');
-/*!40000 ALTER TABLE `estado_inventario` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -277,8 +196,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `historial_inventario`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `historial_inventario` (
   `id_historial` int NOT NULL AUTO_INCREMENT,
   `id_inventario` int NOT NULL,
@@ -288,17 +205,10 @@ CREATE TABLE `historial_inventario` (
   PRIMARY KEY (`id_historial`),
   KEY `fk_historial_inventario` (`id_inventario`),
   CONSTRAINT `fk_historial_inventario` FOREIGN KEY (`id_inventario`) REFERENCES `inventario_fisico` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `historial_inventario`
---
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `historial_inventario` WRITE;
-/*!40000 ALTER TABLE `historial_inventario` DISABLE KEYS */;
-INSERT INTO `historial_inventario` VALUES (1,1,'2026-02-16 00:04:55','Registro','Equipo nuevo asignado a desarrollo'),(2,2,'2026-02-16 00:04:55','Asignaci├│n','Equipos asignados a personal administrativo'),(3,3,'2026-02-16 00:04:55','Instalaci├│n','Switch instalado en sala de sistemas'),(4,6,'2026-02-16 00:04:55','Mantenimiento','Cambio de bater├¡as'),(5,5,'2026-02-16 00:04:55','Inspecci├│n','Revisi├│n de c├ímaras de seguridad');
-/*!40000 ALTER TABLE `historial_inventario` ENABLE KEYS */;
+INSERT INTO `historial_inventario` VALUES (1,1,'2026-02-16 00:04:55','Registro','Equipo nuevo asignado a desarrollo'),(2,2,'2026-02-16 00:04:55','Asignacion','Equipos asignados a personal administrativo'),(3,3,'2026-02-16 00:04:55','Instalacion','Switch instalado en sala de sistemas'),(4,6,'2026-02-16 00:04:55','Mantenimiento','Cambio de baterias'),(5,5,'2026-02-16 00:04:55','Inspeccion','Revision de camaras de seguridad');
 UNLOCK TABLES;
 
 --
@@ -306,8 +216,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `inventario`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `inventario` (
   `id_inventario` int NOT NULL AUTO_INCREMENT,
   `nombre` varchar(255) NOT NULL,
@@ -322,17 +230,10 @@ CREATE TABLE `inventario` (
   KEY `idx_inventario_stock` (`stock_total`),
   CONSTRAINT `inventario_tipo_inventario_FK` FOREIGN KEY (`tipo_inventario`) REFERENCES `tipo_inventario` (`id_tipo_inv`),
   CONSTRAINT `inventario_ubicacion_FK` FOREIGN KEY (`id_ubicacion`) REFERENCES `ubicacion` (`id_ubicacion`)
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `inventario`
---
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `inventario` WRITE;
-/*!40000 ALTER TABLE `inventario` DISABLE KEYS */;
-INSERT INTO `inventario` VALUES (1,'Laptop Desarrollo',1,1,1,1,'2025-01-17 00:00:00'),(2,'PC Administrativo',1,1,1,1,'2025-01-17 00:00:00'),(3,'Switch 24 Puertos',1,1,1,1,'2025-01-17 00:00:00'),(4,'Router Principal',1,1,1,1,'2025-01-17 00:00:00'),(5,'C├ímara Seguridad',1,2,1,1,'2025-01-17 00:00:00'),(6,'UPS Oficina',1,1,1,1,'2025-01-17 00:00:00'),(8,'Laptop Asus Vivobook pro 14',1,2,1,1,'2026-02-23 01:24:10'),(9,'Lic Adobe Creative Cloud',2,NULL,1,1,'2026-02-23 01:24:10'),(10,'Autodesk AutoCAD 3D',2,NULL,1,1,'2026-02-23 01:24:10'),(11,'Licencia Microsoft',2,NULL,1,1,'2026-02-24 02:17:06'),(12,'Parlantes JBL',1,1,1,1,'2026-03-01 15:29:15'),(13,'Licencia editor adobe editor',2,NULL,1,1,'2026-03-01 15:30:18'),(14,'Lector biom├®trico HilkVision',1,4,1,4,'2026-03-03 18:52:54');
-/*!40000 ALTER TABLE `inventario` ENABLE KEYS */;
+INSERT INTO `inventario` VALUES (1,'Laptop Desarrollo',1,1,1,1,'2025-01-17 00:00:00'),(2,'PC Administrativo',1,1,1,1,'2025-01-17 00:00:00'),(3,'Switch 24 Puertos',1,1,1,1,'2025-01-17 00:00:00'),(4,'Router Principal',1,1,1,1,'2025-01-17 00:00:00'),(5,'Camara Seguridad',1,2,1,1,'2025-01-17 00:00:00'),(6,'UPS Oficina',1,1,1,1,'2025-01-17 00:00:00'),(8,'Laptop Asus Vivobook pro 14',1,2,1,1,'2026-02-23 01:24:10'),(9,'Lic Adobe Creative Cloud',2,NULL,1,1,'2026-02-23 01:24:10'),(10,'Autodesk AutoCAD 3D',2,NULL,1,1,'2026-02-23 01:24:10'),(11,'Licencia Microsoft',2,NULL,1,1,'2026-02-24 02:17:06'),(12,'Parlantes JBL',1,1,1,1,'2026-03-01 15:29:15'),(13,'Licencia editor adobe editor',2,NULL,1,1,'2026-03-01 15:30:18'),(14,'Lector biometrico HilkVision',1,4,1,4,'2026-03-03 18:52:54');
 UNLOCK TABLES;
 
 --
@@ -340,8 +241,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `inventario_digital`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `inventario_digital` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nombre_act_digital` varchar(200) NOT NULL,
@@ -355,17 +254,10 @@ CREATE TABLE `inventario_digital` (
   KEY `inventario_digital_tipo_servicio_FK` (`tipo_servicio`),
   CONSTRAINT `inventario_digital_inventario_FK` FOREIGN KEY (`id_inventario`) REFERENCES `inventario` (`id_inventario`),
   CONSTRAINT `inventario_digital_tipo_servicio_FK` FOREIGN KEY (`tipo_servicio`) REFERENCES `tipo_servicio` (`tipo_servicio_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `inventario_digital`
---
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `inventario_digital` WRITE;
-/*!40000 ALTER TABLE `inventario_digital` DISABLE KEYS */;
 INSERT INTO `inventario_digital` VALUES (1,'Adobe Creative Cloud',1,9,'2026-02-20',0,4),(2,'Autodesk AutoCAD 3D',NULL,10,NULL,1,3),(3,'Microsoft 365',20,11,'2026-03-08',1,4),(4,'Adobe editor',7,13,'2026-03-13',1,4);
-/*!40000 ALTER TABLE `inventario_digital` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -373,11 +265,9 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `inventario_fisico`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `inventario_fisico` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `nombre_activo` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `nombre_activo` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `serial` varchar(100) NOT NULL,
   `estado` int NOT NULL COMMENT '1=Activo, 2=Mantenimiento, 3=Baja',
   `fecha_incorporacion` date NOT NULL,
@@ -402,17 +292,10 @@ CREATE TABLE `inventario_fisico` (
   CONSTRAINT `inventario_fisico_inventario_FK` FOREIGN KEY (`id_inventario`) REFERENCES `inventario` (`id_inventario`),
   CONSTRAINT `inventario_fisico_marca_FK` FOREIGN KEY (`marca`) REFERENCES `marca` (`mar_id`),
   CONSTRAINT `inventario_fisico_modelo_marca_FK` FOREIGN KEY (`modelo`) REFERENCES `modelo_marca` (`mod_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `inventario_fisico`
---
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `inventario_fisico` WRITE;
-/*!40000 ALTER TABLE `inventario_fisico` DISABLE KEYS */;
-INSERT INTO `inventario_fisico` VALUES (1,'Laptop Desarrollo','SN-HP-001',1,'2024-01-15',NULL,3500000.00,1,1,1,1,'INV-001',19,5),(2,'PC Administrativo','SN-DELL-002',1,'2023-11-10',NULL,2800000.00,1,2,1,1,'INV-002',19,5),(3,'Switch 24 Puertos','SN-CISCO-003',1,'2023-05-20',NULL,4200000.00,2,3,1,1,'INV-003',19,5),(4,'Router Principal','SN-MK-004',1,'2024-02-01',NULL,2100000.00,2,4,1,1,'INV-004',5,5),(5,'C├ímara Seguridad','SN-HIK-005',1,'2023-09-12',NULL,650000.00,4,5,1,1,'INV-005',19,5),(6,'UPS Oficina','SN-APC-006',2,'2022-08-30',NULL,1800000.00,5,6,1,1,'INV-006',19,5),(7,'Asus Vivobook pro 14','SN-8224-36XP',4,'2026-02-20',NULL,1500000.00,1,8,1,2,'FD-EQ-002',19,5),(8,'JBL 14 New Generation','SX-824-43XP',1,'2026-02-27',NULL,90000.00,1,12,1,2,'SA-EQ-006',19,5),(9,'HilkVision #1','SNK-23-45',5,'2026-03-03',NULL,10000000.00,4,14,1,1,'FD-014-001',19,5),(10,'HilkVision #2','SNK-23-46',5,'2026-03-03',NULL,10000000.00,4,14,1,1,'FD-014-002',19,5),(11,'HilkVision #3','SNK-23-47',1,'2026-03-03',NULL,10000000.00,4,14,1,1,'FD-014-003',19,5),(12,'HilkVision #4','SNK-23-48',1,'2026-03-03',NULL,10000000.00,4,14,1,1,'FD-014-004',19,5);
-/*!40000 ALTER TABLE `inventario_fisico` ENABLE KEYS */;
+INSERT INTO `inventario_fisico` VALUES (1,'Laptop Desarrollo','SN-HP-001',1,'2024-01-15',NULL,3500000.00,1,1,1,1,'INV-001',19,5),(2,'PC Administrativo','SN-DELL-002',1,'2023-11-10',NULL,2800000.00,1,2,1,1,'INV-002',19,5),(3,'Switch 24 Puertos','SN-CISCO-003',1,'2023-05-20',NULL,4200000.00,2,3,1,1,'INV-003',19,5),(4,'Router Principal','SN-MK-004',1,'2024-02-01',NULL,2100000.00,2,4,1,1,'INV-004',5,5),(5,'Camara Seguridad','SN-HIK-005',1,'2023-09-12',NULL,650000.00,4,5,1,1,'INV-005',19,5),(6,'UPS Oficina','SN-APC-006',2,'2022-08-30',NULL,1800000.00,5,6,1,1,'INV-006',19,5),(7,'Asus Vivobook pro 14','SN-8224-36XP',4,'2026-02-20',NULL,1500000.00,1,8,1,2,'FD-EQ-002',19,5),(8,'JBL 14 New Generation','SX-824-43XP',1,'2026-02-27',NULL,90000.00,1,12,1,2,'SA-EQ-006',19,5),(9,'HilkVision #1','SNK-23-45',5,'2026-03-03',NULL,10000000.00,4,14,1,1,'FD-014-001',19,5),(10,'HilkVision #2','SNK-23-46',5,'2026-03-03',NULL,10000000.00,4,14,1,1,'FD-014-002',19,5),(11,'HilkVision #3','SNK-23-47',1,'2026-03-03',NULL,10000000.00,4,14,1,1,'FD-014-003',19,5),(12,'HilkVision #4','SNK-23-48',1,'2026-03-03',NULL,10000000.00,4,14,1,1,'FD-014-004',19,5);
 UNLOCK TABLES;
 
 --
@@ -420,23 +303,14 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `marca`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `marca` (
   `mar_id` int NOT NULL AUTO_INCREMENT,
   `mar_nombre` varchar(255) NOT NULL,
   PRIMARY KEY (`mar_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `marca`
---
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `marca` WRITE;
-/*!40000 ALTER TABLE `marca` DISABLE KEYS */;
 INSERT INTO `marca` VALUES (1,'ASUS');
-/*!40000 ALTER TABLE `marca` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -444,8 +318,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `modelo_marca`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `modelo_marca` (
   `mod_id` int NOT NULL AUTO_INCREMENT,
   `mod_nombre` varchar(100) NOT NULL,
@@ -453,17 +325,10 @@ CREATE TABLE `modelo_marca` (
   PRIMARY KEY (`mod_id`),
   KEY `modelo_marca_marca_FK` (`mar_id`),
   CONSTRAINT `modelo_marca_marca_FK` FOREIGN KEY (`mar_id`) REFERENCES `marca` (`mar_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `modelo_marca`
---
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `modelo_marca` WRITE;
-/*!40000 ALTER TABLE `modelo_marca` DISABLE KEYS */;
 INSERT INTO `modelo_marca` VALUES (1,'VIVOBOOK 15',1),(2,'VIVOBOOK PRO 14',1);
-/*!40000 ALTER TABLE `modelo_marca` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -471,20 +336,18 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `notificacion`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `notificacion` (
   `id_notificacion` int NOT NULL AUTO_INCREMENT,
   `tipo_notificacion` int NOT NULL,
   `titulo` varchar(255) NOT NULL,
   `descripcion` text NOT NULL,
-  `referencia_id` int DEFAULT NULL COMMENT 'ID del registro relacionado (pr├®stamo, alquiler, etc)',
+  `referencia_id` int DEFAULT NULL COMMENT 'ID del registro relacionado (prestamo, alquiler, etc)',
   `referencia_tabla` varchar(50) DEFAULT NULL COMMENT 'Tabla de referencia (prestamo, alquiler, inventario_fisico)',
   `prioridad` enum('alta','media','baja') DEFAULT 'media',
   `leida` tinyint(1) DEFAULT '0',
   `eliminada` tinyint(1) NOT NULL DEFAULT '0',
   `fecha_creacion` datetime DEFAULT CURRENT_TIMESTAMP,
-  `usuario_destino` int DEFAULT NULL COMMENT 'Si es para un usuario espec├¡fico',
+  `usuario_destino` int DEFAULT NULL COMMENT 'Si es para un usuario especifico',
   PRIMARY KEY (`id_notificacion`),
   KEY `notificacion_tipo_FK` (`tipo_notificacion`),
   KEY `idx_notificacion_leida` (`leida`),
@@ -492,17 +355,10 @@ CREATE TABLE `notificacion` (
   KEY `idx_notificacion_usuario` (`usuario_destino`),
   CONSTRAINT `notificacion_tipo_FK` FOREIGN KEY (`tipo_notificacion`) REFERENCES `tipo_notificacion` (`id`),
   CONSTRAINT `notificacion_usuario_FK` FOREIGN KEY (`usuario_destino`) REFERENCES `usuarios` (`usuario_cedula`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `notificacion`
---
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `notificacion` WRITE;
-/*!40000 ALTER TABLE `notificacion` DISABLE KEYS */;
-INSERT INTO `notificacion` (`id_notificacion`, `tipo_notificacion`, `titulo`, `descripcion`, `referencia_id`, `referencia_tabla`, `prioridad`, `leida`, `eliminada`, `fecha_creacion`, `usuario_destino`) VALUES (1,2,'Nuevo Pr├®stamo Registrado','Activo Asus Vivobook pro 14 (FD-EQ-002) asignado a Miguel Cuellar hasta el 2026-03-03',3,'prestamo','media',0,0,'2026-03-01 07:42:18',NULL),(2,2,'Nuevo Pr├®stamo Registrado','Activo Router Principal (INV-004) asignado a Emmir Angel hasta el 2026-03-05',4,'prestamo','media',0,0,'2026-03-01 14:58:15',NULL),(3,2,'Nuevo Pr├®stamo Registrado','Activo Lector biom├®trico HilkVision (SN: SNK-23-47) asignado a Miguel Cuellar hasta el 2026-03-12',5,'prestamo','media',1,0,'2026-03-03 19:25:48',NULL),(4,4,'Nueva Cotizaci├│n Generada','Cotizaci├│n para 2 unidades - Cliente: BWT',6,'alquiler','media',0,0,'2026-03-03 19:51:15',NULL),(5,4,'Nueva Cotizaci├│n Generada','Cotizaci├│n para 1 unidades - Cliente: BWT',8,'alquileres','media',0,0,'2026-03-03 20:21:29',NULL),(6,2,'Pr├®stamo Asignado a tu Nombre','Se te ha asignado el activo Laptop Asus Vivobook pro 14 (C├│digo: FD-EQ-002, SN: SN-8224-36XP). Fecha de retorno: 2026-03-06. Motivo: Jugar',6,'prestamo','media',0,0,'2026-03-03 21:25:00',101010),(7,2,'Nuevo Pr├®stamo Registrado','Activo Laptop Asus Vivobook pro 14 (SN: SN-8224-36XP) asignado a Alberto Gomez hasta el 2026-03-06',6,'prestamo','media',0,0,'2026-03-03 21:25:00',NULL),(8,3,'PQRS Creada Exitosamente','Tu Reclamo ha sido registrada con el c├│digo PQR-260303212541EEAA. Recibir├ís actualizaciones cuando sea atendida.',2,'pqrs','media',0,0,'2026-03-03 21:25:41',101010),(9,3,'Nueva PQRS: PQR-260303212541EEAA','Nueva Reclamo creada por Alberto Gomez. Categor├¡a: Mantenimiento. Prioridad: Urgente',2,'pqrs','alta',0,0,'2026-03-03 21:25:41',NULL);
-/*!40000 ALTER TABLE `notificacion` ENABLE KEYS */;
+INSERT INTO `notificacion` (`id_notificacion`, `tipo_notificacion`, `titulo`, `descripcion`, `referencia_id`, `referencia_tabla`, `prioridad`, `leida`, `eliminada`, `fecha_creacion`, `usuario_destino`) VALUES (1,2,'Nuevo Prestamo Registrado','Activo Asus Vivobook pro 14 (FD-EQ-002) asignado a Miguel Cuellar hasta el 2026-03-03',3,'prestamo','media',0,0,'2026-03-01 07:42:18',NULL),(2,2,'Nuevo Prestamo Registrado','Activo Router Principal (INV-004) asignado a Emmir Angel hasta el 2026-03-05',4,'prestamo','media',0,0,'2026-03-01 14:58:15',NULL),(3,2,'Nuevo Prestamo Registrado','Activo Lector biometrico HilkVision (SN: SNK-23-47) asignado a Miguel Cuellar hasta el 2026-03-12',5,'prestamo','media',1,0,'2026-03-03 19:25:48',NULL),(4,4,'Nueva Cotizacion Generada','Cotizacion para 2 unidades - Cliente: BWT',6,'alquiler','media',0,0,'2026-03-03 19:51:15',NULL),(5,4,'Nueva Cotizacion Generada','Cotizacion para 1 unidades - Cliente: BWT',8,'alquileres','media',0,0,'2026-03-03 20:21:29',NULL),(6,2,'Prestamo Asignado a tu Nombre','Se te ha asignado el activo Laptop Asus Vivobook pro 14 (Codigo: FD-EQ-002, SN: SN-8224-36XP). Fecha de retorno: 2026-03-06. Motivo: Jugar',6,'prestamo','media',0,0,'2026-03-03 21:25:00',101010),(7,2,'Nuevo Prestamo Registrado','Activo Laptop Asus Vivobook pro 14 (SN: SN-8224-36XP) asignado a Alberto Gomez hasta el 2026-03-06',6,'prestamo','media',0,0,'2026-03-03 21:25:00',NULL),(8,3,'PQRS Creada Exitosamente','Tu Reclamo ha sido registrada con el codigo PQR-260303212541EEAA. Recibiras actualizaciones cuando sea atendida.',2,'pqrs','media',0,0,'2026-03-03 21:25:41',101010),(9,3,'Nueva PQRS: PQR-260303212541EEAA','Nueva Reclamo creada por Alberto Gomez. Categoria: Mantenimiento. Prioridad: Urgente',2,'pqrs','alta',0,0,'2026-03-03 21:25:41',NULL);
 UNLOCK TABLES;
 
 --
@@ -510,8 +366,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `operacion_calendario`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `operacion_calendario` (
   `id_operacion` int NOT NULL AUTO_INCREMENT,
   `titulo` varchar(200) NOT NULL,
@@ -529,31 +383,21 @@ CREATE TABLE `operacion_calendario` (
   KEY `idx_operacion_fecha` (`fecha`),
   KEY `idx_operacion_creado_por` (`creado_por`),
   CONSTRAINT `operacion_calendario_usuario_FK` FOREIGN KEY (`creado_por`) REFERENCES `usuarios` (`usuario_cedula`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Table structure for table `permisos`
 --
 
 DROP TABLE IF EXISTS `permisos`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `permisos` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `nombre_permiso` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
+  `nombre_permiso` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `permisos`
---
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `permisos` WRITE;
-/*!40000 ALTER TABLE `permisos` DISABLE KEYS */;
-INSERT INTO `permisos` VALUES (1,'Inventario F├¡sico (Ver)'),(2,'Activos (Crear/Editar)'),(3,'Pr├®stamos (Aprobar)'),(4,'Auditor├¡a (Solo Lectura)'),(5,'Reportes (Exportar)'),(6,'Usuarios (Gestionar)'),(7,'Analista de datos(Data)');
-/*!40000 ALTER TABLE `permisos` ENABLE KEYS */;
+INSERT INTO `permisos` VALUES (1,'Inventario Fisico (Ver)'),(2,'Activos (Crear/Editar)'),(3,'Prestamos (Aprobar)'),(4,'Auditoria (Solo Lectura)'),(5,'Reportes (Exportar)'),(6,'Usuarios (Gestionar)'),(7,'Analista de datos(Data)');
 UNLOCK TABLES;
 
 --
@@ -561,8 +405,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `pqrs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `pqrs` (
   `id_pqrs` int NOT NULL AUTO_INCREMENT,
   `codigo` varchar(30) NOT NULL,
@@ -585,17 +427,10 @@ CREATE TABLE `pqrs` (
   KEY `idx_pqrs_respondido` (`respondido_por`),
   CONSTRAINT `pqrs_respondido_fk` FOREIGN KEY (`respondido_por`) REFERENCES `usuarios` (`usuario_cedula`),
   CONSTRAINT `pqrs_usuario_fk` FOREIGN KEY (`usuario_cedula`) REFERENCES `usuarios` (`usuario_cedula`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `pqrs`
---
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `pqrs` WRITE;
-/*!40000 ALTER TABLE `pqrs` DISABLE KEYS */;
-INSERT INTO `pqrs` VALUES (1,'PQR-26030320491743E9',101010,'Queja','Infraestructura','Humedad en los ba├▒os',NULL,'Pendiente','Normal',NULL,NULL,NULL,'2026-03-03 20:49:17','2026-03-03 20:49:17',NULL),(2,'PQR-260303212541EEAA',101010,'Reclamo','Mantenimiento','Mantenimiento a/c',NULL,'Pendiente','Urgente',NULL,NULL,NULL,'2026-03-03 21:25:41','2026-03-03 21:25:41',NULL);
-/*!40000 ALTER TABLE `pqrs` ENABLE KEYS */;
+INSERT INTO `pqrs` VALUES (1,'PQR-26030320491743E9',101010,'Queja','Infraestructura','Humedad en los banos',NULL,'Pendiente','Normal',NULL,NULL,NULL,'2026-03-03 20:49:17','2026-03-03 20:49:17',NULL),(2,'PQR-260303212541EEAA',101010,'Reclamo','Mantenimiento','Mantenimiento a/c',NULL,'Pendiente','Urgente',NULL,NULL,NULL,'2026-03-03 21:25:41','2026-03-03 21:25:41',NULL);
 UNLOCK TABLES;
 
 --
@@ -603,8 +438,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `prestamo`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `prestamo` (
   `id_prestamo` int NOT NULL AUTO_INCREMENT,
   `id_activo_fisico` int NOT NULL,
@@ -620,17 +453,10 @@ CREATE TABLE `prestamo` (
   KEY `idx_prestamo_usuario` (`usuario_responsable`),
   CONSTRAINT `prestamo_inventario_fisico_FK` FOREIGN KEY (`id_activo_fisico`) REFERENCES `inventario_fisico` (`id`),
   CONSTRAINT `prestamo_usuario_FK` FOREIGN KEY (`usuario_responsable`) REFERENCES `usuarios` (`usuario_cedula`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `prestamo`
---
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `prestamo` WRITE;
-/*!40000 ALTER TABLE `prestamo` DISABLE KEYS */;
 INSERT INTO `prestamo` (`id_prestamo`, `id_activo_fisico`, `usuario_responsable`, `responsable`, `fecha_inicio`, `fecha_fin`, `cantidad`, `estado`, `motivo`) VALUES (1,1,NULL,'Miguel Cuellar','2026-02-26','2026-03-04',1,'finalizado','Llevar a revisar por temas de hardware'),(2,7,NULL,'Jhon Jairo','2026-03-02','2026-03-04',1,'finalizado','Motivo de trabajo de campo'),(3,2,NULL,'Miguel Cuellar','2026-03-01','2026-03-03',1,'finalizado','Uso temporal mientras reparan mi pc asignada'),(4,8,NULL,'Emmir Angel','2026-03-02','2026-03-05',1,'activo','Evento privado'),(5,11,NULL,'Miguel Cuellar','2026-03-03','2026-03-12',1,'finalizado','conff'),(6,7,101010,'Alberto Gomez','2026-03-03','2026-03-06',1,'activo','Jugar');
-/*!40000 ALTER TABLE `prestamo` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -638,8 +464,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `rol_notificacion`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `rol_notificacion` (
   `rol_id` int NOT NULL,
   `tipo_notificacion_id` int NOT NULL,
@@ -648,17 +472,10 @@ CREATE TABLE `rol_notificacion` (
   KEY `idx_rol_notif_tipo` (`tipo_notificacion_id`),
   CONSTRAINT `rol_notificacion_rol_FK` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`rol_id`) ON DELETE CASCADE,
   CONSTRAINT `rol_notificacion_tipo_FK` FOREIGN KEY (`tipo_notificacion_id`) REFERENCES `tipo_notificacion` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `rol_notificacion`
---
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `rol_notificacion` WRITE;
-/*!40000 ALTER TABLE `rol_notificacion` DISABLE KEYS */;
 INSERT INTO `rol_notificacion` VALUES (1,1),(1,2),(1,3),(1,4),(2,1),(2,2),(2,4),(5,1),(5,3),(5,4),(6,3);
-/*!40000 ALTER TABLE `rol_notificacion` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -666,8 +483,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `rol_permiso`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `rol_permiso` (
   `rol_id` int NOT NULL,
   `permiso_id` int NOT NULL,
@@ -675,17 +490,10 @@ CREATE TABLE `rol_permiso` (
   KEY `permiso_id` (`permiso_id`),
   CONSTRAINT `rol_permiso_ibfk_1` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`rol_id`) ON DELETE CASCADE,
   CONSTRAINT `rol_permiso_ibfk_2` FOREIGN KEY (`permiso_id`) REFERENCES `permisos` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `rol_permiso`
---
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `rol_permiso` WRITE;
-/*!40000 ALTER TABLE `rol_permiso` DISABLE KEYS */;
 INSERT INTO `rol_permiso` VALUES (1,1),(6,1),(1,2),(1,3),(1,4),(5,4),(1,5),(5,5),(6,5),(1,6),(2,6),(5,6),(6,7);
-/*!40000 ALTER TABLE `rol_permiso` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -693,23 +501,14 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `roles`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `roles` (
   `rol_id` int NOT NULL AUTO_INCREMENT,
   `rol_nombre` varchar(255) NOT NULL,
   PRIMARY KEY (`rol_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `roles`
---
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `roles` WRITE;
-/*!40000 ALTER TABLE `roles` DISABLE KEYS */;
 INSERT INTO `roles` VALUES (1,'ADMINISTRADOR'),(2,'OPERADOR LOGISTICO '),(5,'Recursos Humanos'),(6,'Ingeniero');
-/*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -717,25 +516,16 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `sedes`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `sedes` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nombre` varchar(100) NOT NULL,
   `direccion` varchar(255) DEFAULT NULL,
   `activo` tinyint(1) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `sedes`
---
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `sedes` WRITE;
-/*!40000 ALTER TABLE `sedes` DISABLE KEYS */;
 INSERT INTO `sedes` VALUES (1,'Sede Principal',NULL,1),(2,'Cali - Sede Sur',NULL,1);
-/*!40000 ALTER TABLE `sedes` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -743,23 +533,14 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `tipo_inventario`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `tipo_inventario` (
   `id_tipo_inv` int NOT NULL AUTO_INCREMENT,
   `nombre_tipo_inv` varchar(200) NOT NULL,
   PRIMARY KEY (`id_tipo_inv`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `tipo_inventario`
---
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `tipo_inventario` WRITE;
-/*!40000 ALTER TABLE `tipo_inventario` DISABLE KEYS */;
 INSERT INTO `tipo_inventario` VALUES (1,'FISICO'),(2,'DIGITAL');
-/*!40000 ALTER TABLE `tipo_inventario` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -767,23 +548,14 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `tipo_notificacion`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `tipo_notificacion` (
   `id` int NOT NULL AUTO_INCREMENT,
   `nombre_tipo` varchar(200) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `tipo_notificacion`
---
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `tipo_notificacion` WRITE;
-/*!40000 ALTER TABLE `tipo_notificacion` DISABLE KEYS */;
 INSERT INTO `tipo_notificacion` VALUES (1,'alerta'),(2,'prestamo'),(3,'sistema'),(4,'exito');
-/*!40000 ALTER TABLE `tipo_notificacion` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -791,23 +563,14 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `tipo_servicio`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `tipo_servicio` (
   `tipo_servicio_id` int NOT NULL AUTO_INCREMENT,
   `tipo_servicio_nombre` varchar(200) NOT NULL,
   PRIMARY KEY (`tipo_servicio_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `tipo_servicio`
---
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `tipo_servicio` WRITE;
-/*!40000 ALTER TABLE `tipo_servicio` DISABLE KEYS */;
 INSERT INTO `tipo_servicio` VALUES (3,'LICENCIA PERPETUA '),(4,'SUSCRIPCION ANUAL');
-/*!40000 ALTER TABLE `tipo_servicio` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -815,24 +578,15 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `ubicacion`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `ubicacion` (
   `id_ubicacion` int NOT NULL AUTO_INCREMENT,
   `nombre_ubicacion` varchar(100) NOT NULL,
   `descripcion` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id_ubicacion`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `ubicacion`
---
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `ubicacion` WRITE;
-/*!40000 ALTER TABLE `ubicacion` DISABLE KEYS */;
-INSERT INTO `ubicacion` VALUES (1,'Oficina Principal','Sede administrativa central'),(2,'Sala de Sistemas','├ürea de servidores y redes'),(3,'Bodega','Almacenamiento de equipos'),(4,'Recepci├│n','├ürea de atenci├│n al p├║blico'),(5,'Sucursal Norte','Oficina secundaria');
-/*!40000 ALTER TABLE `ubicacion` ENABLE KEYS */;
+INSERT INTO `ubicacion` VALUES (1,'Oficina Principal','Sede administrativa central'),(2,'Sala de Sistemas','Area de servidores y redes'),(3,'Bodega','Almacenamiento de equipos'),(4,'Recepcion','Area de atencion al publico'),(5,'Sucursal Norte','Oficina secundaria');
 UNLOCK TABLES;
 
 --
@@ -840,8 +594,6 @@ UNLOCK TABLES;
 --
 
 DROP TABLE IF EXISTS `usuarios`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `usuarios` (
   `usuario_cedula` int NOT NULL,
   `primer_nombre` varchar(100) NOT NULL,
@@ -858,18 +610,12 @@ CREATE TABLE `usuarios` (
   KEY `usuarios_sedes_FK` (`sede`),
   CONSTRAINT `usuarios_roles_FK` FOREIGN KEY (`rol`) REFERENCES `roles` (`rol_id`),
   CONSTRAINT `usuarios_sedes_FK` FOREIGN KEY (`sede`) REFERENCES `sedes` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `usuarios`
---
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 LOCK TABLES `usuarios` WRITE;
-/*!40000 ALTER TABLE `usuarios` DISABLE KEYS */;
 INSERT INTO `usuarios` (`usuario_cedula`, `primer_nombre`, `segundo_nombre`, `primer_apellido`, `segundo_apellido`, `correo`, `rol`, `estado`, `sede`, `fecha_vinculacion`) VALUES (1111,'prueba',NULL,'admin',NULL,'prueba@gmail.com',2,1,2,'2026-03-01 00:00:00'),(101010,'Alberto','Jose','Gomez','Perez','alberto@fundaec.org',1,1,1,'2026-03-01 00:00:00'),(112244887,'Prueba 2','','2 prueba','pruebas','hgustavo1407@gmail.com',1,1,1,'2026-03-01 00:00:00');
-/*!40000 ALTER TABLE `usuarios` ENABLE KEYS */;
 UNLOCK TABLES;
+
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -880,4 +626,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-03-04  3:27:48
+-- Dump completed

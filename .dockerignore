@@ -1,0 +1,25 @@
+# Git
+.git
+.gitignore
+
+# Entorno local
+.env
+.env.*
+
+# Dependencias generadas por el build
+vendor
+node_modules
+
+# Datos locales
+docker/db_data
+public/uploads
+public/downloads/*.pdf
+*.log
+
+# Dumps alternativos que no se usan en produccion
+docker/database_clean.sql
+docker/database_final.sql
+
+# Sistema
+.DS_Store
+Thumbs.db

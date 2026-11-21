@@ -30,7 +30,7 @@
             <div class="relative z-10">
                 <div class="flex items-center space-x-3 mb-24">
                     <i class="fas fa-layer-group text-keylime text-2xl"></i>
-                    <span class="font-black text-xl tracking-tighter">FUNDAEC</span>
+                    <span class="font-black text-xl tracking-tighter">ECF</span>
                 </div>
                 <h2 class="text-5xl font-black leading-tight mb-6">Acceso <br> <span class="text-keylime">Corporativo</span></h2>
                 <p class="text-white/60 text-sm font-medium max-w-xs">Plataforma centralizada para la gestión de activos institucionales y auditoría de inventarios.</p>
@@ -46,7 +46,27 @@
                 <h1 class="text-3xl font-black text-denim mb-1">Iniciar Sesión</h1>
                 <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-10">Ingreso exclusivo para personal</p>
 
-                <form action="/auth/login" method="POST" class="space-y-6">                
+                <?php
+                $errorLogin = (string) ($_GET['error'] ?? '');
+                $mensajesLogin = [
+                    'credenciales' => 'Usuario o contraseña incorrectos.',
+                    'bloqueado' => 'Demasiados intentos fallidos. Cierre el navegador o espere unos minutos e intente de nuevo.',
+                    'sesion' => 'Su sesión expiró. Inicie sesión nuevamente.',
+                ];
+                if (isset($mensajesLogin[$errorLogin])):
+                    $intentosRestantes = isset($_GET['intentos']) ? (int) $_GET['intentos'] : null;
+                ?>
+                <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+                    <?= htmlspecialchars($mensajesLogin[$errorLogin], ENT_QUOTES, 'UTF-8') ?>
+                    <?php if ($errorLogin === 'credenciales' && $intentosRestantes !== null && $intentosRestantes > 0): ?>
+                        <span class="block mt-1 font-normal text-red-600">
+                            Intentos restantes: <?= $intentosRestantes ?>.
+                        </span>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
+
+                <form action="/auth/login" method="POST" class="space-y-6">
                     <div>
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
                             Usuario o Correo Electrónico
@@ -54,7 +74,7 @@
                         <div class="relative mt-2">
                             <i class="far fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
                             <input type="text" name="email" required
-                                placeholder="admin o usuario@fundaec.org"
+                                placeholder="admin o usuario@ecf.org"
                                 class="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-12 py-4 text-sm focus:ring-2 focus:ring-cerulean/20 outline-none transition-all">
                         </div>
                     </div>
@@ -93,7 +113,7 @@
                 </form>
 
                 <div class="mt-12 text-center space-y-2">
-                    <p class="text-[9px] font-black text-slate-300 uppercase tracking-widest"><i class="fas fa-triangle-exclamation text-red-300/50 mr-1"></i> Solo personal autorizado FUNDAEC</p>
+                    <p class="text-[9px] font-black text-slate-300 uppercase tracking-widest"><i class="fas fa-triangle-exclamation text-red-300/50 mr-1"></i> Solo personal autorizado ECF</p>
                     <p class="text-[9px] font-black text-slate-200 uppercase tracking-[0.4em]">SISTEMA ERP © 2026</p>
                 </div>
             </div>

@@ -250,7 +250,7 @@ $eventosJson = $eventosJson ?? '[]';
         <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div class="space-y-1">
                 <h1 class="text-3xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
-                <p class="text-[11px] font-bold text-denim/70 uppercase tracking-widest">Logistica Â· Mantenimiento Â· Auditoria</p>
+                <p class="text-[11px] font-bold text-denim/70 uppercase tracking-widest">Logistica · Mantenimiento · Auditoria</p>
             </div>
 
             <button type="button" onclick="abrirModalNuevaOperacion()"
@@ -602,7 +602,7 @@ function weekRangeLabel(startDate) {
     if (!(startDate instanceof Date)) return '';
     const start = new Date(startDate);
     const meses = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
-    return `SEMANA ${String(start.getDate()).padStart(2, '0')} Â· ${meses[start.getMonth()]} ${start.getFullYear()}`;
+    return `SEMANA ${String(start.getDate()).padStart(2, '0')} · ${meses[start.getMonth()]} ${start.getFullYear()}`;
 }
 
 function updateGlobalNowLine() {

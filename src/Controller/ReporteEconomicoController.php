@@ -43,7 +43,7 @@ public function index()
 
         $pdf = new \TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
         
-        $pdf->SetCreator('FUNDAEC ERP');
+        $pdf->SetCreator('FEC');
         $pdf->SetAuthor($config->getRazonSocial());
         $pdf->SetTitle('Reporte Económico - ' . date('Y-m-d'));
         

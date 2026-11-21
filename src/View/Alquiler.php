@@ -36,13 +36,13 @@ function formatearEstado($estado)
     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
             <h1 class="text-4xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
-            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">GestiÃ³n comercial, contratos y cotizaciones</p>
+            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Gestión comercial, contratos y cotizaciones</p>
         </div>
 
         <button onclick="abrirModalCotizacion()"
             class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
             <i class="fas fa-plus"></i>
-            <span>Nueva CotizaciÃ³n</span>
+            <span>Nueva Cotización</span>
         </button>
     </div>
 
@@ -77,7 +77,7 @@ function formatearEstado($estado)
                         <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Periodo</th>
                         <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Total (Inc. IVA)</th>
                         <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Estado</th>
-                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">AcciÃ³n</th>
+                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Acción</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/5">
@@ -99,14 +99,14 @@ function formatearEstado($estado)
                                     </div>
                                     <div>
                                         <span class="text-xs font-bold text-denim block"><?= htmlspecialchars($alq['nombre_activo']) ?></span>
-                                        <span class="text-[9px] text-denim/50"><?= htmlspecialchars($alq['codigo']) ?> â€¢ Cant: <?= $alq['cantidad'] ?></span>
+                                        <span class="text-[9px] text-denim/50"><?= htmlspecialchars($alq['codigo']) ?> Cant: <?= $alq['cantidad'] ?></span>
                                     </div>
                                 </div>
                             </td>
                             <td class="px-6 py-6">
                                 <div class="flex items-center space-x-2 text-denim/60">
                                     <i class="far fa-calendar text-xs"></i>
-                                    <span class="text-xs font-bold"><?= $dias ?> DÃ­as</span>
+                                    <span class="text-xs font-bold"><?= $dias ?> Días</span>
                                 </div>
                             </td>
                             <td class="px-6 py-6">
@@ -149,7 +149,7 @@ function abrirModalAcciones(alquiler) {
     document.getElementById('alquiler-cliente-nombre').textContent = alquiler.cliente;
     document.getElementById('alquiler-activo-nombre').textContent = alquiler.nombre_activo;
     
-    // Mostrar/ocultar botones segÃºn estado
+    // Mostrar/ocultar botones según estado
     const btnIniciar = document.getElementById('btn-iniciar');
     const btnFinalizar = document.getElementById('btn-finalizar');
     const btnCancelar = document.getElementById('btn-cancelar');

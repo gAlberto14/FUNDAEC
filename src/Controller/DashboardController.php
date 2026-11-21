@@ -14,7 +14,7 @@ class DashboardController {
 
         $modulo = "Panel de Control";
 
-        include __DIR__ . '/../View/dashboard.php';
+        include __DIR__ . '/../View/Dashboard.php';
     }
 
     public function buscar() {

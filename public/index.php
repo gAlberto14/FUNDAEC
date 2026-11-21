@@ -13,11 +13,38 @@ spl_autoload_register(function ($class) {
     if (file_exists($file)) require $file;
 });
 
+date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'America/Bogota');
 
 $full_route = $_SERVER['REQUEST_URI'] ?? '/';
 $route = explode('?', $full_route)[0];
 
-date_default_timezone_set('America/Bogota');
+// Tarea programada protegida por token (cron externo gratuito: cron-job.org, GitHub Actions, etc.)
+if ($route === '/cron/vencimientos') {
+    header('Content-Type: application/json; charset=UTF-8');
+
+    $expectedToken = trim((string) getenv('CRON_TOKEN'));
+    $receivedToken = (string) ($_GET['token'] ?? $_SERVER['HTTP_X_CRON_TOKEN'] ?? '');
+
+    if ($expectedToken === '' || !hash_equals($expectedToken, $receivedToken)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'No autorizado']);
+        exit;
+    }
+
+    try {
+        $resultado = \App\Tasks\NotificacionVencida::ejecutar();
+        echo json_encode([
+            'success' => true,
+            'resultado' => $resultado,
+            'total' => array_sum($resultado),
+        ]);
+    } catch (Throwable $e) {
+        error_log('[CRON] ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'No fue posible ejecutar la tarea']);
+    }
+    exit;
+}
 
 if ($route === '/auth/login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $controller = new \App\Controller\AuthController();
@@ -26,16 +53,18 @@ if ($route === '/auth/login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($route === '/logout') {
+    session_unset();
     session_destroy();
     header("Location: /");
     exit;
 }
 
 if (!isset($_SESSION['user_id'])) {
-    include __DIR__ . '/../src/View/login.php';
+    include __DIR__ . '/../src/View/Login.php';
     exit;
 }
 if (!isset($_SESSION['user_role'])) {
+    session_unset();
     session_destroy();
     header("Location: /?error=sesion");
     exit;
@@ -104,32 +133,12 @@ elseif ($route === '/pqrs') {
 elseif ($route === '/prestamos') {
     $controller = new \App\Controller\PrestamoController();
     $controller->index();
-    $modulo = "Registro de PrÃ©stamos";
+    $modulo = "Registro de Préstamos";
 }
 elseif ($route === '/calendar') {
     $controller = new \App\Controller\CalendarController();
     $controller->index();
     $modulo = "Epicentro Operativo";
-}
-elseif ($route === '/auditoria') {
-    $controller = new \App\Controller\AuditoriaController();
-    $controller->index();
-    $modulo = "BitÃ¡cora de AuditorÃ­a";
-}
-elseif ($route === '/reportes') {
-    $controller = new \App\Controller\ReporteController();
-    $controller->index();
-    $modulo = "Reportes Operativos";
-}elseif ($route === '/notificaciones') {
-    $controller = new \App\Controller\NotificacionController();
-    $controller->index();
-    $modulo = "Centro de Notificaciones";
-}
-
-elseif ($route === '/prestamos') {
-    $controller = new \App\Controller\PrestamoController();
-    $controller->index();
-    $modulo = "Registro de Préstamos";
 }
 elseif ($route === '/auditoria') {
     $controller = new \App\Controller\AuditoriaController();
@@ -159,6 +168,16 @@ elseif ($route === '/economico') {
 elseif ($route === '/perfil'){
     $controller = new \App\Controller\PerfilController();
     $controller->index();
+}
+elseif ($route === '/perfil/datos' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $controller = new \App\Controller\PerfilController();
+    $controller->actualizarDatos();
+    exit;
+}
+elseif ($route === '/perfil/password' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $controller = new \App\Controller\PerfilController();
+    $controller->actualizarPassword();
+    exit;
 }
 elseif ($route === '/buscar') {
     $dashboard = new \App\Controller\DashboardController();
@@ -357,6 +376,16 @@ elseif ($route === '/alquileres/unidades-disponibles') {
 else if($route === '/pqrs/crear'){
     $controller = new \App\Controller\PqrsController();
     $controller->crear();
+    exit;
+}
+elseif ($route === '/pqrs/gestionar') {
+    $controller = new \App\Controller\PqrsController();
+    $controller->gestionar();
+    exit;
+}
+elseif ($route === '/pqrs/detalle') {
+    $controller = new \App\Controller\PqrsController();
+    $controller->detalle();
     exit;
 }
 else {

@@ -16,11 +16,11 @@ class Reporte {
     public function getEstadisticasInventario($fechaInicio = null, $fechaFin = null) {
         $sql = "SELECT 
                     COUNT(*) as total_activos,
-                    SUM(f.stock) as cantidad_total,
+                    COUNT(*) as cantidad_total,
                     COUNT(CASE WHEN f.estado = 1 THEN 1 END) as disponibles,
                     COUNT(CASE WHEN f.estado = 2 THEN 1 END) as mantenimiento,
                     COUNT(CASE WHEN f.estado = 3 THEN 1 END) as baja,
-                    SUM(f.valor_unitario * f.stock) as valor_total_inventario
+                    SUM(f.valor_unitario) as valor_total_inventario
                 FROM inventario_fisico f
                 JOIN inventario i ON f.id_inventario = i.id_inventario
                 WHERE 1=1";
@@ -70,8 +70,8 @@ class Reporte {
         $sql = "SELECT 
                     c.nombre_categoria,
                     COUNT(f.id) as cantidad_activos,
-                    SUM(f.stock) as cantidad_total,
-                    SUM(f.valor_unitario * f.stock) as valor_total
+                    COUNT(f.id) as cantidad_total,
+                    SUM(f.valor_unitario) as valor_total
                 FROM categorias_equipos c
                 LEFT JOIN inventario_fisico f ON c.id_categoria = f.id_categoria
                 WHERE 1=1";
@@ -162,10 +162,10 @@ class Reporte {
                     f.codigo as 'Código',
                     f.nombre_activo as 'Nombre Activo',
                     c.nombre_categoria as 'Categoría',
-                    f.stock as 'Stock',
+                    1 as 'Stock',
                     ei.nombre as 'Estado',
                     f.valor_unitario as 'Valor Unitario',
-                    (f.stock * f.valor_unitario) as 'Valor Total',
+                    f.valor_unitario as 'Valor Total',
                     f.fecha_incorporacion as 'Fecha Incorporación'
                 FROM inventario_fisico f
                 LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria

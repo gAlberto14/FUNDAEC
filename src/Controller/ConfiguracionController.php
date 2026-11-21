@@ -49,7 +49,9 @@ class ConfiguracionController
     public function guardar()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            session_start();
+            if (session_status() === PHP_SESSION_NONE) {
+                session_start();
+            }
             $db = (new Database())->getConnection();
             $config = Configuracion::getInstance($db);
 

@@ -15,11 +15,12 @@ class Auth {
               FROM credenciales_ingreso c
               JOIN usuarios u ON c.usuario_cedula = u.usuario_cedula
               LEFT JOIN roles r ON u.rol = r.rol_id
-              WHERE c.nombre_usuario = :id OR u.correo = :id 
+              WHERE c.nombre_usuario = :usuario OR u.correo = :correo
               LIMIT 1";
     
     $stmt = $this->conn->prepare($query);
-    $stmt->bindParam(":id", $identifier);
+    $stmt->bindParam(":usuario", $identifier);
+    $stmt->bindParam(":correo", $identifier);
     $stmt->execute();
 
     if ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {

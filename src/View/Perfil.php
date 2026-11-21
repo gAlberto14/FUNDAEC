@@ -41,7 +41,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
 
     <div class="flex flex-col space-y-2">
         <h1 class="text-4xl font-black text-denim tracking-tight">Mi Perfil</h1>
-        <p class="text-[10px] font-black text-denim/40 uppercase tracking-[0.3em]">ConfiguraciÃ³n de identidad y seguridad</p>
+        <p class="text-[10px] font-black text-denim/40 uppercase tracking-[0.3em]">Configuración de identidad y seguridad</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -112,7 +112,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
                             <i class="fas fa-phone text-lg"></i>
                         </div>
                         <div class="pt-0.5 overflow-hidden">
-                            <p class="text-[9px] font-black text-denim/30 uppercase tracking-widest mb-1">TelÃ©fono</p>
+                            <p class="text-[9px] font-black text-denim/30 uppercase tracking-widest mb-1">Teléfono</p>
                             <p class="text-sm font-black text-denim truncate leading-tight group-hover:text-cerulean transition-colors"><?= htmlspecialchars($telefono) ?></p>
                         </div>
                     </div>
@@ -145,7 +145,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
                         </div>
                         <div>
                             <h3 class="text-2xl font-black text-denim tracking-tight">Expediente del Colaborador</h3>
-                            <p class="text-[10px] text-denim/40 font-black uppercase tracking-widest mt-0.5">Detalles de vinculación institucional FUNDAEC</p>
+                            <p class="text-[10px] text-denim/40 font-black uppercase tracking-widest mt-0.5">Detalles de vinculación institucional ECF</p>
                         </div>
                     </div>
                     <button onclick="abrirModalEditarPerfil()"

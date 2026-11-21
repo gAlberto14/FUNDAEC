@@ -33,6 +33,7 @@ class AuthController {
             $user = $authModel->login($identifier, $password);
 
             if ($verified === '1' && $user) {
+                session_regenerate_id(true);
                 $_SESSION['intentos_login'] = 0;
                 $_SESSION['user_id'] = $user['usuario_cedula'];
                 $_SESSION['user_name'] = $user['primer_nombre'];
