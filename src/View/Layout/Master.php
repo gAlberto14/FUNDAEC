@@ -16,6 +16,7 @@ $puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], 
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ECF - ERP</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -91,13 +92,15 @@ $puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], 
 </head>
 <body class="bg-app-bg flex h-screen overflow-hidden">
 
+    <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-denim/60 backdrop-blur-sm lg:hidden" aria-hidden="true"></div>
+
     <?php include __DIR__ . '/Sidebar.php'; ?>
 
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
         
         <?php include __DIR__ . '/Topbar.php'; ?>
 
-        <main class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+        <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
             <?= $content ?>
         </main>
     </div>
@@ -169,6 +172,41 @@ $puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], 
             sidebar.classList.toggle('w-64');
             sidebar.classList.toggle('w-20');
             texts.forEach(t => t.classList.toggle('hidden'));
+        });
+
+        const overlay = document.getElementById('sidebar-overlay');
+        const btnMenu = document.getElementById('mobile-menu-btn');
+        const btnClose = document.getElementById('sidebar-close');
+
+        const closeMobileSidebar = () => {
+            sidebar.classList.add('-translate-x-full');
+            overlay?.classList.add('hidden');
+        };
+
+        const openMobileSidebar = () => {
+            sidebar.classList.remove('-translate-x-full');
+            sidebar.classList.add('w-64');
+            sidebar.classList.remove('w-20');
+            texts.forEach(t => t.classList.remove('hidden'));
+            overlay?.classList.remove('hidden');
+        };
+
+        btnMenu?.addEventListener('click', openMobileSidebar);
+        btnClose?.addEventListener('click', closeMobileSidebar);
+        overlay?.addEventListener('click', closeMobileSidebar);
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                overlay?.classList.add('hidden');
+            }
+        });
+
+        sidebar.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 1024) {
+                    closeMobileSidebar();
+                }
+            });
         });
     </script>
 </body>

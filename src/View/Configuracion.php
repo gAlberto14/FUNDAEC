@@ -153,7 +153,7 @@ $tabActual = $_GET['tab'] ?? 'empresa';
                                 <i class="fas fa-lock text-red-500 text-2xl"></i>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
                                 <div class="space-y-2">
                                     <label class="text-[10px] font-black text-denim/40 uppercase tracking-widest ml-1">Expiración de Sesión (Minutos)</label>
                                     <input type="number" name="sesion_expiracion_minutos" 
@@ -163,7 +163,13 @@ $tabActual = $_GET['tab'] ?? 'empresa';
                                 <div class="space-y-2">
                                     <label class="text-[10px] font-black text-denim/40 uppercase tracking-widest ml-1">Máximo de Intentos de Login</label>
                                     <input type="number" name="login_intentos_maximos" 
-                                           value="<?= htmlspecialchars($configArray['login_intentos_maximos']['valor'] ?? '3') ?>"
+                                           value="<?= htmlspecialchars($configArray['login_intentos_maximos']['valor'] ?? '4') ?>"
+                                           class="w-full bg-eggshell/30 border border-denim/5 rounded-2xl px-6 py-4 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none" />
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-[10px] font-black text-denim/40 uppercase tracking-widest ml-1">Bloqueo por Intentos (Minutos)</label>
+                                    <input type="number" name="login_bloqueo_minutos" min="1"
+                                           value="<?= htmlspecialchars($configArray['login_bloqueo_minutos']['valor'] ?? '15') ?>"
                                            class="w-full bg-eggshell/30 border border-denim/5 rounded-2xl px-6 py-4 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none" />
                                 </div>
                             </div>

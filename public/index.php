@@ -1,7 +1,9 @@
 <?php
-session_start();
 mb_internal_encoding('UTF-8');
 header('Content-Type: text/html; charset=UTF-8');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
 
 spl_autoload_register(function ($class) {
     $prefix = 'App\\';
@@ -12,6 +14,51 @@ spl_autoload_register(function ($class) {
     $file = $base_dir . str_replace('\\', '/', $relative_class) . '.php';
     if (file_exists($file)) require $file;
 });
+
+\App\Core\Env::load(__DIR__ . '/../.env');
+
+$esHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+    || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+    || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
+
+$cookieSecureEnv = strtolower(trim((string) getenv('SESSION_COOKIE_SECURE')));
+if ($cookieSecureEnv === '' || $cookieSecureEnv === 'auto') {
+    $cookieSecure = $esHttps;
+} else {
+    $cookieSecure = filter_var($cookieSecureEnv, FILTER_VALIDATE_BOOLEAN);
+}
+
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+ini_set('session.cookie_httponly', '1');
+ini_set('session.gc_maxlifetime', '86400');
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'domain' => '',
+    'secure' => $cookieSecure,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+session_name('SGI_SESSION');
+session_start();
+
+$cerrarSesion = static function (): void {
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => time() - 42000,
+            'path' => $params['path'],
+            'domain' => $params['domain'],
+            'secure' => $params['secure'],
+            'httponly' => $params['httponly'],
+            'samesite' => $params['samesite'] ?? 'Lax',
+        ]);
+    }
+    session_destroy();
+};
 
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'America/Bogota');
 
@@ -53,9 +100,13 @@ if ($route === '/auth/login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($route === '/logout') {
-    session_unset();
-    session_destroy();
-    header("Location: /");
+    $cerrarSesion();
+    header('Location: /');
+    exit;
+}
+
+if ($route === '/privacidad') {
+    include __DIR__ . '/../src/View/Privacidad.php';
     exit;
 }
 
@@ -64,11 +115,20 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 if (!isset($_SESSION['user_role'])) {
-    session_unset();
-    session_destroy();
-    header("Location: /?error=sesion");
+    $cerrarSesion();
+    header('Location: /?error=sesion');
     exit;
 }
+
+$tiempoMaximoSesion = max(5, (int) ($_SESSION['session_timeout_minutes'] ?? 60));
+if (isset($_SESSION['last_activity'])
+    && (time() - (int) $_SESSION['last_activity']) > ($tiempoMaximoSesion * 60)
+) {
+    $cerrarSesion();
+    header('Location: /?error=sesion');
+    exit;
+}
+$_SESSION['last_activity'] = time();
 
 $rolAcceso = mb_strtoupper(trim((string) ($_SESSION['user_role'] ?? '')), 'UTF-8');
 $accesoPqrsRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);

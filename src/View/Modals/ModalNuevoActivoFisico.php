@@ -23,11 +23,13 @@
                     </div>
 
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Ubicación *</label>
-                        <select required name="id_ubicacion" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Ubicación (Municipio / Sede / Piso / Área) *</label>
+                        <select required name="id_area" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
                             <option value="">Seleccionar...</option>
                             <?php foreach ($ubicaciones as $ubi): ?>
-                                <option value="<?= $ubi['id_ubicacion'] ?>"><?= $ubi['nombre_ubicacion'] ?></option>
+                                <option value="<?= $ubi['id_area'] ?>">
+                                    <?= htmlspecialchars(($ubi['nombre_municipio'] ?? '') . ' / ' . ($ubi['nombre_sede'] ?? '') . ' / ' . ($ubi['nombre_piso'] ?? '') . ' / ' . ($ubi['nombre_area'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                                </option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -53,11 +55,13 @@
                     </div>
 
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Categoría *</label>
+                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Subcategoría *</label>
                         <select required name="id_categoria" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
                             <option value="">Seleccionar...</option>
                             <?php foreach ($categorias as $cat): ?>
-                                <option value="<?= $cat['id_categoria'] ?>"><?= $cat['nombre_categoria'] ?></option>
+                                <option value="<?= $cat['id_categoria'] ?>">
+                                    <?= htmlspecialchars(($cat['nombre_padre'] ?? '') . ' / ' . $cat['nombre_categoria'], ENT_QUOTES, 'UTF-8') ?>
+                                </option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -84,7 +88,7 @@
 
                     <div class="space-y-1.5">
                         <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Prefijo de Código</label>
-                        <input name="codigo_prefijo" type="text" value="FD" placeholder="FD" 
+                        <input name="codigo_prefijo" type="text" value="FD" placeholder="FD" maxlength="10"
                                class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
                         <p class="text-[9px] text-denim/50 ml-1">Los códigos se generarán automáticamente</p>
                     </div>

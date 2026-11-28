@@ -13,10 +13,13 @@ if ($puedeAccederPqrsTopbar) {
 }
 ?>
 
-<header class="h-20 flex items-center justify-between px-8 border-b shrink-0 z-30 bg-app-bg border-denim/5 text-denim">
-    <div class="flex items-center space-x-6">
-        <div class="flex flex-col">
-            <h2 class="text-xl font-black tracking-tight"> <?= $modulo ?? 'Panel' ?></h2>
+<header class="h-16 sm:h-20 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b shrink-0 z-30 bg-app-bg border-denim/5 text-denim">
+    <div class="flex items-center space-x-3 sm:space-x-6 min-w-0">
+        <button id="mobile-menu-btn" type="button" class="lg:hidden p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all shrink-0" aria-label="Abrir menu">
+            <i class="fas fa-bars text-lg"></i>
+        </button>
+        <div class="flex flex-col min-w-0">
+            <h2 class="text-lg sm:text-xl font-black tracking-tight truncate"> <?= $modulo ?? 'Panel' ?></h2>
             <div class="flex items-center space-x-2">
                 <span class="w-1.5 h-1.5 rounded-full bg-keylime"></span>
                 <p class="text-[10px] font-bold uppercase tracking-widest text-denim/40">
@@ -32,8 +35,8 @@ if ($puedeAccederPqrsTopbar) {
         </div>
     </div>
 
-    <div class="flex items-center space-x-6">
-        <div class="flex items-center space-x-3">
+    <div class="flex items-center space-x-2 sm:space-x-4 lg:space-x-6">
+        <div class="flex items-center space-x-1 sm:space-x-3">
             <?php if ($puedeAccederPqrsTopbar): ?>
             <button type="button" onclick="abrirPqrsDrawer()" class="relative p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
                 <i class="far fa-message text-lg"></i>

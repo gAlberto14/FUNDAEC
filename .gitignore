@@ -1,9 +1,11 @@
 /vendor/
 .env
 .env.*
+!.env.example
 docker/db_data/
 docker/database_clean.sql
 docker/database_final.sql
+/backups/
 *.log
 /layouts/
 /public/uploads/

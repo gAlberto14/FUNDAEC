@@ -20,13 +20,13 @@ class Database
 
     public function __construct()
     {
-        // En local (docker-compose) se usan estos valores por defecto.
-        // En Render u otro host se configuran con variables de entorno.
+        \App\Core\Env::load(dirname(__DIR__, 2) . '/.env');
+
         $this->host = self::env('DB_HOST', 'db');
         $this->port = (int) self::env('DB_PORT', '3306');
         $this->db_name = self::env('DB_NAME', 'inventario_db');
-        $this->username = self::env('DB_USER', 'root');
-        $this->password = self::env('DB_PASSWORD', 'root123');
+        $this->username = self::env('DB_USER');
+        $this->password = self::env('DB_PASSWORD');
         $this->ssl = self::envBool('DB_SSL', false);
         $this->sslCa = self::env('DB_SSL_CA') ?: null;
         $this->sslVerify = self::envBool('DB_SSL_VERIFY', false);
@@ -36,6 +36,12 @@ class Database
     {
         if ($this->conn instanceof PDO) {
             return $this->conn;
+        }
+
+        if ($this->username === '' || $this->password === '') {
+            throw new RuntimeException(
+                'Configuracion de base de datos incompleta: defina las variables de entorno DB_USER y DB_PASSWORD (vea .env.example).'
+            );
         }
 
         $dsn = sprintf(

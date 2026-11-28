@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller;
 
+use App\Models\Auth;
 use App\Models\Database;
 use PDO;
 
@@ -87,6 +88,8 @@ class PerfilController
         $hash = password_hash($nueva, PASSWORD_BCRYPT);
         $update = $db->prepare("UPDATE credenciales_ingreso SET contrasenia = :pass, fecha_cambio_password = NOW() WHERE usuario_cedula = :cedula");
         $update->execute([':pass' => $hash, ':cedula' => $cedula]);
+
+        (new Auth($db))->limpiarIntentosUsuario((int) $cedula);
 
         echo json_encode([
             'success' => true,

@@ -1,4 +1,4 @@
-<aside id="sidebar" class="flex flex-col h-screen bg-denim text-white w-64 overflow-hidden transition-all duration-500 shrink-0 border-r border-white/5">
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col h-screen bg-denim text-white w-64 overflow-hidden transition-all duration-300 shrink-0 border-r border-white/5 -translate-x-full lg:relative lg:translate-x-0 lg:z-auto">
 
     <div class="h-20 flex items-center justify-center border-b border-white/5 shrink-0 px-4 relative">
         <a href="/">
@@ -7,6 +7,9 @@
             <span class="sidebar-text ml-3 font-black text-lg tracking-widest uppercase animate-in fade-in duration-500 whitespace-nowrap">ECF</span>
         </div>
         </a>
+        <button id="sidebar-close" type="button" class="lg:hidden absolute right-2 p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition-colors" aria-label="Cerrar menu">
+            <i class="fas fa-times"></i>
+        </button>
     </div>
 
     <div class="flex-1 overflow-y-auto custom-scrollbar py-6 space-y-6">
@@ -85,7 +88,7 @@
             <i class="far fa-moon w-4 text-center shrink-0"></i>
             <span class="sidebar-text ml-4 text-xs font-black uppercase tracking-widest whitespace-nowrap">Tema oscuro</span>
         </button>
-        <button id="toggle-sidebar" class="flex items-center w-full rounded-xl px-4 py-3 bg-white/5 text-keylime hover:bg-keylime hover:text-denim border border-white/5 transition-all group">
+        <button id="toggle-sidebar" class="hidden lg:flex items-center w-full rounded-xl px-4 py-3 bg-white/5 text-keylime hover:bg-keylime hover:text-denim border border-white/5 transition-all group">
             <i class="fas fa-chevron-right transition-transform duration-500" id="chevron-icon"></i>
             <span class="sidebar-text ml-4 text-xs font-black uppercase tracking-widest whitespace-nowrap">Minimizar Panel</span>
         </button>

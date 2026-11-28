@@ -9,24 +9,52 @@ services:
     depends_on:
       - php
 
- # Motor PHP
+  # Motor PHP
   php:
-    build: 
+    build:
       context: .
-      dockerfile: docker/php.dockerfile # <--- Agrega el nombre de la carpeta aquí
+      dockerfile: docker/php.dockerfile
     volumes:
       - ./:/var/www/html
+    environment:
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Bogota}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-auto}
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${MYSQL_DATABASE:-inventario_db}
+      DB_USER: ${MYSQL_USER:?Define MYSQL_USER en .env}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env}
+      DB_SSL: ${DB_SSL:-false}
+      DB_SSL_VERIFY: ${DB_SSL_VERIFY:-false}
+      CRON_TOKEN: ${CRON_TOKEN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: mysql:8.0
-    restart: always # Recomendado
+    restart: always
     environment:
-      MYSQL_DATABASE: inventario_db
-      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-inventario_db}
+      MYSQL_USER: ${MYSQL_USER:?Define MYSQL_USER en .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
-      - db_data:/var/lib/mysql # <--- ESTO EVITA QUE SE BORRE TU DB
+      - db_data:/var/lib/mysql # ESTO EVITA QUE SE BORRE TU DB
       - ./docker/database.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./docker/migrations/20261127_p1_02_a_schema.sql:/docker-entrypoint-initdb.d/zz_p1_02_a.sql:ro
+      - ./docker/migrations/20261127_p1_02_b_data.sql:/docker-entrypoint-initdb.d/zz_p1_02_b.sql:ro
+      - ./docker/migrations/20261127_p1_02_c_constraints.sql:/docker-entrypoint-initdb.d/zz_p1_02_c.sql:ro
+      - ./docker/migrations/20261127_p1_02_d_atributos_categorias.sql:/docker-entrypoint-initdb.d/zz_p1_02_d.sql:ro
+      - ./docker/migrations/20261127_p1_03_login.sql:/docker-entrypoint-initdb.d/zz_p1_03_login.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
 
 volumes:
   db_data: # Define el volumen persistente

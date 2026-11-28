@@ -19,7 +19,10 @@ class InventarioFisicoController
                         i.nombre as nombre_inventario,
                         i.stock_total,
                         MAX(m.mar_nombre) as mar_nombre,
-                        MAX(u.nombre_ubicacion) as nombre_ubicacion,
+                        COALESCE(
+                            GROUP_CONCAT(DISTINCT CONCAT_WS(' / ', mun.nombre, s.nombre, p.nombre, a.nombre) SEPARATOR ' | '),
+                            'Sin ubicación'
+                        ) as nombre_ubicacion,
                         MAX(c.nombre_categoria) as nombre_categoria,
                         COUNT(f.id) as unidades_totales,
                         COUNT(CASE WHEN f.estado = 1 THEN 1 END) as unidades_disponibles,
@@ -29,8 +32,11 @@ class InventarioFisicoController
                         GROUP_CONCAT(DISTINCT f.serial ORDER BY f.serial SEPARATOR ', ') as seriales
                     FROM inventario i
                     JOIN inventario_fisico f ON i.id_inventario = f.id_inventario
-                    JOIN marca m ON f.marca = m.mar_id
-                    JOIN ubicacion u ON i.id_ubicacion = u.id_ubicacion
+                    LEFT JOIN marca m ON f.marca = m.mar_id
+                    LEFT JOIN areas a ON a.id_area = COALESCE(f.id_area, i.id_area)
+                    LEFT JOIN pisos p ON p.id_piso = a.id_piso
+                    LEFT JOIN sedes s ON s.id = p.id_sede
+                    LEFT JOIN municipios mun ON mun.id_municipio = s.id_municipio
                     JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
                     WHERE i.activo = 1 AND i.tipo_inventario = 1
                     GROUP BY i.id_inventario, i.nombre, i.stock_total
@@ -38,10 +44,25 @@ class InventarioFisicoController
 
     $inventario_fisico = $db->query($sql_fisicos)->fetchAll(PDO::FETCH_ASSOC);
     
-    $modelos = $db->query("SELECT * FROM modelo_marca")->fetchAll(PDO::FETCH_ASSOC);
-    $marcas = $db->query("SELECT * FROM marca")->fetchAll(PDO::FETCH_ASSOC);
-    $categorias = $db->query("SELECT * FROM categorias_equipos")->fetchAll(PDO::FETCH_ASSOC);
-    $ubicaciones = $db->query("SELECT * FROM ubicacion")->fetchAll(PDO::FETCH_ASSOC);
+    $modelos = $db->query("SELECT * FROM modelo_marca WHERE activo = 1 ORDER BY mod_nombre")->fetchAll(PDO::FETCH_ASSOC);
+    $marcas = $db->query("SELECT * FROM marca WHERE activo = 1 ORDER BY mar_nombre")->fetchAll(PDO::FETCH_ASSOC);
+    $categorias = $db->query(
+        "SELECT c.id_categoria, c.nombre_categoria, p.nombre AS nombre_padre
+         FROM categorias_equipos c
+         JOIN categorias p ON p.id_categoria = c.id_categoria_padre
+         WHERE c.activo = 1 AND c.id_categoria_padre = 1
+         ORDER BY c.nombre_categoria"
+    )->fetchAll(PDO::FETCH_ASSOC);
+    $ubicaciones = $db->query(
+        "SELECT a.id_area, a.nombre AS nombre_area, p.nombre AS nombre_piso,
+                s.nombre AS nombre_sede, m.nombre AS nombre_municipio
+         FROM areas a
+         JOIN pisos p ON p.id_piso = a.id_piso
+         JOIN sedes s ON s.id = p.id_sede
+         JOIN municipios m ON m.id_municipio = s.id_municipio
+         WHERE a.activo = 1
+         ORDER BY m.nombre, s.nombre, p.nombre, a.nombre"
+    )->fetchAll(PDO::FETCH_ASSOC);
 
     $currentView = 'inventarios';
 
@@ -58,27 +79,33 @@ class InventarioFisicoController
             try {
                 $db->beginTransaction();
 
-                $cantidad = intval($_POST['cantidad']);
-                $prefijo = $_POST['codigo_prefijo'] ?? 'FD';
+                $cantidad = min(100, max(1, intval($_POST['cantidad'] ?? 1)));
+                $prefijo = strtoupper(trim((string) ($_POST['codigo_prefijo'] ?? 'FD')));
+                $prefijo = substr(preg_replace('/[^A-Z0-9]/', '', $prefijo) ?: 'FD', 0, 10);
+                $idArea = filter_input(INPUT_POST, 'id_area', FILTER_VALIDATE_INT);
+
+                if (!$idArea) {
+                    throw new \Exception('Seleccione una ubicación válida.');
+                }
 
                 // 1. Insertar en tabla inventario UNA SOLA VEZ
-                $sqlInventario = "INSERT INTO inventario (nombre, tipo_inventario, id_ubicacion, stock_total, activo, fecha_creacion) 
+                $sqlInventario = "INSERT INTO inventario (nombre, tipo_inventario, id_area, stock_total, activo, fecha_creacion)
                                   VALUES (?, 1, ?, ?, 1, NOW())";
 
                 $stmtInventario = $db->prepare($sqlInventario);
                 $stmtInventario->execute([
                     $_POST['nombre_inventario'],
-                    $_POST['id_ubicacion'],
+                    $idArea,
                     $cantidad  // Stock total
                 ]);
 
                 $id_inventario = $db->lastInsertId();
 
                 // 2. Insertar N registros en inventario_fisico (uno por cada unidad)
-                $sqlFisico = "INSERT INTO inventario_fisico 
-                              (nombre_activo, serial, estado, fecha_incorporacion, fecha_baja, 
-                               valor_unitario, id_categoria, id_inventario, marca, modelo, codigo, iva, vida_util_anos) 
-                              VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                $sqlFisico = "INSERT INTO inventario_fisico
+                              (nombre_activo, serial, estado, fecha_incorporacion, fecha_baja,
+                               valor_unitario, id_categoria, id_inventario, marca, modelo, codigo, iva, vida_util_anos, id_area)
+                              VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
                 $stmtFisico = $db->prepare($sqlFisico);
 
@@ -97,11 +124,12 @@ class InventarioFisicoController
                         $_POST['valor_unitario'] ?: null,
                         $_POST['id_categoria'],
                         $id_inventario,
-                        $_POST['marca'],
-                        $_POST['modelo'],
+                        $_POST['marca'] ?: null,
+                        $_POST['modelo'] ?: null,
                         $codigo,
                         19, // IVA
-                        $_POST['vida_util_anos'] ?? 5
+                        $_POST['vida_util_anos'] ?? 5,
+                        $idArea
                     ]);
                 }
 
