@@ -16,10 +16,6 @@ public/uploads
 public/downloads/*.pdf
 *.log
 
-# Dumps alternativos que no se usan en produccion
-docker/database_clean.sql
-docker/database_final.sql
-
 # Sistema
 .DS_Store
 Thumbs.db

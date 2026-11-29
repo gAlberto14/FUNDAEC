@@ -145,7 +145,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
                         </div>
                         <div>
                             <h3 class="text-2xl font-black text-denim tracking-tight">Expediente del Colaborador</h3>
-                            <p class="text-[10px] text-denim/40 font-black uppercase tracking-widest mt-0.5">Detalles de vinculación institucional ECF</p>
+                            <p class="text-[10px] text-denim/40 font-black uppercase tracking-widest mt-0.5">Detalles de vinculación institucional FUNDAEC</p>
                         </div>
                     </div>
                     <button onclick="abrirModalEditarPerfil()"
