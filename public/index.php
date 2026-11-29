@@ -261,6 +261,11 @@ elseif ($route === '/inventario/fisico/guardar') {
     $controller->guardarActivoFisico();
     exit; 
 }
+elseif ($route === '/inventario/fisico/buscar-perifericos') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->buscarPerifericos();
+    exit;
+}
 else if($route === '/inventario/digital/guardar') {
     $controller = new \App\Controller\InventarioDigitalController();
     $controller->guardarActivoDigital();

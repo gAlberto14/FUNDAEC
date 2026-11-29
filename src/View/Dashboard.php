@@ -5,7 +5,7 @@
             <div class="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32 transition-transform duration-1000 group-hover:scale-150"></div>
             <div class="relative z-10 flex flex-col lg:flex-row justify-between items-center gap-6">
                 <div class="space-y-2 text-center lg:text-left">
-                    <h2 class="text-3xl font-black tracking-tight">Panel Operativo <span class="text-keylime">ECF</span></h2>
+                    <h2 class="text-3xl font-black tracking-tight">Panel Operativo <span class="text-keylime">FUNDAEC</span></h2>
                     <p class="text-sm font-bold text-white/90 max-w-md">Reporte de flujo de activos actualizado al <?= date('d de F, Y') ?>.</p>
                 </div>
                 <div class="bg-white/10 backdrop-blur-md px-6 py-4 rounded-xl border border-white/20 text-center">

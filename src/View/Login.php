@@ -30,7 +30,7 @@
             <div class="relative z-10">
                 <div class="flex items-center space-x-3 mb-24">
                     <i class="fas fa-layer-group text-keylime text-2xl"></i>
-                    <span class="font-black text-xl tracking-tighter">ECF</span>
+                    <span class="font-black text-xl tracking-tighter">FUNDAEC</span>
                 </div>
                 <h2 class="text-5xl font-black leading-tight mb-6">Acceso <br> <span class="text-keylime">Corporativo</span></h2>
                 <p class="text-white/60 text-sm font-medium max-w-xs">Plataforma centralizada para la gestión de activos institucionales y auditoría de inventarios.</p>
@@ -74,7 +74,7 @@
                         <div class="relative mt-2">
                             <i class="far fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
                             <input type="text" name="email" required
-                                placeholder="admin o usuario@ecf.org"
+                                placeholder="admin o usuario@fundaec.org"
                                 class="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-12 py-4 text-sm focus:ring-2 focus:ring-cerulean/20 outline-none transition-all">
                         </div>
                     </div>
@@ -113,7 +113,7 @@
                 </form>
 
                 <div class="mt-12 text-center space-y-2">
-                    <p class="text-[9px] font-black text-slate-300 uppercase tracking-widest"><i class="fas fa-triangle-exclamation text-red-300/50 mr-1"></i> Solo personal autorizado ECF</p>
+                    <p class="text-[9px] font-black text-slate-300 uppercase tracking-widest"><i class="fas fa-triangle-exclamation text-red-300/50 mr-1"></i> Solo personal autorizado FUNDAEC</p>
                     <p class="text-[9px] font-black text-slate-200 uppercase tracking-[0.4em]">SISTEMA ERP © 2026</p>
                 </div>
             </div>
@@ -126,17 +126,33 @@
         const isVerifiedInput = document.getElementById('is_verified');
         const btnSubmit = document.getElementById('btn-submit');
         let isDragging = false;
+        let isTouch = false;
 
-        handle.addEventListener('mousedown', () => isDragging = true);
+        const handleMousedown = () => isDragging = true;
+        const handleTouchstart = (e) => {
+            isTouch = true;
+            isDragging = true;
+            e.preventDefault();
+        };
+
+        handle.addEventListener('mousedown', handleMousedown);
+        handle.addEventListener('touchstart', handleTouchstart);
         window.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
+            if (!isDragging && !isTouch) return;
             const rect = track.getBoundingClientRect();
-            let x = e.clientX - rect.left - 24;
+            let x;
+            if (isTouch) {
+                const touch = e.touches[0];
+                x = touch.clientX - rect.left - 24;
+            } else {
+                x = e.clientX - rect.left - 24;
+            }
             x = Math.max(4, Math.min(x, rect.width - 52));
             handle.style.transform = `translateX(${x}px)`;
 
             if (x > rect.width - 60) {
                 isDragging = false;
+                isTouch = false;
                 handle.style.transform = `translateX(${rect.width - 56}px)`;
                 handle.classList.replace('bg-denim', 'bg-keylime');
                 handle.classList.replace('text-white', 'text-denim');
@@ -149,6 +165,11 @@
             }
         });
         window.addEventListener('mouseup', () => {
+            if (!isDragging || isVerifiedInput.value === "1") return;
+            isDragging = false;
+            handle.style.transform = `translateX(0px)`;
+        });
+        window.addEventListener('touchend', () => {
             if (!isDragging || isVerifiedInput.value === "1") return;
             isDragging = false;
             handle.style.transform = `translateX(0px)`;

@@ -1,142 +1,335 @@
 <?php
 namespace App\Controller;
 
-use App\Models\Inventario;
 use App\Models\Database;
 use PDO;
-use App\Models\Configuracion;
-use App\Models\Notificacion;
 
 class InventarioFisicoController
 {
-   public function index()
-{
-    $db = (new Database())->getConnection();
+    /**
+     * Listado de activos fisicos individuales (ya no se agrupan por lotes).
+     */
+    public function index()
+    {
+        $db = (new Database())->getConnection();
 
-    // Query optimizado: agrupa por inventario y muestra resumen
-    $sql_fisicos = "SELECT 
-                        i.id_inventario,
-                        i.nombre as nombre_inventario,
-                        i.stock_total,
-                        MAX(m.mar_nombre) as mar_nombre,
-                        MAX(u.nombre_ubicacion) as nombre_ubicacion,
-                        MAX(c.nombre_categoria) as nombre_categoria,
-                        COUNT(f.id) as unidades_totales,
-                        COUNT(CASE WHEN f.estado = 1 THEN 1 END) as unidades_disponibles,
-                        COUNT(CASE WHEN f.estado = 2 THEN 1 END) as unidades_mantenimiento,
-                        COUNT(CASE WHEN f.estado = 3 THEN 1 END) as unidades_baja,
-                        GROUP_CONCAT(DISTINCT f.codigo ORDER BY f.codigo SEPARATOR ', ') as codigos,
-                        GROUP_CONCAT(DISTINCT f.serial ORDER BY f.serial SEPARATOR ', ') as seriales
-                    FROM inventario i
-                    JOIN inventario_fisico f ON i.id_inventario = f.id_inventario
-                    JOIN marca m ON f.marca = m.mar_id
-                    JOIN ubicacion u ON i.id_ubicacion = u.id_ubicacion
-                    JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
-                    WHERE i.activo = 1 AND i.tipo_inventario = 1
-                    GROUP BY i.id_inventario, i.nombre, i.stock_total
-                    ORDER BY i.id_inventario DESC";
+        $sqlFisicos = "SELECT
+                            f.*,
+                            c.nombre_categoria,
+                            s.nombre_subcategoria,
+                            s.slug AS subcategoria_slug,
+                            m.mar_nombre,
+                            se.nombre AS sede_nombre,
+                            mu.nombre AS municipio_nombre,
+                            pi.nombre AS piso_nombre,
+                            ar.nombre AS area_nombre,
+                            ei.nombre AS estado_nombre
+                       FROM inventario_fisico f
+                       JOIN inventario i ON f.id_inventario = i.id_inventario
+                       LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
+                       LEFT JOIN subcategorias_equipos s ON f.id_subcategoria = s.id_subcategoria
+                       LEFT JOIN marca m ON f.marca = m.mar_id
+                       LEFT JOIN sedes se ON f.id_sede = se.id
+                       LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
+                       LEFT JOIN cat_pisos pi ON f.id_piso = pi.id_piso
+                       LEFT JOIN cat_areas ar ON f.id_area = ar.id_area
+                       LEFT JOIN estado_inventario ei ON f.estado = ei.id
+                       WHERE i.activo = 1 AND i.tipo_inventario = 1
+                       ORDER BY f.id DESC";
 
-    $inventario_fisico = $db->query($sql_fisicos)->fetchAll(PDO::FETCH_ASSOC);
-    
-    $modelos = $db->query("SELECT * FROM modelo_marca")->fetchAll(PDO::FETCH_ASSOC);
-    $marcas = $db->query("SELECT * FROM marca")->fetchAll(PDO::FETCH_ASSOC);
-    $categorias = $db->query("SELECT * FROM categorias_equipos")->fetchAll(PDO::FETCH_ASSOC);
-    $ubicaciones = $db->query("SELECT * FROM ubicacion")->fetchAll(PDO::FETCH_ASSOC);
+        $inventario_fisico = $db->query($sqlFisicos)->fetchAll(PDO::FETCH_ASSOC);
 
-    $currentView = 'inventarios';
+        // Componentes dinamicos: discos, memorias y perifericos asociados.
+        $discosPorActivo = [];
+        foreach ($db->query("SELECT * FROM activo_discos ORDER BY id_activo, id_disco")->fetchAll(PDO::FETCH_ASSOC) as $disco) {
+            $discosPorActivo[$disco['id_activo']][] = $disco;
+        }
 
-    include __DIR__ . '/../View/InventarioFisico.php';
-}
+        $memoriasPorActivo = [];
+        foreach ($db->query("SELECT * FROM activo_memorias ORDER BY id_activo, id_memoria")->fetchAll(PDO::FETCH_ASSOC) as $memoria) {
+            $memoriasPorActivo[$memoria['id_activo']][] = $memoria;
+        }
 
+        $perifericosPorActivo = [];
+        $sqlPerifericos = "SELECT ap.id_activo, ap.id_periferico, f.nombre_activo, f.codigo, f.serial,
+                                  c.nombre_categoria
+                           FROM activo_perifericos ap
+                           JOIN inventario_fisico f ON ap.id_periferico = f.id
+                           LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
+                           ORDER BY ap.id_activo, f.nombre_activo";
+        foreach ($db->query($sqlPerifericos)->fetchAll(PDO::FETCH_ASSOC) as $periferico) {
+            $perifericosPorActivo[$periferico['id_activo']][] = $periferico;
+        }
+
+        foreach ($inventario_fisico as &$fisico) {
+            $fisico['discos'] = $discosPorActivo[$fisico['id']] ?? [];
+            $fisico['memorias'] = $memoriasPorActivo[$fisico['id']] ?? [];
+            $fisico['perifericos'] = $perifericosPorActivo[$fisico['id']] ?? [];
+        }
+        unset($fisico);
+
+        // Catalogos para el formulario de registro individual.
+        $categorias = $db->query("SELECT c.id_categoria, c.nombre_categoria, c.descripcion
+                                  FROM categorias_equipos c
+                                  WHERE EXISTS (
+                                      SELECT 1 FROM subcategorias_equipos s
+                                      WHERE s.id_categoria = c.id_categoria
+                                  )
+                                  ORDER BY c.id_categoria")->fetchAll(PDO::FETCH_ASSOC);
+
+        $subcategorias = $db->query("SELECT id_subcategoria, id_categoria, nombre_subcategoria, slug
+                                     FROM subcategorias_equipos
+                                     ORDER BY id_categoria, id_subcategoria")->fetchAll(PDO::FETCH_ASSOC);
+
+        $marcas = $db->query("SELECT * FROM marca ORDER BY mar_nombre")->fetchAll(PDO::FETCH_ASSOC);
+        $sedes = $db->query("SELECT id, nombre, id_municipio FROM sedes WHERE activo = 1 ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+        $municipios = $db->query("SELECT * FROM cat_municipios ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+        $pisos = $db->query("SELECT * FROM cat_pisos ORDER BY id_piso")->fetchAll(PDO::FETCH_ASSOC);
+        $areas = $db->query("SELECT * FROM cat_areas ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+        $estados = $db->query("SELECT * FROM estado_inventario
+                               WHERE id IN (1, 3, 6, 7)
+                               ORDER BY FIELD(id, 1, 6, 3, 7)")->fetchAll(PDO::FETCH_ASSOC);
+
+        $currentView = 'inventarios';
+
+        include __DIR__ . '/../View/InventarioFisico.php';
+    }
+
+    /**
+     * Guarda UN activo fisico independiente. No crea lotes ni cantidades.
+     */
     public function guardarActivoFisico()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $db = (new Database())->getConnection();
-            $config = Configuracion::getInstance($db);
-            $notificacion = new Notificacion($db);
-            
-            try {
-                $db->beginTransaction();
-
-                $cantidad = intval($_POST['cantidad']);
-                $prefijo = $_POST['codigo_prefijo'] ?? 'FD';
-
-                // 1. Insertar en tabla inventario UNA SOLA VEZ
-                $sqlInventario = "INSERT INTO inventario (nombre, tipo_inventario, id_ubicacion, stock_total, activo, fecha_creacion) 
-                                  VALUES (?, 1, ?, ?, 1, NOW())";
-
-                $stmtInventario = $db->prepare($sqlInventario);
-                $stmtInventario->execute([
-                    $_POST['nombre_inventario'],
-                    $_POST['id_ubicacion'],
-                    $cantidad  // Stock total
-                ]);
-
-                $id_inventario = $db->lastInsertId();
-
-                // 2. Insertar N registros en inventario_fisico (uno por cada unidad)
-                $sqlFisico = "INSERT INTO inventario_fisico 
-                              (nombre_activo, serial, estado, fecha_incorporacion, fecha_baja, 
-                               valor_unitario, id_categoria, id_inventario, marca, modelo, codigo, iva, vida_util_anos) 
-                              VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-                $stmtFisico = $db->prepare($sqlFisico);
-
-                for ($i = 1; $i <= $cantidad; $i++) {
-                    // Generar código y serial únicos
-                    $codigo = $prefijo . '-' . str_pad($id_inventario, 3, '0', STR_PAD_LEFT) . '-' . str_pad($i, 3, '0', STR_PAD_LEFT);
-                    $serial = isset($_POST['serial_' . $i]) && !empty($_POST['serial_' . $i]) 
-                              ? $_POST['serial_' . $i] 
-                              : 'SN-' . strtoupper(substr(uniqid(), -8));
-
-                    $stmtFisico->execute([
-                        $_POST['nombre_activo'] . ($cantidad > 1 ? " #$i" : ''),
-                        $serial,
-                        $_POST['fecha_incorporacion'],
-                        $_POST['fecha_baja'] ?: null,
-                        $_POST['valor_unitario'] ?: null,
-                        $_POST['id_categoria'],
-                        $id_inventario,
-                        $_POST['marca'],
-                        $_POST['modelo'],
-                        $codigo,
-                        19, // IVA
-                        $_POST['vida_util_anos'] ?? 5
-                    ]);
-                }
-
-                // 3. Auditoría
-                $bitacora = new \App\Models\Auditoria($db);
-                $bitacora->crear(
-                    'CREAR',
-                    "Nuevo lote de activos: {$_POST['nombre_activo']} ($cantidad unidades) - ID Inventario: $id_inventario",
-                    'INVENTARIO_FISICO'
-                );
-
-                // 4. Notificación si stock es crítico
-                $umbralCritico = $config->getUmbralStockCritico();
-                
-                if ($cantidad <= $umbralCritico) {
-                    $notificacion->crear(
-                        'alerta',
-                        'Stock Crítico Detectado al Crear',
-                        "El lote {$_POST['nombre_activo']} se creó con solo {$cantidad} unidades. Umbral crítico: {$umbralCritico}",
-                        'alta',
-                        $id_inventario,
-                        'inventario'
-                    );
-                }
-
-                $db->commit();
-                header("Location: /inventario/fisico?success=1&cantidad=$cantidad");
-                exit;
-                
-            } catch (\Exception $e) {
-                $db->rollBack();
-                header("Location: /inventario/fisico?error=" . urlencode($e->getMessage()));
-                exit;
-            }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: /inventario/fisico");
+            exit;
         }
+
+        $db = (new Database())->getConnection();
+
+        try {
+            $db->beginTransaction();
+
+            $camposObligatorios = [
+                'nombre_activo' => 'Nombre del activo',
+                'codigo' => 'Activo fijo / codigo',
+                'serial' => 'Serial',
+                'id_categoria' => 'Categoria',
+                'id_subcategoria' => 'Subcategoria',
+                'marca' => 'Marca',
+                'modelo' => 'Modelo',
+                'id_sede' => 'Sede/Centro',
+                'id_municipio' => 'Municipio o ciudad',
+                'id_piso' => 'Piso',
+                'id_area' => 'Area',
+                'estado' => 'Estado actual',
+                'fecha_incorporacion' => 'Fecha de incorporacion',
+            ];
+
+            foreach ($camposObligatorios as $campo => $etiqueta) {
+                if (trim((string)($_POST[$campo] ?? '')) === '') {
+                    throw new \Exception("El campo {$etiqueta} es obligatorio.");
+                }
+            }
+
+            $nombreActivo = trim((string)$_POST['nombre_activo']);
+            $codigo = trim((string)$_POST['codigo']);
+            $serial = trim((string)$_POST['serial']);
+
+            $stmtDuplicado = $db->prepare("SELECT COUNT(*) FROM inventario_fisico WHERE codigo = ? OR serial = ?");
+            $stmtDuplicado->execute([$codigo, $serial]);
+            if ((int)$stmtDuplicado->fetchColumn() > 0) {
+                throw new \Exception("El codigo de activo fijo o el serial ya se encuentran registrados.");
+            }
+
+            // La subcategoria determina los campos tecnicos que se guardan.
+            $stmtSub = $db->prepare("SELECT s.slug, s.id_categoria
+                                     FROM subcategorias_equipos s
+                                     WHERE s.id_subcategoria = ?");
+            $stmtSub->execute([(int)$_POST['id_subcategoria']]);
+            $subcategoria = $stmtSub->fetch(PDO::FETCH_ASSOC);
+
+            if (!$subcategoria) {
+                throw new \Exception("La subcategoria seleccionada no es valida.");
+            }
+
+            if ((int)$subcategoria['id_categoria'] !== (int)$_POST['id_categoria']) {
+                throw new \Exception("La subcategoria no corresponde a la categoria seleccionada.");
+            }
+
+            $slug = $subcategoria['slug'];
+
+            // 1. Cabecera del inventario: un registro por activo.
+            $stmtInventario = $db->prepare("INSERT INTO inventario (nombre, tipo_inventario, id_ubicacion, activo, stock_total, fecha_creacion)
+                                            VALUES (?, 1, NULL, 1, 1, NOW())");
+            $stmtInventario->execute([$nombreActivo]);
+            $idInventario = (int)$db->lastInsertId();
+
+            // 2. Datos comunes del activo.
+            $datos = [
+                'nombre_activo' => $nombreActivo,
+                'serial' => $serial,
+                'estado' => (int)$_POST['estado'],
+                'fecha_incorporacion' => $_POST['fecha_incorporacion'],
+                'fecha_baja' => !empty($_POST['fecha_baja']) ? $_POST['fecha_baja'] : null,
+                'valor_unitario' => ($_POST['valor_unitario'] ?? '') !== '' ? $_POST['valor_unitario'] : null,
+                'id_categoria' => (int)$_POST['id_categoria'],
+                'id_subcategoria' => (int)$_POST['id_subcategoria'],
+                'id_inventario' => $idInventario,
+                'marca' => (int)$_POST['marca'],
+                'modelo' => trim((string)$_POST['modelo'] ?? ''),
+                'codigo' => $codigo,
+                'iva' => 19,
+                'vida_util_anos' => !empty($_POST['vida_util_anos']) ? (int)$_POST['vida_util_anos'] : 5,
+                'id_sede' => (int)$_POST['id_sede'],
+                'id_municipio' => (int)$_POST['id_municipio'],
+                'id_piso' => (int)$_POST['id_piso'],
+                'id_area' => (int)$_POST['id_area'],
+                'motivo_cambio' => trim((string)($_POST['motivo_cambio'] ?? '')) ?: null,
+                'observaciones' => trim((string)($_POST['observaciones'] ?? '')) ?: null,
+            ];
+
+            // 3. Campos tecnicos por subcategoria.
+            switch ($slug) {
+                case 'computador':
+                    $datos['procesador'] = trim((string)($_POST['procesador'] ?? '')) ?: null;
+                    $datos['sistema_operativo'] = trim((string)($_POST['sistema_operativo'] ?? '')) ?: null;
+                    $datos['tipo_computadora'] = trim((string)($_POST['tipo_computadora'] ?? '')) ?: null;
+                    break;
+
+                case 'monitor':
+                    $datos['tamano_pulgadas'] = ($_POST['monitor_tamano_pulgadas'] ?? '') !== '' ? $_POST['monitor_tamano_pulgadas'] : null;
+                    $datos['entradas_video'] = $this->jsonOpciones($_POST['monitor_entradas_video'] ?? []);
+                    break;
+
+                case 'impresora':
+                    $datos['tipo_impresora'] = trim((string)($_POST['impresora_tipo'] ?? '')) ?: null;
+                    $datos['tecnologia_impresion'] = trim((string)($_POST['impresora_tecnologia'] ?? '')) ?: null;
+                    $datos['tamanos_papel'] = $this->jsonOpciones($_POST['impresora_tamanos_papel'] ?? []);
+                    $datos['conectividad'] = $this->jsonOpciones($_POST['impresora_conectividad'] ?? []);
+                    $datos['velocidad_ppm'] = ($_POST['impresora_velocidad_ppm'] ?? '') !== '' ? $_POST['impresora_velocidad_ppm'] : null;
+                    $datos['resolucion_dpi'] = trim((string)($_POST['impresora_resolucion_dpi'] ?? '')) ?: null;
+                    break;
+
+                case 'escaner':
+                    $datos['tipo_escaner'] = trim((string)($_POST['escaner_tipo'] ?? '')) ?: null;
+                    $datos['resolucion_dpi'] = trim((string)($_POST['escaner_resolucion_dpi'] ?? '')) ?: null;
+                    $datos['velocidad_ppm'] = ($_POST['escaner_velocidad_ppm'] ?? '') !== '' ? $_POST['escaner_velocidad_ppm'] : null;
+                    $datos['tamano_max_papel'] = trim((string)($_POST['escaner_tamano_max_papel'] ?? '')) ?: null;
+                    $datos['conectividad'] = $this->jsonOpciones($_POST['escaner_conectividad'] ?? []);
+                    break;
+
+                case 'escritorio':
+                case 'silla':
+                case 'archivador':
+                case 'mobiliario_aula':
+                    $datos['material'] = trim((string)($_POST['material'] ?? '')) ?: null;
+                    $datos['color'] = trim((string)($_POST['color'] ?? '')) ?: null;
+                    $datos['dimensiones'] = $this->formatearDimensiones($_POST);
+                    break;
+
+                case 'herramienta_electrica':
+                case 'herramienta_manual':
+                case 'equipo_campo':
+                case 'kit_operativo':
+                    $datos['tipo_alimentacion'] = trim((string)($_POST['tipo_alimentacion'] ?? '')) ?: null;
+                    $datos['potencia_voltaje'] = trim((string)($_POST['potencia_voltaje'] ?? '')) ?: null;
+                    $datos['unidad_medida'] = trim((string)($_POST['unidad_medida'] ?? '')) ?: null;
+                    $datos['accesorios'] = trim((string)($_POST['accesorios'] ?? '')) ?: null;
+                    break;
+
+                case 'cartilla':
+                case 'libro':
+                case 'guia':
+                case 'material_didactico':
+                    $datos['titulo_obra'] = trim((string)($_POST['titulo_obra'] ?? '')) ?: null;
+                    $datos['isbn'] = trim((string)($_POST['isbn'] ?? '')) ?: null;
+                    $datos['edicion_anio'] = trim((string)($_POST['edicion_anio'] ?? '')) ?: null;
+                    $datos['cantidad_stock'] = ($_POST['cantidad_stock'] ?? '') !== '' ? (int)$_POST['cantidad_stock'] : 1;
+                    $datos['estanteria_pasillo'] = trim((string)($_POST['estanteria_pasillo'] ?? '')) ?: null;
+                    break;
+            }
+
+            // 4. Evidencia fotografica (opcional).
+            $datos['foto'] = $this->guardarFoto();
+
+            // 5. Insertar el activo fisico.
+            $columnas = array_keys($datos);
+            $sqlFisico = "INSERT INTO inventario_fisico (" . implode(', ', $columnas) . ")
+                          VALUES (:" . implode(', :', $columnas) . ")";
+            $stmtFisico = $db->prepare($sqlFisico);
+            $stmtFisico->execute($datos);
+            $idActivo = (int)$db->lastInsertId();
+
+            // 6. Componentes dinamicos de computadores.
+            if ($slug === 'computador') {
+                $this->guardarDiscos($db, $idActivo, $_POST['discos'] ?? []);
+                $this->guardarMemorias($db, $idActivo, $_POST['memorias'] ?? []);
+                $this->guardarPerifericos($db, $idActivo, $_POST['perifericos'] ?? []);
+            }
+
+            // 7. Auditoria.
+            $bitacora = new \App\Models\Auditoria($db);
+            $bitacora->crear(
+                'CREAR',
+                "Nuevo activo fisico registrado: {$nombreActivo} ({$codigo}) - ID: {$idActivo}",
+                'INVENTARIO_FISICO'
+            );
+
+            $db->commit();
+            header("Location: /inventario/fisico?success=1");
+            exit;
+
+        } catch (\Exception $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            header("Location: /inventario/fisico?error=" . urlencode($e->getMessage()));
+            exit;
+        }
+    }
+
+    /**
+     * Buscador de perifericos existentes para asociarlos a un computador.
+     */
+    public function buscarPerifericos()
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+
+        $termino = trim((string)($_GET['q'] ?? ''));
+        if (mb_strlen($termino) < 2) {
+            echo json_encode([]);
+            exit;
+        }
+
+        $db = (new Database())->getConnection();
+        $sql = "SELECT f.id, f.nombre_activo, f.codigo, f.serial,
+                       c.nombre_categoria, m.mar_nombre
+                FROM inventario_fisico f
+                JOIN inventario i ON f.id_inventario = i.id_inventario
+                LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
+                LEFT JOIN marca m ON f.marca = m.mar_id
+                WHERE i.activo = 1
+                  AND (
+                      f.nombre_activo LIKE :t1
+                      OR f.codigo LIKE :t2
+                      OR f.serial LIKE :t3
+                      OR m.mar_nombre LIKE :t4
+                  )
+                ORDER BY f.nombre_activo
+                LIMIT 10";
+
+        $stmt = $db->prepare($sql);
+        $like = '%' . $termino . '%';
+        $stmt->execute([
+            ':t1' => $like,
+            ':t2' => $like,
+            ':t3' => $like,
+            ':t4' => $like,
+        ]);
+
+        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     public function obtenerUnidadesDisponibles()
@@ -145,11 +338,11 @@ class InventarioFisicoController
             $db = (new Database())->getConnection();
             $idInventario = $_GET['id_inventario'];
 
-            $sql = "SELECT id, codigo, serial 
-                    FROM inventario_fisico 
+            $sql = "SELECT id, codigo, serial
+                    FROM inventario_fisico
                     WHERE id_inventario = ? AND estado = 1
                     ORDER BY codigo";
-            
+
             $stmt = $db->prepare($sql);
             $stmt->execute([$idInventario]);
             $unidades = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -157,6 +350,143 @@ class InventarioFisicoController
             header('Content-Type: application/json');
             echo json_encode($unidades);
             exit;
+        }
+    }
+
+    private function jsonOpciones($valores): ?string
+    {
+        if (!is_array($valores)) {
+            $valores = $valores !== '' ? [$valores] : [];
+        }
+
+        $valores = array_values(array_filter(array_map(static function ($valor) {
+            return trim((string)$valor);
+        }, $valores), static function ($valor) {
+            return $valor !== '';
+        }));
+
+        return $valores ? json_encode($valores, JSON_UNESCAPED_UNICODE) : null;
+    }
+
+    private function formatearDimensiones(array $datos): ?string
+    {
+        $alto = trim((string)($datos['dim_alto'] ?? ''));
+        $ancho = trim((string)($datos['dim_ancho'] ?? ''));
+        $fondo = trim((string)($datos['dim_fondo'] ?? ''));
+
+        $partes = array_filter([$alto, $ancho, $fondo], static function ($valor) {
+            return $valor !== '';
+        });
+
+        if (!$partes) {
+            return null;
+        }
+
+        return implode(' x ', $partes) . ' cm';
+    }
+
+    private function guardarFoto(): ?string
+    {
+        if (empty($_FILES['foto']['name']) || ($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return null;
+        }
+
+        if (($_FILES['foto']['size'] ?? 0) > 5 * 1024 * 1024) {
+            throw new \Exception("La fotografia no puede superar los 5 MB.");
+        }
+
+        $tiposPermitidos = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        ];
+
+        $mime = function_exists('mime_content_type')
+            ? mime_content_type($_FILES['foto']['tmp_name'])
+            : ($_FILES['foto']['type'] ?? '');
+
+        if (!isset($tiposPermitidos[$mime])) {
+            throw new \Exception("La fotografia debe ser un archivo JPG, PNG o WEBP.");
+        }
+
+        $directorio = __DIR__ . '/../../public/uploads/inventario';
+        if (!is_dir($directorio) && !mkdir($directorio, 0775, true) && !is_dir($directorio)) {
+            throw new \Exception("No fue posible crear el directorio de fotografias.");
+        }
+
+        $nombreArchivo = 'activo_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $tiposPermitidos[$mime];
+
+        if (!move_uploaded_file($_FILES['foto']['tmp_name'], $directorio . '/' . $nombreArchivo)) {
+            throw new \Exception("No fue posible guardar la fotografia del activo.");
+        }
+
+        return '/uploads/inventario/' . $nombreArchivo;
+    }
+
+    private function guardarDiscos(PDO $db, int $idActivo, array $discos): void
+    {
+        $stmt = $db->prepare("INSERT INTO activo_discos (id_activo, capacidad, unidad, tipo, serial)
+                              VALUES (?, ?, ?, ?, ?)");
+
+        foreach ($discos as $disco) {
+            if (!is_array($disco)) {
+                continue;
+            }
+
+            $capacidad = trim((string)($disco['capacidad'] ?? ''));
+            $serial = trim((string)($disco['serial'] ?? ''));
+
+            if ($capacidad === '' && $serial === '') {
+                continue;
+            }
+
+            $stmt->execute([
+                $idActivo,
+                $capacidad ?: null,
+                trim((string)($disco['unidad'] ?? '')) ?: null,
+                trim((string)($disco['tipo'] ?? '')) ?: null,
+                $serial ?: null,
+            ]);
+        }
+    }
+
+    private function guardarMemorias(PDO $db, int $idActivo, array $memorias): void
+    {
+        $stmt = $db->prepare("INSERT INTO activo_memorias (id_activo, capacidad, tipo, slot, serial)
+                              VALUES (?, ?, ?, ?, ?)");
+
+        foreach ($memorias as $memoria) {
+            if (!is_array($memoria)) {
+                continue;
+            }
+
+            $capacidad = trim((string)($memoria['capacidad'] ?? ''));
+            $serial = trim((string)($memoria['serial'] ?? ''));
+
+            if ($capacidad === '' && $serial === '') {
+                continue;
+            }
+
+            $stmt->execute([
+                $idActivo,
+                $capacidad ?: null,
+                trim((string)($memoria['tipo'] ?? '')) ?: null,
+                trim((string)($memoria['slot'] ?? '')) ?: null,
+                $serial ?: null,
+            ]);
+        }
+    }
+
+    private function guardarPerifericos(PDO $db, int $idActivo, array $perifericos): void
+    {
+        $stmt = $db->prepare("INSERT IGNORE INTO activo_perifericos (id_activo, id_periferico) VALUES (?, ?)");
+
+        foreach (array_unique(array_map('intval', $perifericos)) as $idPeriferico) {
+            if ($idPeriferico <= 0 || $idPeriferico === $idActivo) {
+                continue;
+            }
+
+            $stmt->execute([$idActivo, $idPeriferico]);
         }
     }
 }
