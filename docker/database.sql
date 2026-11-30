@@ -17,6 +17,10 @@
 
 SET FOREIGN_KEY_CHECKS=0;
 
+DROP TABLE IF EXISTS `inventario_atributos`;
+DROP TABLE IF EXISTS `atributo_opciones`;
+DROP TABLE IF EXISTS `atributos`;
+DROP TABLE IF EXISTS `modelos`;
 DROP TABLE IF EXISTS `rol_permiso`;
 DROP TABLE IF EXISTS `rol_notificacion`;
 DROP TABLE IF EXISTS `prestamo`;
@@ -33,6 +37,7 @@ DROP TABLE IF EXISTS `credenciales_ingreso`;
 DROP TABLE IF EXISTS `configuracion`;
 DROP TABLE IF EXISTS `bitacora`;
 DROP TABLE IF EXISTS `usuarios`;
+DROP TABLE IF EXISTS `intentos_login`;
 DROP TABLE IF EXISTS `sedes`;
 DROP TABLE IF EXISTS `roles`;
 DROP TABLE IF EXISTS `alquiler`;
@@ -128,6 +133,20 @@ CREATE TABLE `marca` (
   PRIMARY KEY (`mar_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Table structure for table `modelos`
+--
+
+CREATE TABLE `modelos` (
+  `id_modelo` int NOT NULL AUTO_INCREMENT,
+  `id_marca` int NOT NULL,
+  `nombre` varchar(150) NOT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id_modelo`),
+  UNIQUE KEY `uq_modelo_marca_nombre` (`id_marca`, `nombre`),
+  KEY `idx_modelo_marca` (`id_marca`),
+  CONSTRAINT `modelos_marca_FK` FOREIGN KEY (`id_marca`) REFERENCES `marca` (`mar_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Table structure for table `categorias_equipos`
 --
 
@@ -161,6 +180,42 @@ CREATE TABLE `subcategorias_equipos` (
   CONSTRAINT `subcategorias_categoria_FK` FOREIGN KEY (`id_categoria`) REFERENCES `categorias_equipos` (`id_categoria`)
 ) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Table structure for table `atributos`
+--
+
+CREATE TABLE `atributos` (
+  `id_atributo` int NOT NULL AUTO_INCREMENT,
+  `id_categoria` int NOT NULL,
+  `id_subcategoria` int DEFAULT NULL,
+  `nombre` varchar(150) NOT NULL,
+  `slug` varchar(80) NOT NULL,
+  `tipo_dato` enum('texto','numero','decimal','booleano','opcion','opcion_multiple') NOT NULL DEFAULT 'texto',
+  `unidad` varchar(30) DEFAULT NULL,
+  `requerido` tinyint(1) NOT NULL DEFAULT '0',
+  `orden` int NOT NULL DEFAULT '0',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id_atributo`),
+  UNIQUE KEY `uq_atributo_categoria_slug` (`id_categoria`, `slug`, `id_subcategoria`),
+  KEY `idx_atributo_subcategoria` (`id_subcategoria`),
+  CONSTRAINT `atributos_categoria_FK` FOREIGN KEY (`id_categoria`) REFERENCES `categorias_equipos` (`id_categoria`) ON DELETE CASCADE,
+  CONSTRAINT `atributos_subcategoria_FK` FOREIGN KEY (`id_subcategoria`) REFERENCES `subcategorias_equipos` (`id_subcategoria`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `atributo_opciones`
+--
+
+CREATE TABLE `atributo_opciones` (
+  `id_opcion` int NOT NULL AUTO_INCREMENT,
+  `id_atributo` int NOT NULL,
+  `valor` varchar(150) NOT NULL,
+  `orden` int NOT NULL DEFAULT '0',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id_opcion`),
+  UNIQUE KEY `uq_opcion_atributo_valor` (`id_atributo`, `valor`),
+  KEY `idx_opcion_atributo` (`id_atributo`),
+  CONSTRAINT `atributo_opciones_atributo_FK` FOREIGN KEY (`id_atributo`) REFERENCES `atributos` (`id_atributo`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Table structure for table `inventario_fisico`
 --
 
@@ -177,6 +232,7 @@ CREATE TABLE `inventario_fisico` (
   `id_inventario` int NOT NULL,
   `marca` int NOT NULL,
   `modelo` varchar(100) NOT NULL,
+  `id_modelo` int DEFAULT NULL,
   `codigo` varchar(100) DEFAULT NULL,
   `iva` int DEFAULT NULL,
   `vida_util_anos` int DEFAULT NULL,
@@ -223,17 +279,39 @@ CREATE TABLE `inventario_fisico` (
   KEY `idx_inventario_piso` (`id_piso`),
   KEY `idx_inventario_area` (`id_area`),
   KEY `inventario_fisico_marca_FK` (`marca`),
+  KEY `idx_inventario_modelo` (`id_modelo`),
   KEY `inventario_fisico_inventario_FK` (`id_inventario`),
   CONSTRAINT `inventario_fisico_categorias_equipos_FK` FOREIGN KEY (`id_categoria`) REFERENCES `categorias_equipos` (`id_categoria`),
   CONSTRAINT `inventario_fisico_subcategoria_FK` FOREIGN KEY (`id_subcategoria`) REFERENCES `subcategorias_equipos` (`id_subcategoria`) ON DELETE SET NULL,
   CONSTRAINT `inventario_fisico_estado_inventario_FK` FOREIGN KEY (`estado`) REFERENCES `estado_inventario` (`id`),
   CONSTRAINT `inventario_fisico_inventario_FK` FOREIGN KEY (`id_inventario`) REFERENCES `inventario` (`id_inventario`),
   CONSTRAINT `inventario_fisico_marca_FK` FOREIGN KEY (`marca`) REFERENCES `marca` (`mar_id`),
+  CONSTRAINT `inventario_fisico_modelo_FK` FOREIGN KEY (`id_modelo`) REFERENCES `modelos` (`id_modelo`) ON DELETE SET NULL,
   CONSTRAINT `inventario_fisico_sede_FK` FOREIGN KEY (`id_sede`) REFERENCES `sedes` (`id`) ON DELETE SET NULL,
   CONSTRAINT `inventario_fisico_municipio_FK` FOREIGN KEY (`id_municipio`) REFERENCES `cat_municipios` (`id_municipio`) ON DELETE SET NULL,
   CONSTRAINT `inventario_fisico_piso_FK` FOREIGN KEY (`id_piso`) REFERENCES `cat_pisos` (`id_piso`) ON DELETE SET NULL,
   CONSTRAINT `inventario_fisico_area_FK` FOREIGN KEY (`id_area`) REFERENCES `cat_areas` (`id_area`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `inventario_atributos`
+--
+
+CREATE TABLE `inventario_atributos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `id_activo` int NOT NULL,
+  `id_atributo` int NOT NULL,
+  `id_opcion` int DEFAULT NULL,
+  `valor_texto` text,
+  `valor_numero` decimal(12,2) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_inventario_atributo_opcion` (`id_activo`, `id_atributo`, `id_opcion`),
+  KEY `idx_inventario_atributo` (`id_activo`),
+  KEY `idx_atributo_valor` (`id_atributo`),
+  KEY `fk_inventario_atributo_opcion` (`id_opcion`),
+  CONSTRAINT `inventario_atributos_activo_FK` FOREIGN KEY (`id_activo`) REFERENCES `inventario_fisico` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `inventario_atributos_atributo_FK` FOREIGN KEY (`id_atributo`) REFERENCES `atributos` (`id_atributo`) ON DELETE CASCADE,
+  CONSTRAINT `inventario_atributos_opcion_FK` FOREIGN KEY (`id_opcion`) REFERENCES `atributo_opciones` (`id_opcion`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table structure for table `activo_discos`
 --
@@ -363,6 +441,20 @@ CREATE TABLE `usuarios` (
   KEY `usuarios_sedes_FK` (`sede`),
   CONSTRAINT `usuarios_roles_FK` FOREIGN KEY (`rol`) REFERENCES `roles` (`rol_id`),
   CONSTRAINT `usuarios_sedes_FK` FOREIGN KEY (`sede`) REFERENCES `sedes` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `intentos_login`
+--
+
+CREATE TABLE `intentos_login` (
+  `clave_intento` varchar(280) NOT NULL,
+  `intentos_fallidos` int unsigned NOT NULL DEFAULT '0',
+  `bloqueado_hasta` datetime DEFAULT NULL,
+  `ultimo_intento` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `ultima_ip` varchar(45) DEFAULT NULL,
+  PRIMARY KEY (`clave_intento`),
+  KEY `idx_intentos_bloqueado` (`bloqueado_hasta`),
+  KEY `idx_intentos_ultimo` (`ultimo_intento`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table structure for table `bitacora`
@@ -640,8 +732,11 @@ INSERT INTO `usuarios` (`usuario_cedula`, `primer_nombre`, `segundo_nombre`, `pr
 INSERT INTO `bitacora` VALUES (1,1,'Nuevo prestamo creado para el activo Asus Vivobook pro 14 (FD-EQ-002) asignado a Miguel Cuellar hasta el 2026-03-03','2026-03-01 07:42:18',101010,'PRESTAMOS'),(2,1,'Nuevo prestamo creado para el activo Router Principal (INV-004) asignado a Emmir Angel hasta el 2026-03-05','2026-03-01 14:58:15',101010,'PRESTAMOS'),(3,2,'Estado del usuario con cedula 112244887 cambiado a inactivo','2026-03-01 15:07:33',101010,'USUARIOS'),(4,2,'Estado del usuario con cedula 112244887 cambiado a activo','2026-03-01 15:07:37',101010,'USUARIOS'),(5,1,'Nuevo activo fisico creado: JBL 14 New Generation (ID: 12)','2026-03-01 15:29:15',101010,'INVENTARIO_FISICO'),(6,1,'Nuevo activo digital creado: Adobe editor (ID: 13)','2026-03-01 15:30:18',101010,'INVENTARIO_DIGITAL'),(7,2,'Rol actualizado: ADMINISTRADOR (ID: 1)','2026-03-01 10:43:22',101010,'ROLES'),(8,1,'Nuevo lote de activos: HilkVision (4 unidades) - ID Inventario: 14','2026-03-03 18:52:55',101010,'INVENTARIO_FISICO'),(9,2,'Unidad fisica ID 11 asignada en prestamo (ID: 5)','2026-03-03 19:25:48',101010,'PRESTAMOS'),(10,1,'Nuevo prestamo creado para Lector biometrico HilkVision (SN: SNK-23-47) asignado a Miguel Cuellar','2026-03-03 19:25:48',101010,'PRESTAMOS'),(11,1,'Nueva cotizacion de 2 unidades para BWT','2026-03-03 19:51:15',101010,'ALQUILER'),(12,2,'Alquiler #1 finalizado. Unidad ID 1 devuelta','2026-03-03 20:15:34',101010,'ALQUILER'),(13,2,'Alquiler #7 cancelado. Unidad ID 10 devuelta','2026-03-03 20:15:48',101010,'ALQUILER'),(14,1,'Nueva cotizacion de 1 unidades para BWT','2026-03-03 20:21:29',101010,'ALQUILER'),(15,2,'Prestamo #5 finalizado. Unidad fisica ID 11 devuelta','2026-03-03 20:26:00',101010,'PRESTAMOS'),(16,2,'Prestamo #5 marcado como finalizado','2026-03-03 20:26:00',101010,'PRESTAMOS'),(17,2,'Prestamo #3 finalizado. Unidad fisica ID 2 devuelta','2026-03-03 20:26:07',101010,'PRESTAMOS'),(18,2,'Prestamo #3 marcado como finalizado','2026-03-03 20:26:07',101010,'PRESTAMOS'),(19,1,'Nuevo prestamo creado para Laptop Asus Vivobook pro 14 (SN: SN-8224-36XP) asignado a Alberto Gomez (Cedula: 101010)','2026-03-03 21:25:00',101010,'PRESTAMOS'),(20,1,'Nuevo rol creado: Ingeniero (ID: 6) con 3 permisos y 1 tipos de notificaciones','2026-03-03 21:43:23',101010,'ROLES');
 --
 INSERT INTO `configuracion` VALUES (1,'empresa_razon_social','FUNDAEC - Fundacion para la Aplicacion y Ensenanza de las Ciencias','texto','empresa','Razon social de la empresa','2026-03-02 01:50:23',NULL),(2,'empresa_nit','900.231.554-1','texto','empresa','NIT o registro fiscal','2026-03-02 01:50:23',NULL),(3,'empresa_direccion','Diagonal 45 # 22-10, Sede Administrativa, Cali, Colombia','texto','empresa','Direccion principal','2026-03-02 01:50:23',NULL),(4,'empresa_email','administracion@fundaec.org','email','empresa','Email de contacto','2026-03-02 01:50:23',NULL),(5,'empresa_web','www.fundaec.org','texto','empresa','Sitio web corporativo','2026-03-02 01:50:23',NULL),(6,'prestamo_dias_maximo','15','numero','sistema','Duracion maxima de prestamo en dias','2026-03-02 01:50:23',NULL),(7,'prestamo_alerta_horas','24','numero','sistema','Horas antes del vencimiento para alertar','2026-03-02 01:50:23',NULL),(8,'stock_umbral_critico','3','numero','sistema','Cantidad minima para alerta de stock','2026-03-02 01:50:23',NULL),(9,'stock_notificar_director','1','booleano','sistema','Notificar al director en bajas de stock','2026-03-02 01:50:23',NULL),(10,'sesion_expiracion_minutos','60','numero','seguridad','Minutos de inactividad para cerrar sesion','2026-03-01 21:52:57',101010),(11,'login_intentos_maximos','4','numero','seguridad','Intentos fallidos antes de bloquear','2026-03-01 21:52:58',101010),(12,'2fa_habilitado','0','booleano','seguridad','Doble factor de autenticacion activado','2026-03-02 01:50:23',NULL),(13,'integracion_api_externa','0','booleano','integracion','Sincronizacion con ERP externo','2026-03-02 01:50:23',NULL),(14,'integracion_smtp','1','booleano','integracion','Envio de emails habilitado','2026-03-02 01:50:23',NULL),(15,'integracion_backup_nube','1','booleano','integracion','Respaldo en nube activado','2026-03-02 01:50:23',NULL);
+INSERT INTO `configuracion` (`clave`, `valor`, `tipo`, `categoria`, `descripcion`, `ultima_modificacion`, `modificado_por`)
+SELECT 'login_bloqueo_minutos', '15', 'numero', 'seguridad', 'Minutos de bloqueo tras superar los intentos fallidos de login', NOW(), NULL
+WHERE NOT EXISTS (SELECT 1 FROM `configuracion` WHERE `clave` = 'login_bloqueo_minutos');
 --
-INSERT INTO `credenciales_ingreso` VALUES (1,'PR1','1234',1111,NULL),(2,'admin','$2y$10$54X.6mCeoNfw5X/zJjsC.enKJC.puvDp2LfjCZUAYU5UE4/uGxOaa',101010,NULL),(3,'pruebas123','$2y$10$nCTLQAAejmjuRC02QJamMOkvubzc.Q3a44y2n2EBmHI9SnFnOuLVu',112244887,NULL);
+INSERT INTO `credenciales_ingreso` VALUES (1,'PR1','$2y$10$cfJF256M.HCEXukPfHVUBOstnb4j0paQXhicfOVEebnWur0T16aSS',1111,NULL),(2,'admin','$2y$10$54X.6mCeoNfw5X/zJjsC.enKJC.puvDp2LfjCZUAYU5UE4/uGxOaa',101010,NULL),(3,'pruebas123','$2y$10$nCTLQAAejmjuRC02QJamMOkvubzc.Q3a44y2n2EBmHI9SnFnOuLVu',112244887,NULL);
 --
 INSERT INTO `especificaciones` VALUES (1,1,'Procesador Intel Core i7 11th Gen'),(2,1,'RAM 16GB DDR4'),(3,1,'Disco SSD 512GB'),(4,2,'Procesador Intel Core i5'),(5,2,'RAM 8GB'),(6,3,'Soporte VLAN y QoS'),(7,3,'Administrable'),(8,4,'Firewall integrado'),(9,4,'VPN soportada'),(10,6,'Autonomia aproximada 45 minutos');
 --

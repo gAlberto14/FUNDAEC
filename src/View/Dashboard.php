@@ -1,4 +1,8 @@
 
+    <?php
+    $mesesDashboard = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    $fechaDashboard = date('d') . ' de ' . $mesesDashboard[(int) date('n') - 1] . ' de ' . date('Y');
+    ?>
     <div class="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-700">
         
         <div class="bg-denim text-white p-10 rounded-[2.5rem] shadow-xl relative overflow-hidden group">
@@ -6,7 +10,7 @@
             <div class="relative z-10 flex flex-col lg:flex-row justify-between items-center gap-6">
                 <div class="space-y-2 text-center lg:text-left">
                     <h2 class="text-3xl font-black tracking-tight">Panel Operativo <span class="text-keylime">FUNDAEC</span></h2>
-                    <p class="text-sm font-bold text-white/90 max-w-md">Reporte de flujo de activos actualizado al <?= date('d de F, Y') ?>.</p>
+                    <p class="text-sm font-bold text-white/90 max-w-md">Reporte de flujo de activos actualizado al <?= htmlspecialchars($fechaDashboard, ENT_QUOTES, 'UTF-8') ?>.</p>
                 </div>
                 <div class="bg-white/10 backdrop-blur-md px-6 py-4 rounded-xl border border-white/20 text-center">
                     <p class="text-[10px] font-black uppercase tracking-widest text-keylime">Sedes Activas</p>

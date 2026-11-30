@@ -1,4 +1,4 @@
-<aside id="sidebar" class="flex flex-col h-screen bg-denim text-white w-64 overflow-hidden transition-all duration-500 shrink-0 border-r border-white/5">
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex flex-col h-screen bg-denim text-white w-64 overflow-hidden transition-all duration-300 -translate-x-full shrink-0 border-r border-white/5 md:relative md:translate-x-0 md:z-auto md:transition-all md:duration-500">
 
     <div class="h-20 flex items-center justify-center border-b border-white/5 shrink-0 px-4 relative">
         <a href="/">
@@ -85,7 +85,7 @@
             <i class="far fa-moon w-4 text-center shrink-0"></i>
             <span class="sidebar-text ml-4 text-xs font-black uppercase tracking-widest whitespace-nowrap">Tema oscuro</span>
         </button>
-        <button id="toggle-sidebar" class="flex items-center w-full rounded-xl px-4 py-3 bg-white/5 text-keylime hover:bg-keylime hover:text-denim border border-white/5 transition-all group">
+        <button id="toggle-sidebar" class="hidden md:flex items-center w-full rounded-xl px-4 py-3 bg-white/5 text-keylime hover:bg-keylime hover:text-denim border border-white/5 transition-all group">
             <i class="fas fa-chevron-right transition-transform duration-500" id="chevron-icon"></i>
             <span class="sidebar-text ml-4 text-xs font-black uppercase tracking-widest whitespace-nowrap">Minimizar Panel</span>
         </button>

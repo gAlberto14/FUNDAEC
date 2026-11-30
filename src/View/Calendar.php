@@ -409,6 +409,7 @@ $eventosJson = $eventosJson ?? '[]';
         </div>
         <div class="modal-scrollbar overflow-y-auto max-h-[calc(88vh-92px)] p-8">
             <form id="form-nueva-operacion" action="/calendar/operaciones/guardar" method="POST" class="space-y-6">
+                <?= \App\Security\Csrf::field() ?>
                 <input type="hidden" name="id_operacion" id="operacion-id-input" value="">
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Referencia de Activo *</label>
@@ -487,6 +488,7 @@ $eventosJson = $eventosJson ?? '[]';
 </div>
 
 <form id="form-eliminar-operacion" action="/calendar/operaciones/eliminar" method="POST" class="hidden">
+    <?= \App\Security\Csrf::field() ?>
     <input type="hidden" name="id_operacion" id="delete-operacion-id-input" value="">
 </form>
 

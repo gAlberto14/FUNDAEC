@@ -9,6 +9,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Asignación temporal de activos</p>
 
         <form action="/prestamos/guardar" method="POST" class="space-y-6">
+            <?= \App\Security\Csrf::field() ?>
             
             <div class="grid grid-cols-1 gap-6">
                 

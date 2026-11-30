@@ -97,9 +97,14 @@ class UsuarioController
 }
 
 public function cambiarEstado() {
-   
-    $cedula = $_GET['cedula'] ?? null;
-    $estadoActual = $_GET['estado'] ?? null;
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        header('Allow: POST');
+        exit('Método no permitido');
+    }
+
+    $cedula = $_POST['cedula'] ?? null;
+    $estadoActual = $_POST['estado'] ?? null;
 
     if (!$cedula) {
         die("Error: Cédula no recibida"); // Evita la pantalla en blanco y asi para saber qué falla

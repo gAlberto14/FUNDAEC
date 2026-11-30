@@ -9,6 +9,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Define una nueva capacidad del sistema</p>
 
         <form action="/permisos/guardar" method="POST" class="space-y-8">
+            <?= \App\Security\Csrf::field() ?>
             <div>
                 <label class="text-[10px] font-black text-denim/60 uppercase ml-1">Nombre del Permiso *</label>
                 <input type="text" name="nombre_permiso" required

@@ -22,6 +22,7 @@
         </div>
 
         <form action="/alquileres/cambiarEstado" method="POST" class="space-y-4">
+            <?= \App\Security\Csrf::field() ?>
             <input type="hidden" name="id_alquiler" id="alquiler-id">
             <input type="hidden" name="nuevo_estado" id="nuevo-estado-hidden">
             <input type="hidden" id="alquiler-estado-actual">

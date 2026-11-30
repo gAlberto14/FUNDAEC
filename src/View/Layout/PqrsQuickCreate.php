@@ -24,6 +24,7 @@
 
         <div class="modal-scrollbar overflow-y-auto max-h-[calc(86vh-92px)] pr-2 mr-2 mt-4">
             <form id="form-crear-pqrs" class="p-8 space-y-6">
+                <?= \App\Security\Csrf::field() ?>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo *</label>

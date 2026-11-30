@@ -155,6 +155,7 @@ function pqrNombreSolicitante($item)
         </div>
 
         <form action="/pqrs/gestionar" method="POST" class="space-y-6">
+            <?= \App\Security\Csrf::field() ?>
             <input type="hidden" name="id_pqrs" id="pqr-id">
 
             <div class="space-y-1.5">

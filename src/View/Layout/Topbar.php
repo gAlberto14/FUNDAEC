@@ -13,11 +13,18 @@ if ($puedeAccederPqrsTopbar) {
 }
 ?>
 
-<header class="h-20 flex items-center justify-between px-8 border-b shrink-0 z-30 bg-app-bg border-denim/5 text-denim">
-    <div class="flex items-center space-x-6">
-        <div class="flex flex-col">
-            <h2 class="text-xl font-black tracking-tight"> <?= $modulo ?? 'Panel' ?></h2>
-            <div class="flex items-center space-x-2">
+<header class="h-20 flex items-center justify-between px-3 sm:px-8 border-b shrink-0 z-30 bg-app-bg border-denim/5 text-denim">
+    <div class="flex items-center space-x-2 sm:space-x-6 min-w-0">
+        <button type="button"
+            onclick="abrirSidebarMovil()"
+            aria-label="Abrir menú"
+            class="md:hidden p-2 sm:p-2.5 rounded-xl text-denim/70 hover:bg-white hover:text-denim border border-denim/5 bg-white/70 shadow-sm transition-all shrink-0">
+            <i class="fas fa-bars text-lg"></i>
+        </button>
+
+        <div class="flex flex-col min-w-0">
+            <h2 class="text-base sm:text-xl font-black tracking-tight truncate max-w-[40vw] sm:max-w-none"> <?= $modulo ?? 'Panel' ?></h2>
+            <div class="hidden sm:flex items-center space-x-2">
                 <span class="w-1.5 h-1.5 rounded-full bg-keylime"></span>
                 <p class="text-[10px] font-bold uppercase tracking-widest text-denim/40">
                     FUNDAEC • Módulo Enterprise
@@ -32,10 +39,10 @@ if ($puedeAccederPqrsTopbar) {
         </div>
     </div>
 
-    <div class="flex items-center space-x-6">
-        <div class="flex items-center space-x-3">
+    <div class="flex items-center space-x-2 sm:space-x-6">
+        <div class="flex items-center space-x-1.5 sm:space-x-3">
             <?php if ($puedeAccederPqrsTopbar): ?>
-            <button type="button" onclick="abrirPqrsDrawer()" class="relative p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
+            <button type="button" onclick="abrirPqrsDrawer()" class="hidden sm:inline-flex relative p-2 sm:p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
                 <i class="far fa-message text-lg"></i>
                 <?php if ($pqrsAbiertas > 0): ?>
                 <span class="absolute -top-1 -right-1 w-5 h-5 bg-cerulean text-white text-[10px] font-black rounded-full flex items-center justify-center">
@@ -45,7 +52,7 @@ if ($puedeAccederPqrsTopbar) {
                 <!-- <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-cerulean rounded-full border-2 border-white shadow-sm"></div> -->
             </button>
             <?php endif; ?>
-            <a href="/notificaciones" class="relative p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
+            <a href="/notificaciones" class="relative p-2 sm:p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
                 <i class="far fa-bell text-lg"></i>
                  <?php if ($noLeidas > 0): ?>
         <span class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center">
@@ -68,7 +75,7 @@ if ($puedeAccederPqrsTopbar) {
         </a>
 
         <a href="/perfil" class="flex items-center space-x-3 p-1 rounded-2xl border border-denim/5 bg-white shadow-sm hover:shadow-md transition-all cursor-pointer group">
-            <div class="w-10 h-10 rounded-xl overflow-hidden border border-denim/5">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-denim/5">
                 <img src="https://ui-avatars.com/api/?name=<?= urlencode($_SESSION['user_name'] ?? 'U') ?>&background=1e293b&color=d9f99d"
                     alt="User" class="w-full h-full object-cover">
             </div>

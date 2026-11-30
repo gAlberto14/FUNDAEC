@@ -9,6 +9,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Cambie su contrasena de acceso</p>
 
         <form id="form-password" class="space-y-6">
+            <?= \App\Security\Csrf::field() ?>
             <div class="border-l-4 border-cerulean pl-6 space-y-6">
                 <h3 class="text-xs font-black text-denim uppercase tracking-widest">Contrasena</h3>
 
@@ -72,7 +73,11 @@ document.getElementById('form-password')?.addEventListener('submit', async funct
     }
 
     const data = new FormData(form);
-    const res = await fetch('/perfil/password', { method: 'POST', body: data });
+    const res = await fetch('/perfil/password', {
+        method: 'POST',
+        body: data,
+        headers: { 'Accept': 'application/json' }
+    });
     const json = await res.json();
 
     if (json.success) {

@@ -163,6 +163,7 @@ function pqrDrawerEstadoClass($estado, $prioridad)
             </div>
 
             <form id="modal-pqrs-form" class="bg-eggshell/40 rounded-[2rem] border border-denim/10 p-8 space-y-6" enctype="multipart/form-data">
+                <?= \App\Security\Csrf::field() ?>
                 <input type="hidden" name="id_pqrs" id="modal-pqrs-id">
                 <input type="hidden" name="accion" id="modal-pqrs-accion">
 

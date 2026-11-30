@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -50,11 +51,14 @@
                 $errorLogin = (string) ($_GET['error'] ?? '');
                 $mensajesLogin = [
                     'credenciales' => 'Usuario o contraseña incorrectos.',
-                    'bloqueado' => 'Demasiados intentos fallidos. Cierre el navegador o espere unos minutos e intente de nuevo.',
-                    'sesion' => 'Su sesión expiró. Inicie sesión nuevamente.',
+                    'bloqueado' => 'Demasiados intentos fallidos. La cuenta está bloqueada temporalmente.',
+                    'sesion' => 'Su sesión expiró por inactividad. Inicie sesión nuevamente.',
+                    'csrf' => 'El formulario perdió validez por seguridad. Intente iniciar sesión de nuevo.',
+                    'habeas' => 'Debe aceptar el aviso de Hábeas Data para continuar.',
                 ];
                 if (isset($mensajesLogin[$errorLogin])):
                     $intentosRestantes = isset($_GET['intentos']) ? (int) $_GET['intentos'] : null;
+                    $minutosBloqueo = isset($_GET['minutos']) ? (int) $_GET['minutos'] : null;
                 ?>
                 <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
                     <?= htmlspecialchars($mensajesLogin[$errorLogin], ENT_QUOTES, 'UTF-8') ?>
@@ -63,10 +67,16 @@
                             Intentos restantes: <?= $intentosRestantes ?>.
                         </span>
                     <?php endif; ?>
+                    <?php if ($errorLogin === 'bloqueado' && $minutosBloqueo !== null && $minutosBloqueo > 0): ?>
+                        <span class="block mt-1 font-normal text-red-600">
+                            Intente de nuevo en <?= $minutosBloqueo ?> minuto<?= $minutosBloqueo === 1 ? '' : 's' ?>.
+                        </span>
+                    <?php endif; ?>
                 </div>
                 <?php endif; ?>
 
                 <form action="/auth/login" method="POST" class="space-y-6">
+                    <?= \App\Security\Csrf::field() ?>
                     <div>
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
                             Usuario o Correo Electrónico
@@ -90,9 +100,15 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center space-x-2 ml-1">
-                        <input type="checkbox" id="remember" class="rounded text-denim focus:ring-denim">
-                        <label for="remember" class="text-[11px] text-slate-500 font-bold">Mantener sesión activa</label>
+                    <div class="flex items-start space-x-3 ml-1">
+                        <input type="checkbox" id="acepto_habeas_data" name="acepto_habeas_data" value="1" required
+                            class="mt-0.5 w-4 h-4 rounded text-denim focus:ring-denim shrink-0">
+                        <label for="acepto_habeas_data" class="text-[11px] leading-relaxed text-slate-500 font-bold">
+                            He leído el
+                            <a href="/privacidad" target="_blank" rel="noopener"
+                                class="text-cerulean hover:underline">aviso de Hábeas Data</a>
+                            y autorizo el tratamiento de mis datos personales conforme a la Ley 1581 de 2012.
+                        </label>
                     </div>
 
                     <div class="space-y-3">
@@ -114,6 +130,12 @@
 
                 <div class="mt-12 text-center space-y-2">
                     <p class="text-[9px] font-black text-slate-300 uppercase tracking-widest"><i class="fas fa-triangle-exclamation text-red-300/50 mr-1"></i> Solo personal autorizado FUNDAEC</p>
+                    <p>
+                        <a href="/privacidad" target="_blank" rel="noopener"
+                            class="text-[9px] font-black text-slate-300 uppercase tracking-widest hover:text-cerulean transition-colors">
+                            Aviso de Hábeas Data — Ley 1581 de 2012
+                        </a>
+                    </p>
                     <p class="text-[9px] font-black text-slate-200 uppercase tracking-[0.4em]">SISTEMA ERP © 2026</p>
                 </div>
             </div>

@@ -11,6 +11,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Software y servicios digitales</p>
 
         <form action="/inventario/digital/guardar" method="POST" class="space-y-8">
+            <?= \App\Security\Csrf::field() ?>
             
             <!-- Sección: Datos Generales del Inventario -->
             <div class="border-l-4 border-cerulean pl-6 space-y-6">

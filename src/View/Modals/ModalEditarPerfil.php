@@ -9,6 +9,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Actualice su información de contacto</p>
 
         <form id="form-editar-perfil" class="space-y-8">
+            <?= \App\Security\Csrf::field() ?>
 
             <div class="border-l-4 border-cerulean pl-6 space-y-6">
                 <h3 class="text-xs font-black text-denim uppercase tracking-widest">Información Personal</h3>
@@ -84,7 +85,11 @@ document.getElementById('form-editar-perfil')?.addEventListener('submit', async 
     const msg = document.getElementById('perfil-msg');
     const data = new FormData(form);
 
-    const res = await fetch('/perfil/datos', { method: 'POST', body: data });
+    const res = await fetch('/perfil/datos', {
+        method: 'POST',
+        body: data,
+        headers: { 'Accept': 'application/json' }
+    });
     const json = await res.json();
 
     if (json.success) {

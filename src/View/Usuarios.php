@@ -96,10 +96,15 @@ $modulo = "Administración de Seguridad";
                     </div>
                     <div class="flex items-center space-x-3 mt-6">
                         <button class="flex-1 py-3.5 bg-eggshell/60 text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-denim hover:text-white transition-all">Configurar</button>
-                        <a href="/usuarios/cambiarEstado?cedula=<?= $user['usuario_cedula'] ?>&estado=<?= $user['estado'] ?>"
-                            class="flex-1 text-center py-3.5 <?= $user['estado'] == 1 ? 'bg-red-50 text-red-600 hover:bg-red-600' : 'bg-green-50 text-green-700 hover:bg-green-700' ?> rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
-                            <?= $user['estado'] == 1 ? 'Desactivar' : 'Reactivar' ?>
-                        </a>
+                        <form action="/usuarios/cambiarEstado" method="POST" class="flex-1">
+                            <?= \App\Security\Csrf::field() ?>
+                            <input type="hidden" name="cedula" value="<?= $user['usuario_cedula'] ?>">
+                            <input type="hidden" name="estado" value="<?= $user['estado'] ?>">
+                            <button type="submit"
+                                class="w-full py-3.5 <?= $user['estado'] == 1 ? 'bg-red-50 text-red-600 hover:bg-red-600' : 'bg-green-50 text-green-700 hover:bg-green-700' ?> rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                <?= $user['estado'] == 1 ? 'Desactivar' : 'Reactivar' ?>
+                            </button>
+                        </form>
                     </div>
                 </div>
             <?php endforeach; ?>
