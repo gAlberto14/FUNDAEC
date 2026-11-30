@@ -9,6 +9,7 @@
             <p class="text-sm font-bold text-denim/90 uppercase tracking-widest mt-1">Consolidado de movimientos y métricas</p>
         </div>
         <form action="/reportes/exportar" method="POST" style="display: inline;">
+            <?= \App\Security\Csrf::field() ?>
             <input type="hidden" name="modulo" value="<?= htmlspecialchars($modulo_actual) ?>">
             <input type="hidden" name="periodo" value="<?= htmlspecialchars($periodo_actual) ?>">
             <button type="submit"

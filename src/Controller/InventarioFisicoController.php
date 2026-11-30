@@ -61,10 +61,59 @@ class InventarioFisicoController
             $perifericosPorActivo[$periferico['id_activo']][] = $periferico;
         }
 
+        $atributosPorActivo = [];
+        if ($inventario_fisico) {
+            $idsActivos = array_map(static function ($fila) {
+                return (int) $fila['id'];
+            }, $inventario_fisico);
+            $marcadores = implode(',', array_fill(0, count($idsActivos), '?'));
+
+            $sqlAtributos = "SELECT ia.id_activo, ia.id_atributo, ia.valor_texto, ia.valor_numero,
+                                    a.nombre, a.tipo_dato, a.unidad,
+                                    o.valor AS opcion_valor
+                             FROM inventario_atributos ia
+                             JOIN atributos a ON a.id_atributo = ia.id_atributo
+                             LEFT JOIN atributo_opciones o ON o.id_opcion = ia.id_opcion
+                             WHERE ia.id_activo IN ($marcadores)
+                             ORDER BY ia.id_activo, a.orden, a.id_atributo, o.orden";
+
+            $stmtAtributos = $db->prepare($sqlAtributos);
+            $stmtAtributos->execute($idsActivos);
+
+            foreach ($stmtAtributos->fetchAll(PDO::FETCH_ASSOC) as $filaAtributo) {
+                $idActivo = (int) $filaAtributo['id_activo'];
+                $idAtributo = (int) $filaAtributo['id_atributo'];
+
+                if (!isset($atributosPorActivo[$idActivo][$idAtributo])) {
+                    $atributosPorActivo[$idActivo][$idAtributo] = [
+                        'nombre' => $filaAtributo['nombre'],
+                        'tipo_dato' => $filaAtributo['tipo_dato'],
+                        'valores' => [],
+                    ];
+                }
+
+                if ($filaAtributo['opcion_valor'] !== null) {
+                    $valor = (string) $filaAtributo['opcion_valor'];
+                } elseif ($filaAtributo['valor_numero'] !== null) {
+                    $valor = rtrim(rtrim(number_format((float) $filaAtributo['valor_numero'], 2, '.', ''), '0'), '.');
+                    if (!empty($filaAtributo['unidad'])) {
+                        $valor .= ' ' . $filaAtributo['unidad'];
+                    }
+                } else {
+                    $valor = trim((string) $filaAtributo['valor_texto']);
+                }
+
+                if ($valor !== '' && !in_array($valor, $atributosPorActivo[$idActivo][$idAtributo]['valores'], true)) {
+                    $atributosPorActivo[$idActivo][$idAtributo]['valores'][] = $valor;
+                }
+            }
+        }
+
         foreach ($inventario_fisico as &$fisico) {
             $fisico['discos'] = $discosPorActivo[$fisico['id']] ?? [];
             $fisico['memorias'] = $memoriasPorActivo[$fisico['id']] ?? [];
             $fisico['perifericos'] = $perifericosPorActivo[$fisico['id']] ?? [];
+            $fisico['atributos'] = array_values($atributosPorActivo[$fisico['id']] ?? []);
         }
         unset($fisico);
 
@@ -82,6 +131,10 @@ class InventarioFisicoController
                                      ORDER BY id_categoria, id_subcategoria")->fetchAll(PDO::FETCH_ASSOC);
 
         $marcas = $db->query("SELECT * FROM marca ORDER BY mar_nombre")->fetchAll(PDO::FETCH_ASSOC);
+        $modelos = $db->query("SELECT id_modelo, id_marca, nombre
+                               FROM modelos
+                               WHERE activo = 1
+                               ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
         $sedes = $db->query("SELECT id, nombre, id_municipio FROM sedes WHERE activo = 1 ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
         $municipios = $db->query("SELECT * FROM cat_municipios ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
         $pisos = $db->query("SELECT * FROM cat_pisos ORDER BY id_piso")->fetchAll(PDO::FETCH_ASSOC);
@@ -117,7 +170,6 @@ class InventarioFisicoController
                 'id_categoria' => 'Categoria',
                 'id_subcategoria' => 'Subcategoria',
                 'marca' => 'Marca',
-                'modelo' => 'Modelo',
                 'id_sede' => 'Sede/Centro',
                 'id_municipio' => 'Municipio o ciudad',
                 'id_piso' => 'Piso',
@@ -143,7 +195,7 @@ class InventarioFisicoController
             }
 
             // La subcategoria determina los campos tecnicos que se guardan.
-            $stmtSub = $db->prepare("SELECT s.slug, s.id_categoria
+            $stmtSub = $db->prepare("SELECT s.id_subcategoria, s.slug, s.id_categoria
                                      FROM subcategorias_equipos s
                                      WHERE s.id_subcategoria = ?");
             $stmtSub->execute([(int)$_POST['id_subcategoria']]);
@@ -158,6 +210,41 @@ class InventarioFisicoController
             }
 
             $slug = $subcategoria['slug'];
+            $marcaId = (int) $_POST['marca'];
+            $idModelo = (int) ($_POST['id_modelo'] ?? 0);
+            $modeloNuevo = trim((string) ($_POST['modelo_nuevo'] ?? ''));
+
+            if ($idModelo <= 0 && $modeloNuevo === '') {
+                throw new \Exception("El campo Modelo es obligatorio.");
+            }
+
+            if ($idModelo > 0) {
+                $stmtModelo = $db->prepare("SELECT id_modelo, nombre, id_marca
+                                            FROM modelos
+                                            WHERE id_modelo = ? AND activo = 1");
+                $stmtModelo->execute([$idModelo]);
+                $modelo = $stmtModelo->fetch(PDO::FETCH_ASSOC);
+
+                if (!$modelo || (int) $modelo['id_marca'] !== $marcaId) {
+                    throw new \Exception("El modelo seleccionado no corresponde a la marca.");
+                }
+
+                $nombreModelo = $modelo['nombre'];
+            } else {
+                $stmtModelo = $db->prepare("INSERT INTO modelos (id_marca, nombre, activo)
+                                            VALUES (?, ?, 1)
+                                            ON DUPLICATE KEY UPDATE id_modelo = LAST_INSERT_ID(id_modelo), activo = 1");
+                $stmtModelo->execute([$marcaId, $modeloNuevo]);
+                $idModelo = (int) $db->lastInsertId();
+
+                $stmtModelo = $db->prepare("SELECT nombre FROM modelos WHERE id_modelo = ?");
+                $stmtModelo->execute([$idModelo]);
+                $nombreModelo = (string) $stmtModelo->fetchColumn();
+
+                if ($nombreModelo === '') {
+                    throw new \Exception("No fue posible registrar el modelo.");
+                }
+            }
 
             // 1. Cabecera del inventario: un registro por activo.
             $stmtInventario = $db->prepare("INSERT INTO inventario (nombre, tipo_inventario, id_ubicacion, activo, stock_total, fecha_creacion)
@@ -176,8 +263,9 @@ class InventarioFisicoController
                 'id_categoria' => (int)$_POST['id_categoria'],
                 'id_subcategoria' => (int)$_POST['id_subcategoria'],
                 'id_inventario' => $idInventario,
-                'marca' => (int)$_POST['marca'],
-                'modelo' => trim((string)$_POST['modelo'] ?? ''),
+                'marca' => $marcaId,
+                'modelo' => $nombreModelo,
+                'id_modelo' => $idModelo,
                 'codigo' => $codigo,
                 'iva' => 19,
                 'vida_util_anos' => !empty($_POST['vida_util_anos']) ? (int)$_POST['vida_util_anos'] : 5,
@@ -261,14 +349,17 @@ class InventarioFisicoController
             $stmtFisico->execute($datos);
             $idActivo = (int)$db->lastInsertId();
 
-            // 6. Componentes dinamicos de computadores.
+            // 6. Especificaciones normalizadas (EAV).
+            $this->guardarAtributos($db, $idActivo, $subcategoria, $_POST);
+
+            // 7. Componentes dinamicos de computadores.
             if ($slug === 'computador') {
                 $this->guardarDiscos($db, $idActivo, $_POST['discos'] ?? []);
                 $this->guardarMemorias($db, $idActivo, $_POST['memorias'] ?? []);
                 $this->guardarPerifericos($db, $idActivo, $_POST['perifericos'] ?? []);
             }
 
-            // 7. Auditoria.
+            // 8. Auditoria.
             $bitacora = new \App\Models\Auditoria($db);
             $bitacora->crear(
                 'CREAR',
@@ -488,5 +579,176 @@ class InventarioFisicoController
 
             $stmt->execute([$idActivo, $idPeriferico]);
         }
+    }
+
+    /**
+     * Guarda las especificaciones en las tablas normalizadas atributos /
+     * inventario_atributos, usando el catalogo de atributos por categoria.
+     */
+    private function guardarAtributos(PDO $db, int $idActivo, array $subcategoria, array $post): void
+    {
+        $slug = (string) ($subcategoria['slug'] ?? '');
+        $mapa = $this->mapaAtributos()[$slug] ?? [];
+
+        if ($mapa === []) {
+            return;
+        }
+
+        $stmtAtributos = $db->prepare("SELECT id_atributo, slug, tipo_dato
+                                       FROM atributos
+                                       WHERE activo = 1
+                                         AND id_categoria = ?
+                                         AND (id_subcategoria = ? OR id_subcategoria IS NULL)
+                                       ORDER BY orden, id_atributo");
+        $stmtAtributos->execute([
+            (int) $subcategoria['id_categoria'],
+            (int) $subcategoria['id_subcategoria'],
+        ]);
+
+        $db->prepare("DELETE FROM inventario_atributos WHERE id_activo = ?")->execute([$idActivo]);
+
+        $stmtInsertar = $db->prepare("INSERT INTO inventario_atributos
+                                          (id_activo, id_atributo, id_opcion, valor_texto, valor_numero)
+                                      VALUES (?, ?, ?, ?, ?)");
+        $stmtOpcion = $db->prepare("SELECT id_opcion
+                                    FROM atributo_opciones
+                                    WHERE id_atributo = ? AND valor = ? AND activo = 1
+                                    LIMIT 1");
+
+        foreach ($stmtAtributos->fetchAll(PDO::FETCH_ASSOC) as $atributo) {
+            $campo = $mapa[$atributo['slug']] ?? null;
+            if ($campo === null) {
+                continue;
+            }
+
+            $tipo = $atributo['tipo_dato'];
+
+            if ($tipo === 'opcion' || $tipo === 'opcion_multiple') {
+                $valores = $post[$campo] ?? [];
+                if (!is_array($valores)) {
+                    $valores = $valores !== '' ? [$valores] : [];
+                }
+
+                foreach (array_unique(array_map('trim', $valores)) as $valor) {
+                    if ($valor === '') {
+                        continue;
+                    }
+
+                    $stmtOpcion->execute([(int) $atributo['id_atributo'], $valor]);
+                    $idOpcion = (int) $stmtOpcion->fetchColumn();
+
+                    if ($idOpcion <= 0) {
+                        throw new \Exception("La opcion '{$valor}' no es valida para {$atributo['slug']}.");
+                    }
+
+                    $stmtInsertar->execute([
+                        $idActivo,
+                        (int) $atributo['id_atributo'],
+                        $idOpcion,
+                        null,
+                        null,
+                    ]);
+                }
+
+                continue;
+            }
+
+            $valor = trim((string) ($post[$campo] ?? ''));
+            if ($valor === '') {
+                continue;
+            }
+
+            if ($tipo === 'numero' || $tipo === 'decimal') {
+                if (!is_numeric($valor)) {
+                    throw new \Exception("El valor de {$atributo['slug']} debe ser numerico.");
+                }
+
+                $stmtInsertar->execute([
+                    $idActivo,
+                    (int) $atributo['id_atributo'],
+                    null,
+                    null,
+                    (float) $valor,
+                ]);
+
+                continue;
+            }
+
+            $stmtInsertar->execute([
+                $idActivo,
+                (int) $atributo['id_atributo'],
+                null,
+                $valor,
+                null,
+            ]);
+        }
+    }
+
+    /**
+     * Relaciona cada slug de atributo con el nombre del campo del formulario.
+     */
+    private function mapaAtributos(): array
+    {
+        $muebles = [
+            'material' => 'material',
+            'color' => 'color',
+            'dim_alto' => 'dim_alto',
+            'dim_ancho' => 'dim_ancho',
+            'dim_fondo' => 'dim_fondo',
+        ];
+
+        $herramientas = [
+            'tipo_alimentacion' => 'tipo_alimentacion',
+            'potencia_voltaje' => 'potencia_voltaje',
+            'unidad_medida' => 'unidad_medida',
+            'accesorios' => 'accesorios',
+        ];
+
+        $textos = [
+            'titulo_obra' => 'titulo_obra',
+            'isbn' => 'isbn',
+            'edicion_anio' => 'edicion_anio',
+            'cantidad_stock' => 'cantidad_stock',
+            'estanteria_pasillo' => 'estanteria_pasillo',
+        ];
+
+        return [
+            'computador' => [
+                'procesador' => 'procesador',
+                'sistema_operativo' => 'sistema_operativo',
+                'tipo_computadora' => 'tipo_computadora',
+            ],
+            'monitor' => [
+                'tamano_pulgadas' => 'monitor_tamano_pulgadas',
+                'entradas_video' => 'monitor_entradas_video',
+            ],
+            'impresora' => [
+                'tipo_impresora' => 'impresora_tipo',
+                'tecnologia_impresion' => 'impresora_tecnologia',
+                'tamanos_papel' => 'impresora_tamanos_papel',
+                'conectividad' => 'impresora_conectividad',
+                'velocidad_ppm' => 'impresora_velocidad_ppm',
+                'resolucion_dpi' => 'impresora_resolucion_dpi',
+            ],
+            'escaner' => [
+                'tipo_escaner' => 'escaner_tipo',
+                'resolucion_dpi' => 'escaner_resolucion_dpi',
+                'velocidad_ppm' => 'escaner_velocidad_ppm',
+                'tamano_max_papel' => 'escaner_tamano_max_papel',
+                'conectividad' => 'escaner_conectividad',
+            ],
+            'escritorio' => $muebles,
+            'silla' => $muebles,
+            'archivador' => $muebles,
+            'mobiliario_aula' => $muebles,
+            'herramienta_electrica' => $herramientas,
+            'herramienta_manual' => $herramientas,
+            'equipo_campo' => $herramientas,
+            'kit_operativo' => $herramientas,
+            'cartilla' => $textos,
+            'libro' => $textos,
+            'guia' => $textos,
+            'material_didactico' => $textos,
+        ];
     }
 }

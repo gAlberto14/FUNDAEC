@@ -254,81 +254,12 @@ function verDetalleActivo(fisico) {
         filaDetalle('Observaciones', fisico.observaciones),
     ].join('');
 
-    let especificaciones = '';
-
-    switch (fisico.subcategoria_slug) {
-        case 'computador':
-            especificaciones = [
-                filaDetalle('Procesador', fisico.procesador),
-                filaDetalle('Sistema operativo', fisico.sistema_operativo),
-                filaDetalle('Tipo de computadora', fisico.tipo_computadora),
-            ].join('');
-            break;
-
-        case 'monitor':
-            especificaciones = [
-                filaDetalle('Tamaño (pulgadas)', fisico.tamano_pulgadas),
-                filaDetalle('Entradas de video', listarOpcionesActivo(fisico.entradas_video)),
-            ].join('');
-            break;
-
-        case 'impresora':
-            especificaciones = [
-                filaDetalle('Tipo de impresora', fisico.tipo_impresora),
-                filaDetalle('Tecnología de impresión', fisico.tecnologia_impresion),
-                filaDetalle('Tamaño de papel', listarOpcionesActivo(fisico.tamanos_papel)),
-                filaDetalle('Conectividad', listarOpcionesActivo(fisico.conectividad)),
-                filaDetalle('Velocidad (ppm)', fisico.velocidad_ppm),
-                filaDetalle('Resolución (dpi)', fisico.resolucion_dpi),
-            ].join('');
-            break;
-
-        case 'escaner':
-            especificaciones = [
-                filaDetalle('Tipo de escáner', fisico.tipo_escaner),
-                filaDetalle('Resolución (dpi)', fisico.resolucion_dpi),
-                filaDetalle('Velocidad (ppm)', fisico.velocidad_ppm),
-                filaDetalle('Tamaño máximo de papel', fisico.tamano_max_papel),
-                filaDetalle('Conectividad', listarOpcionesActivo(fisico.conectividad)),
-            ].join('');
-            break;
-
-        case 'escritorio':
-        case 'silla':
-        case 'archivador':
-        case 'mobiliario_aula':
-            especificaciones = [
-                filaDetalle('Material predominante', fisico.material),
-                filaDetalle('Color', fisico.color),
-                filaDetalle('Dimensiones', fisico.dimensiones),
-            ].join('');
-            break;
-
-        case 'herramienta_electrica':
-        case 'herramienta_manual':
-        case 'equipo_campo':
-        case 'kit_operativo':
-            especificaciones = [
-                filaDetalle('Tipo de alimentación', fisico.tipo_alimentacion),
-                filaDetalle('Potencia / Voltaje', fisico.potencia_voltaje),
-                filaDetalle('Unidad de medida', fisico.unidad_medida),
-                filaDetalle('Accesorios', fisico.accesorios),
-            ].join('');
-            break;
-
-        case 'cartilla':
-        case 'libro':
-        case 'guia':
-        case 'material_didactico':
-            especificaciones = [
-                filaDetalle('Título de la obra', fisico.titulo_obra),
-                filaDetalle('ISBN / Referencia editorial', fisico.isbn),
-                filaDetalle('Edición / Año', fisico.edicion_anio),
-                filaDetalle('Cantidad en stock (bodega)', fisico.cantidad_stock),
-                filaDetalle('Estantería / Pasillo', fisico.estanteria_pasillo),
-            ].join('');
-            break;
-    }
+    const especificaciones = (Array.isArray(fisico.atributos) ? fisico.atributos : [])
+        .map(function (atributo) {
+            const valores = Array.isArray(atributo.valores) ? atributo.valores.join(', ') : '';
+            return filaDetalle(atributo.nombre, valores);
+        })
+        .join('');
 
     let discos = '';
     if (Array.isArray(fisico.discos) && fisico.discos.length > 0) {

@@ -100,6 +100,7 @@ function getEstadoTexto($estado, $diasRestantes = null) {
                         </td>
                         <td class="px-6 py-5 text-center">
                             <form action="/prestamos/finalizar" method="POST" style="display: inline;" class="js-form-finalizar-prestamo">
+                                <?= \App\Security\Csrf::field() ?>
                                 <input type="hidden" name="id_prestamo" value="<?= $prestamo['id_prestamo'] ?>">
                                 <button type="submit"
                                     class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-cerulean transition-all">

@@ -68,6 +68,7 @@ function tiempoRelativo($fecha) {
 
         <div class="flex items-center space-x-3 w-full lg:w-auto">
             <form action="/notificaciones/marcarTodasLeidas" method="POST">
+                <?= \App\Security\Csrf::field() ?>
                 <button type="submit" class="flex items-center space-x-2 px-6 py-3 bg-white border border-denim/5 text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-eggshell transition-all shadow-sm">
                     <i class="fas fa-check-double"></i>
                     <span>Marcar todo como leído</span>
@@ -144,6 +145,7 @@ function tiempoRelativo($fecha) {
                         
                         <?php if (!$notif['leida']): ?>
                             <form action="/notificaciones/marcarLeida" method="POST" style="display: inline;">
+                                <?= \App\Security\Csrf::field() ?>
                                 <input type="hidden" name="id_notificacion" value="<?= $notif['id_notificacion'] ?>">
                                 <button type="submit" class="text-[9px] font-black uppercase tracking-[0.2em] text-denim/30 hover:text-denim">
                                     Marcar leído
@@ -155,6 +157,7 @@ function tiempoRelativo($fecha) {
 
                 <div class="flex flex-col space-y-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <form action="/notificaciones/eliminar" method="POST" class="js-form-eliminar-notificacion">
+                        <?= \App\Security\Csrf::field() ?>
                         <input type="hidden" name="id_notificacion" value="<?= $notif['id_notificacion'] ?>">
                         <button type="submit" class="p-2 text-denim/20 hover:text-red-500 transition-colors">
                             <i class="fas fa-trash"></i>
@@ -226,9 +229,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Auto-recargar cada 60 segundos para obtener nuevas notificaciones
 setInterval(function() {
-    fetch('/notificaciones/checkVencimientos')
-        .then(response => response.json())
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+
+    fetch('/notificaciones/checkVencimientos', {
+        method: 'POST',
+        headers: {
+            'X-CSRF-Token': csrfMeta ? csrfMeta.content : '',
+            'Accept': 'application/json'
+        }
+    })
+        .then(response => {
+            if (response.status === 419) {
+                location.reload();
+                return null;
+            }
+            return response.json();
+        })
         .then(data => {
+            if (!data) return;
+
             if (data.prestamos_vencidos > 0 || data.alquileres_por_vencer > 0) {
                 // Recargar página si hay nuevas notificaciones
                 location.reload();

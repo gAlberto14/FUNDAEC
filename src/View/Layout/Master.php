@@ -16,6 +16,8 @@ $puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], 
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="<?= htmlspecialchars(\App\Security\Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
     <title>FUNDAEC - ERP</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -91,13 +93,15 @@ $puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], 
 </head>
 <body class="bg-app-bg flex h-screen overflow-hidden">
 
+    <div id="sidebar-overlay" class="fixed inset-0 bg-denim/50 z-40 hidden md:hidden" onclick="cerrarSidebarMovil()"></div>
+
     <?php include __DIR__ . '/Sidebar.php'; ?>
 
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
         
         <?php include __DIR__ . '/Topbar.php'; ?>
 
-        <main class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+        <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
             <?= $content ?>
         </main>
     </div>
@@ -163,12 +167,50 @@ $puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], 
         // Colapso del Sidebar
         const btnToggle = document.getElementById('toggle-sidebar');
         const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
         const texts = document.querySelectorAll('.sidebar-text');
-        
+
+        window.abrirSidebarMovil = function () {
+            if (!sidebar) return;
+
+            sidebar.classList.remove('-translate-x-full');
+            sidebar.classList.remove('w-20');
+            sidebar.classList.add('w-64');
+            texts.forEach(t => t.classList.remove('hidden'));
+            sidebarOverlay?.classList.remove('hidden');
+        };
+
+        window.cerrarSidebarMovil = function () {
+            if (!sidebar) return;
+
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay?.classList.add('hidden');
+        };
+
         btnToggle?.addEventListener('click', () => {
             sidebar.classList.toggle('w-64');
             sidebar.classList.toggle('w-20');
             texts.forEach(t => t.classList.toggle('hidden'));
+        });
+
+        sidebar?.querySelectorAll('a').forEach((enlace) => {
+            enlace.addEventListener('click', () => {
+                if (window.innerWidth < 768) {
+                    cerrarSidebarMovil();
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (evento) => {
+            if (evento.key === 'Escape') {
+                cerrarSidebarMovil();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 768) {
+                cerrarSidebarMovil();
+            }
         });
     </script>
 </body>

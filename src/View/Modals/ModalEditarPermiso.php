@@ -9,6 +9,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Edita el nombre del permiso</p>
 
         <form action="/permisos/actualizar" method="POST" class="space-y-8">
+            <?= \App\Security\Csrf::field() ?>
             <input type="hidden" name="permiso_id" id="edit_permiso_id">
             
             <div>

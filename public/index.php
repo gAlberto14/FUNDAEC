@@ -1,7 +1,9 @@
 <?php
-session_start();
 mb_internal_encoding('UTF-8');
 header('Content-Type: text/html; charset=UTF-8');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
 
 spl_autoload_register(function ($class) {
     $prefix = 'App\\';
@@ -15,8 +17,81 @@ spl_autoload_register(function ($class) {
 
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'America/Bogota');
 
+$esHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+    || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+    || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
+
+$cookieSecureEnv = strtolower(trim((string) getenv('SESSION_COOKIE_SECURE')));
+if ($cookieSecureEnv === '' || $cookieSecureEnv === 'auto') {
+    $cookieSecure = $esHttps;
+} else {
+    $cookieSecure = filter_var($cookieSecureEnv, FILTER_VALIDATE_BOOLEAN);
+}
+
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+ini_set('session.cookie_httponly', '1');
+ini_set('session.gc_maxlifetime', '86400');
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'domain' => '',
+    'secure' => $cookieSecure,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+session_name('SGI_SESSION');
+session_start();
+
+$cerrarSesion = static function (): void {
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => time() - 42000,
+            'path' => $params['path'],
+            'domain' => $params['domain'],
+            'secure' => $params['secure'],
+            'httponly' => $params['httponly'],
+            'samesite' => $params['samesite'] ?? 'Lax',
+        ]);
+    }
+    session_destroy();
+};
+
 $full_route = $_SERVER['REQUEST_URI'] ?? '/';
 $route = explode('?', $full_route)[0];
+
+$metodoHttp = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+if (!in_array($metodoHttp, ['GET', 'HEAD', 'OPTIONS'], true)) {
+    if (!\App\Security\Csrf::validateRequest()) {
+        http_response_code(419);
+
+        $esAjax = strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+            || stripos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+
+        if ($esAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode([
+                'success' => false,
+                'message' => 'La sesion expiro o el formulario perdio validez. Recargue la pagina e intente de nuevo.',
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if ($route === '/auth/login') {
+            header('Location: /?error=csrf');
+            exit;
+        }
+
+        echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Sesion expirada</title></head>'
+            . '<body style="font-family: sans-serif; padding: 2rem;"><h1>Sesion expirada</h1>'
+            . '<p>El formulario perdio validez. Recargue la pagina e intente de nuevo.</p>'
+            . '<p><a href="/">Volver al inicio</a></p></body></html>';
+        exit;
+    }
+}
 
 // Tarea programada protegida por token (cron externo gratuito: cron-job.org, GitHub Actions, etc.)
 if ($route === '/cron/vencimientos') {
@@ -53,22 +128,66 @@ if ($route === '/auth/login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($route === '/logout') {
-    session_unset();
-    session_destroy();
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header("Location: /");
+        exit;
+    }
+
+    $cerrarSesion();
     header("Location: /");
     exit;
 }
 
+if ($route === '/privacidad') {
+    include __DIR__ . '/../src/View/Privacidad.php';
+    exit;
+}
+
+$esAjaxRequest = strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+    || stripos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+
 if (!isset($_SESSION['user_id'])) {
+    if ($esAjaxRequest) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['success' => false, 'message' => 'La sesión no está activa.']);
+        exit;
+    }
+
     include __DIR__ . '/../src/View/Login.php';
     exit;
 }
 if (!isset($_SESSION['user_role'])) {
-    session_unset();
-    session_destroy();
+    $cerrarSesion();
+
+    if ($esAjaxRequest) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['success' => false, 'message' => 'La sesión no es válida.']);
+        exit;
+    }
+
     header("Location: /?error=sesion");
     exit;
 }
+
+$tiempoMaximoSesion = max(5, (int) ($_SESSION['session_timeout_minutes'] ?? 60));
+if (isset($_SESSION['last_activity'])
+    && (time() - (int) $_SESSION['last_activity']) > ($tiempoMaximoSesion * 60)
+) {
+    $cerrarSesion();
+
+    if ($esAjaxRequest) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['success' => false, 'message' => 'La sesión expiró por inactividad.']);
+        exit;
+    }
+
+    header("Location: /?error=sesion");
+    exit;
+}
+$_SESSION['last_activity'] = time();
 
 $rolAcceso = mb_strtoupper(trim((string) ($_SESSION['user_role'] ?? '')), 'UTF-8');
 $accesoPqrsRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);

@@ -11,6 +11,7 @@
             <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Registro individual de hardware, mobiliario, herramientas y publicaciones</p>
 
             <form action="/inventario/fisico/guardar" method="POST" enctype="multipart/form-data" class="space-y-8" id="formNuevoActivo">
+                <?= \App\Security\Csrf::field() ?>
 
                 <!-- 1. Datos Generales -->
                 <section class="border-l-4 border-cerulean pl-6">
@@ -75,8 +76,20 @@
 
                         <div class="space-y-1.5">
                             <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Modelo *</label>
-                            <input required name="modelo" type="text" placeholder="Ej: XPS 15 9520 / i7-11800H"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                            <select required name="id_modelo" id="select-modelo"
+                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                <option value="">Seleccionar...</option>
+                                <?php foreach ($modelos as $modelo): ?>
+                                    <option value="<?= $modelo['id_modelo'] ?>" data-marca="<?= $modelo['id_marca'] ?>">
+                                        <?= htmlspecialchars($modelo['nombre']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                                <option value="nuevo">+ Nuevo modelo...</option>
+                            </select>
+                            <input name="modelo_nuevo" id="input-modelo-nuevo" type="text"
+                                   placeholder="Nombre del nuevo modelo"
+                                   class="hidden w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                            <p class="text-[9px] text-denim/50 ml-1">Los modelos dependen de la marca seleccionada. Si no está en la lista, créalo aquí.</p>
                         </div>
 
                         <div class="space-y-1.5">
@@ -534,6 +547,8 @@
     const selectCategoria = document.getElementById('select-categoria');
     const selectSubcategoria = document.getElementById('select-subcategoria');
     const selectMarca = document.getElementById('select-marca');
+    const selectModelo = document.getElementById('select-modelo');
+    const inputModeloNuevo = document.getElementById('input-modelo-nuevo');
     const selectSede = document.getElementById('select-sede');
     const selectMunicipio = document.getElementById('select-municipio');
     const selectEstado = document.getElementById('select-estado');
@@ -592,6 +607,38 @@
         const requiere = selectEstado.value !== '1';
         inputMotivo.required = requiere;
         ayudaMotivo.classList.toggle('hidden', !requiere);
+    }
+
+    function actualizarModeloNuevo() {
+        if (!selectModelo || !inputModeloNuevo) return;
+
+        const esNuevo = selectModelo.value === 'nuevo';
+        inputModeloNuevo.classList.toggle('hidden', !esNuevo);
+        inputModeloNuevo.required = esNuevo;
+
+        if (!esNuevo) {
+            inputModeloNuevo.value = '';
+        }
+    }
+
+    function filtrarModelos() {
+        if (!selectModelo || !selectMarca) return;
+
+        const marca = selectMarca.value;
+        Array.from(selectModelo.options).forEach(function (opcion) {
+            if (!opcion.value || opcion.value === 'nuevo') return;
+
+            const coincide = opcion.dataset.marca === marca;
+            opcion.hidden = !coincide;
+            opcion.disabled = !coincide;
+        });
+
+        const seleccion = selectModelo.selectedOptions[0];
+        if (seleccion && seleccion.disabled) {
+            selectModelo.value = '';
+        }
+
+        actualizarModeloNuevo();
     }
 
     function crearFilaDisco() {
@@ -774,7 +821,11 @@
     }
 
     if (selectMarca) {
-        
+        selectMarca.addEventListener('change', filtrarModelos);
+    }
+
+    if (selectModelo) {
+        selectModelo.addEventListener('change', actualizarModeloNuevo);
     }
 
     if (selectSede) {
@@ -815,5 +866,6 @@
     window.agregarMemoria();
     actualizarSeccionEspecifica('');
     actualizarMotivo();
+    filtrarModelos();
 })();
 </script>

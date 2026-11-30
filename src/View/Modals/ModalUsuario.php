@@ -11,6 +11,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Información completa del perfil</p>
 
         <form action="/usuarios/guardar" method="POST" class="space-y-6">
+            <?= \App\Security\Csrf::field() ?>
             
             <div>
                 <label class="text-[10px] font-black text-denim/60 uppercase ml-1">Cédula (ID Único) *</label>

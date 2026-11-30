@@ -16,17 +16,29 @@ services:
       dockerfile: docker/php.dockerfile # <--- Agrega el nombre de la carpeta aquí
     volumes:
       - ./:/var/www/html
+    environment:
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Bogota}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-auto}
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-inventario_db}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-root123}
+      DB_SSL: ${DB_SSL:-false}
+      DB_SSL_VERIFY: ${DB_SSL_VERIFY:-false}
   db:
     image: mysql:8.0
     restart: always # Recomendado
     environment:
-      MYSQL_DATABASE: inventario_db
-      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: ${DB_NAME:-inventario_db}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root123}
     ports:
       - "3309:3306"
     volumes:
       - db_data:/var/lib/mysql # <--- ESTO EVITA QUE SE BORRE TU DB
       - ./docker/database.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./docker/migrations/20261129_p1_02_modelos_atributos.sql:/docker-entrypoint-initdb.d/zz_p1_02_modelos_atributos.sql:ro
+      - ./docker/migrations/20261129_p1_03_login.sql:/docker-entrypoint-initdb.d/zz_p1_03_login.sql:ro
 
 volumes:
   db_data: # Define el volumen persistente

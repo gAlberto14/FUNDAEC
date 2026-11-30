@@ -220,11 +220,14 @@ if (!empty($usuario['fecha_vinculacion'])) {
                     <h4 class="text-lg font-bold tracking-tight">Conectado como <span class="text-keylime font-black"><?= htmlspecialchars($nombre_corto) ?></span></h4>
                     <p class="text-[11px] text-white/40 font-bold"><?= date('d/m/Y') ?> | <?= date('h:i A') ?> | Zona horaria: America/Bogota</p>
                 </div>
-                <a href="/logout"
-                   class="mt-6 md:mt-0 relative z-10 flex items-center space-x-3 px-7 py-3.5 bg-white/10 backdrop-blur-md rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/10 hover:bg-white hover:text-denim transition-all duration-500 group/btn">
-                    <span>Cerrar Sesion</span>
-                    <i class="fas fa-sign-out-alt group-hover/btn:translate-x-1 transition-transform"></i>
-                </a>
+                <form action="/logout" method="POST" class="mt-6 md:mt-0 relative z-10">
+                    <?= \App\Security\Csrf::field() ?>
+                    <button type="submit"
+                       class="flex items-center space-x-3 px-7 py-3.5 bg-white/10 backdrop-blur-md rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/10 hover:bg-white hover:text-denim transition-all duration-500 group/btn">
+                        <span>Cerrar Sesion</span>
+                        <i class="fas fa-sign-out-alt group-hover/btn:translate-x-1 transition-transform"></i>
+                    </button>
+                </form>
             </div>
         </div>
     </div>

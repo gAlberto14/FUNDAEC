@@ -9,6 +9,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Matriz de permisos y configuración de notificaciones</p>
 
         <form action="/roles/guardar" method="POST" class="space-y-8">
+            <?= \App\Security\Csrf::field() ?>
             
             <!-- Nombre del Rol -->
             <div>

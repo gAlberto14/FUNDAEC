@@ -11,6 +11,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Cotización y estimación de costos</p>
 
         <form action="/alquileres/guardar" method="POST" class="space-y-8">
+            <?= \App\Security\Csrf::field() ?>
 
             <div class="space-y-2">
                 <label class="text-[10px] font-black text-denim/60 uppercase tracking-[0.2em] ml-1">Tipo de Activo *</label>

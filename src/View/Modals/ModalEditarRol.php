@@ -9,6 +9,7 @@
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Edita el nombre y privilegios del sistema</p>
 
         <form action="/roles/actualizar" method="POST" class="space-y-8">
+            <?= \App\Security\Csrf::field() ?>
             <input type="hidden" name="rol_id" id="edit_rol_id">
             
             <div>
