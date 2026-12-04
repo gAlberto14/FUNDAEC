@@ -23,6 +23,7 @@ class InventarioFisicoController
                             mu.nombre AS municipio_nombre,
                             pi.nombre AS piso_nombre,
                             ar.nombre AS area_nombre,
+                            z.nombre AS zona_nombre,
                             ei.nombre AS estado_nombre
                        FROM inventario_fisico f
                        JOIN inventario i ON f.id_inventario = i.id_inventario
@@ -33,6 +34,7 @@ class InventarioFisicoController
                        LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
                        LEFT JOIN cat_pisos pi ON f.id_piso = pi.id_piso
                        LEFT JOIN cat_areas ar ON f.id_area = ar.id_area
+                       LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
                        LEFT JOIN estado_inventario ei ON f.estado = ei.id
                        WHERE i.activo = 1 AND i.tipo_inventario = 1
                        ORDER BY f.id DESC";
@@ -120,11 +122,12 @@ class InventarioFisicoController
         // Catalogos para el formulario de registro individual.
         $categorias = $db->query("SELECT c.id_categoria, c.nombre_categoria, c.descripcion
                                   FROM categorias_equipos c
-                                  WHERE EXISTS (
+                                  WHERE c.id_categoria IN (6, 7, 8, 9, 10)
+                                    AND EXISTS (
                                       SELECT 1 FROM subcategorias_equipos s
                                       WHERE s.id_categoria = c.id_categoria
                                   )
-                                  ORDER BY c.id_categoria")->fetchAll(PDO::FETCH_ASSOC);
+                                  ORDER BY FIELD(c.id_categoria, 6, 7, 8, 9, 10)")->fetchAll(PDO::FETCH_ASSOC);
 
         $subcategorias = $db->query("SELECT id_subcategoria, id_categoria, nombre_subcategoria, slug
                                      FROM subcategorias_equipos
@@ -136,6 +139,10 @@ class InventarioFisicoController
                                WHERE activo = 1
                                ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
         $sedes = $db->query("SELECT id, nombre, id_municipio FROM sedes WHERE activo = 1 ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+        $zonas = $db->query("SELECT id_zona, id_sede, nombre
+                             FROM sedes_zonas
+                             WHERE activo = 1
+                             ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
         $municipios = $db->query("SELECT * FROM cat_municipios ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
         $pisos = $db->query("SELECT * FROM cat_pisos ORDER BY id_piso")->fetchAll(PDO::FETCH_ASSOC);
         $areas = $db->query("SELECT * FROM cat_areas ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
@@ -163,17 +170,14 @@ class InventarioFisicoController
         try {
             $db->beginTransaction();
 
+            $idCategoria = (int) ($_POST['id_categoria'] ?? 0);
+            $tipoFormulario = $this->tipoFormulario($idCategoria);
+
             $camposObligatorios = [
                 'nombre_activo' => 'Nombre del activo',
                 'codigo' => 'Activo fijo / codigo',
-                'serial' => 'Serial',
                 'id_categoria' => 'Categoria',
                 'id_subcategoria' => 'Subcategoria',
-                'marca' => 'Marca',
-                'id_sede' => 'Sede/Centro',
-                'id_municipio' => 'Municipio o ciudad',
-                'id_piso' => 'Piso',
-                'id_area' => 'Area',
                 'estado' => 'Estado actual',
                 'fecha_incorporacion' => 'Fecha de incorporacion',
             ];
@@ -184,9 +188,63 @@ class InventarioFisicoController
                 }
             }
 
+            // Sede: se puede seleccionar una existente o crearla en el momento.
+            $idSede = (int) ($_POST['id_sede'] ?? 0);
+            $nuevaSede = trim((string) ($_POST['nueva_sede'] ?? ''));
+            $idMunicipio = (int) ($_POST['id_municipio'] ?? 0);
+
+            if ($nuevaSede !== '') {
+                if ($idMunicipio <= 0) {
+                    throw new \Exception("Debes seleccionar el municipio de la nueva sede.");
+                }
+                $idSede = $this->crearSede($db, $nuevaSede, $idMunicipio);
+            }
+
+            if ($idSede <= 0) {
+                throw new \Exception("Debes seleccionar o crear una sede.");
+            }
+
+            if ($idMunicipio <= 0) {
+                $stmtMunicipioSede = $db->prepare("SELECT id_municipio FROM sedes WHERE id = ?");
+                $stmtMunicipioSede->execute([$idSede]);
+                $idMunicipio = (int) $stmtMunicipioSede->fetchColumn();
+            }
+
+            if ($idMunicipio <= 0) {
+                throw new \Exception("Debes seleccionar el municipio o ciudad.");
+            }
+
+            // Zona / ubicacion: se puede seleccionar una existente o crearla.
+            $idZona = (int) ($_POST['id_zona'] ?? 0);
+            $nuevaZona = trim((string) ($_POST['nueva_zona'] ?? ''));
+
+            if ($nuevaZona !== '') {
+                $idZona = $this->crearZona($db, $idSede, $nuevaZona);
+            }
+
+            if ($idZona <= 0) {
+                throw new \Exception("Debes seleccionar o crear una zona / ubicacion.");
+            }
+
+            $stmtZona = $db->prepare("SELECT id_zona, id_sede FROM sedes_zonas WHERE id_zona = ? AND activo = 1");
+            $stmtZona->execute([$idZona]);
+            $zona = $stmtZona->fetch(PDO::FETCH_ASSOC);
+
+            if (!$zona || (int) $zona['id_sede'] !== $idSede) {
+                throw new \Exception("La zona seleccionada no pertenece a la sede elegida.");
+            }
+
             $nombreActivo = trim((string)$_POST['nombre_activo']);
             $codigo = trim((string)$_POST['codigo']);
-            $serial = trim((string)$_POST['serial']);
+            $serial = trim((string)($_POST['serial'] ?? ''));
+
+            if ($tipoFormulario === 'tecnologia' && $serial === '') {
+                throw new \Exception("El campo Serial es obligatorio para los activos de tecnologia.");
+            }
+
+            if ($serial === '') {
+                $serial = $this->generarSerial($codigo);
+            }
 
             $stmtDuplicado = $db->prepare("SELECT COUNT(*) FROM inventario_fisico WHERE codigo = ? OR serial = ?");
             $stmtDuplicado->execute([$codigo, $serial]);
@@ -205,17 +263,27 @@ class InventarioFisicoController
                 throw new \Exception("La subcategoria seleccionada no es valida.");
             }
 
-            if ((int)$subcategoria['id_categoria'] !== (int)$_POST['id_categoria']) {
+            if ((int)$subcategoria['id_categoria'] !== $idCategoria) {
                 throw new \Exception("La subcategoria no corresponde a la categoria seleccionada.");
             }
 
             $slug = $subcategoria['slug'];
-            $marcaId = (int) $_POST['marca'];
+            $marcaId = (int) ($_POST['marca'] ?? 0);
             $idModelo = (int) ($_POST['id_modelo'] ?? 0);
             $modeloNuevo = trim((string) ($_POST['modelo_nuevo'] ?? ''));
 
-            if ($idModelo <= 0 && $modeloNuevo === '') {
-                throw new \Exception("El campo Modelo es obligatorio.");
+            if ($tipoFormulario === 'tecnologia') {
+                if ($marcaId <= 0) {
+                    throw new \Exception("El campo Marca es obligatorio para los activos de tecnologia.");
+                }
+
+                if ($idModelo <= 0 && $modeloNuevo === '') {
+                    throw new \Exception("El campo Modelo es obligatorio para los activos de tecnologia.");
+                }
+            }
+
+            if ($marcaId <= 0) {
+                $marcaId = $this->marcaGenerica($db);
             }
 
             if ($idModelo > 0) {
@@ -230,7 +298,7 @@ class InventarioFisicoController
                 }
 
                 $nombreModelo = $modelo['nombre'];
-            } else {
+            } elseif ($modeloNuevo !== '') {
                 $stmtModelo = $db->prepare("INSERT INTO modelos (id_marca, nombre, activo)
                                             VALUES (?, ?, 1)
                                             ON DUPLICATE KEY UPDATE id_modelo = LAST_INSERT_ID(id_modelo), activo = 1");
@@ -244,6 +312,9 @@ class InventarioFisicoController
                 if ($nombreModelo === '') {
                     throw new \Exception("No fue posible registrar el modelo.");
                 }
+            } else {
+                $idModelo = 0;
+                $nombreModelo = 'No aplica';
             }
 
             // 1. Cabecera del inventario: un registro por activo.
@@ -265,14 +336,15 @@ class InventarioFisicoController
                 'id_inventario' => $idInventario,
                 'marca' => $marcaId,
                 'modelo' => $nombreModelo,
-                'id_modelo' => $idModelo,
+                'id_modelo' => $idModelo > 0 ? $idModelo : null,
                 'codigo' => $codigo,
                 'iva' => 19,
                 'vida_util_anos' => !empty($_POST['vida_util_anos']) ? (int)$_POST['vida_util_anos'] : 5,
-                'id_sede' => (int)$_POST['id_sede'],
-                'id_municipio' => (int)$_POST['id_municipio'],
-                'id_piso' => (int)$_POST['id_piso'],
-                'id_area' => (int)$_POST['id_area'],
+                'id_sede' => $idSede,
+                'id_municipio' => $idMunicipio,
+                'id_piso' => null,
+                'id_area' => null,
+                'id_zona' => $idZona,
                 'motivo_cambio' => trim((string)($_POST['motivo_cambio'] ?? '')) ?: null,
                 'observaciones' => trim((string)($_POST['observaciones'] ?? '')) ?: null,
             ];
@@ -335,6 +407,20 @@ class InventarioFisicoController
                     $datos['edicion_anio'] = trim((string)($_POST['edicion_anio'] ?? '')) ?: null;
                     $datos['cantidad_stock'] = ($_POST['cantidad_stock'] ?? '') !== '' ? (int)$_POST['cantidad_stock'] : 1;
                     $datos['estanteria_pasillo'] = trim((string)($_POST['estanteria_pasillo'] ?? '')) ?: null;
+                    break;
+
+                case 'nevera':
+                case 'ventilador':
+                case 'aire_acondicionado':
+                case 'horno_microondas':
+                case 'licuadora':
+                case 'cafetera':
+                case 'estufa':
+                case 'robot_aspiradora':
+                    $datos['color'] = trim((string)($_POST['color'] ?? '')) ?: null;
+                    $datos['dimensiones'] = trim((string)($_POST['dimensiones'] ?? '')) ?: null;
+                    $datos['potencia_voltaje'] = trim((string)($_POST['voltaje'] ?? '')) ?: null;
+                    $datos['accesorios'] = trim((string)($_POST['accesorios'] ?? '')) ?: null;
                     break;
             }
 
@@ -684,6 +770,65 @@ class InventarioFisicoController
         }
     }
 
+    private function tipoFormulario(int $idCategoria): string
+    {
+        return match ($idCategoria) {
+            7 => 'muebles',
+            8 => 'herramientas',
+            9 => 'textos',
+            10 => 'enseres',
+            default => 'tecnologia',
+        };
+    }
+
+    private function generarSerial(string $codigo): string
+    {
+        $base = preg_replace('/[^A-Za-z0-9_-]/', '', $codigo) ?: 'ACTIVO';
+        return 'S/N-' . substr($base, 0, 80) . '-' . substr(sha1($codigo), 0, 12);
+    }
+
+    private function crearSede(PDO $db, string $nombre, int $idMunicipio): int
+    {
+        $stmt = $db->prepare("SELECT id FROM sedes WHERE nombre = ? LIMIT 1");
+        $stmt->execute([$nombre]);
+        $idSede = (int) $stmt->fetchColumn();
+
+        if ($idSede > 0) {
+            $db->prepare("UPDATE sedes SET activo = 1, id_municipio = COALESCE(id_municipio, ?) WHERE id = ?")
+                ->execute([$idMunicipio, $idSede]);
+            return $idSede;
+        }
+
+        $stmt = $db->prepare("INSERT INTO sedes (nombre, direccion, id_municipio, activo)
+                              VALUES (?, NULL, ?, 1)");
+        $stmt->execute([$nombre, $idMunicipio]);
+
+        return (int) $db->lastInsertId();
+    }
+
+    private function crearZona(PDO $db, int $idSede, string $nombre): int
+    {
+        $stmt = $db->prepare("INSERT INTO sedes_zonas (id_sede, nombre, activo)
+                              VALUES (?, ?, 1)
+                              ON DUPLICATE KEY UPDATE id_zona = LAST_INSERT_ID(id_zona), activo = 1");
+        $stmt->execute([$idSede, $nombre]);
+
+        return (int) $db->lastInsertId();
+    }
+
+    private function marcaGenerica(PDO $db): int
+    {
+        $stmt = $db->query("SELECT mar_id FROM marca WHERE mar_nombre = 'GENERICO' LIMIT 1");
+        $idMarca = (int) $stmt->fetchColumn();
+
+        if ($idMarca > 0) {
+            return $idMarca;
+        }
+
+        $db->prepare("INSERT INTO marca (mar_nombre) VALUES ('GENERICO')")->execute();
+        return (int) $db->lastInsertId();
+    }
+
     /**
      * Relaciona cada slug de atributo con el nombre del campo del formulario.
      */
@@ -712,6 +857,18 @@ class InventarioFisicoController
             'estanteria_pasillo' => 'estanteria_pasillo',
         ];
 
+        $tecnologiaSimple = [
+            'especificaciones_adicionales' => 'especificaciones_adicionales',
+        ];
+
+        $enseres = [
+            'capacidad' => 'capacidad',
+            'voltaje' => 'voltaje',
+            'color' => 'color',
+            'dimensiones' => 'dimensiones',
+            'accesorios' => 'accesorios',
+        ];
+
         return [
             'computador' => [
                 'procesador' => 'procesador',
@@ -737,6 +894,12 @@ class InventarioFisicoController
                 'tamano_max_papel' => 'escaner_tamano_max_papel',
                 'conectividad' => 'escaner_conectividad',
             ],
+            'teclado' => $tecnologiaSimple,
+            'mouse' => $tecnologiaSimple,
+            'video_beam' => $tecnologiaSimple,
+            'camara_video' => $tecnologiaSimple,
+            'videograbadora_audio' => $tecnologiaSimple,
+            'parlante' => $tecnologiaSimple,
             'escritorio' => $muebles,
             'silla' => $muebles,
             'archivador' => $muebles,
@@ -749,6 +912,14 @@ class InventarioFisicoController
             'libro' => $textos,
             'guia' => $textos,
             'material_didactico' => $textos,
+            'nevera' => $enseres,
+            'ventilador' => $enseres,
+            'aire_acondicionado' => $enseres,
+            'horno_microondas' => $enseres,
+            'licuadora' => $enseres,
+            'cafetera' => $enseres,
+            'estufa' => $enseres,
+            'robot_aspiradora' => $enseres,
         ];
     }
 }

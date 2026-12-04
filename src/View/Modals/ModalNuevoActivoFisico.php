@@ -1,3 +1,258 @@
+<?php
+$formulariosActivo = [
+    'tecnologia' => [
+        'id_categoria' => 6,
+        'titulo' => 'Tecnología',
+        'descripcion' => 'Computadores, impresoras, monitores, periféricos y equipos audiovisuales.',
+        'icono' => 'fa-laptop',
+        'nombre_placeholder' => 'Ej: Laptop Dell Latitude 5420',
+        'vida_util' => 5,
+        'identificacion' => 'requerida',
+    ],
+    'muebles' => [
+        'id_categoria' => 7,
+        'titulo' => 'Muebles',
+        'descripcion' => 'Sillas, escritorios, archivadores y mobiliario de aula.',
+        'icono' => 'fa-chair',
+        'nombre_placeholder' => 'Ej: Silla ergonómica negra',
+        'vida_util' => 10,
+        'identificacion' => 'ninguna',
+    ],
+    'herramientas' => [
+        'id_categoria' => 8,
+        'titulo' => 'Herramientas',
+        'descripcion' => 'Herramientas eléctricas, manuales, equipos de campo y kits operativos.',
+        'icono' => 'fa-tools',
+        'nombre_placeholder' => 'Ej: Taladro percutor Bosch',
+        'vida_util' => 5,
+        'identificacion' => 'opcional',
+    ],
+    'textos' => [
+        'id_categoria' => 9,
+        'titulo' => 'Textos',
+        'descripcion' => 'Cartillas pedagógicas, libros institucionales, guías y material didáctico.',
+        'icono' => 'fa-book-open',
+        'nombre_placeholder' => 'Ej: Cartilla de Matemáticas Nivel 1',
+        'vida_util' => 10,
+        'identificacion' => 'ninguna',
+    ],
+    'enseres' => [
+        'id_categoria' => 10,
+        'titulo' => 'Enseres',
+        'descripcion' => 'Neveras, ventiladores, aires acondicionados, microondas y electrodomésticos.',
+        'icono' => 'fa-utensils',
+        'nombre_placeholder' => 'Ej: Nevera Samsung 300 L',
+        'vida_util' => 10,
+        'identificacion' => 'opcional',
+    ],
+];
+
+$renderDatosGenerales = function (string $clave, array $config) use ($subcategorias, $marcas, $modelos) {
+    $idCategoria = (int) $config['id_categoria'];
+    $subcategoriasCategoria = array_values(array_filter($subcategorias, static function ($sub) use ($idCategoria) {
+        return (int) $sub['id_categoria'] === $idCategoria;
+    }));
+
+    $requerida = $config['identificacion'] === 'requerida';
+    $opcional = $config['identificacion'] === 'opcional';
+    ?>
+    <section class="border-l-4 border-cerulean pl-6">
+        <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">1. Datos Generales e Identificación</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo / Subcategoría *</label>
+                <select required name="id_subcategoria" data-role="subcategoria"
+                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                    <option value="">Seleccionar...</option>
+                    <?php foreach ($subcategoriasCategoria as $sub): ?>
+                        <option value="<?= $sub['id_subcategoria'] ?>"
+                                data-slug="<?= htmlspecialchars($sub['slug']) ?>">
+                            <?= htmlspecialchars($sub['nombre_subcategoria']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Nombre del Activo *</label>
+                <input required name="nombre_activo" type="text" placeholder="<?= htmlspecialchars($config['nombre_placeholder']) ?>"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Activo Fijo / Código Único *</label>
+                <input required name="codigo" type="text" placeholder="Ej: INT-123"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+            </div>
+
+            <?php if ($requerida || $opcional): ?>
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Serial <?= $requerida ? '*' : '(opcional)' ?></label>
+                    <input name="serial" type="text" placeholder="Ej: SN-541398JI" <?= $requerida ? 'required' : '' ?>
+                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Marca <?= $requerida ? '*' : '(opcional)' ?></label>
+                    <select name="marca" data-role="marca" <?= $requerida ? 'required' : '' ?>
+                            class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                        <option value=""><?= $requerida ? 'Seleccionar...' : 'Sin marca / genérica' ?></option>
+                        <?php foreach ($marcas as $mar): ?>
+                            <option value="<?= $mar['mar_id'] ?>"><?= htmlspecialchars($mar['mar_nombre']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Modelo <?= $requerida ? '*' : '(opcional)' ?></label>
+                    <select name="id_modelo" data-role="modelo" <?= $requerida ? 'required' : '' ?>
+                            class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                        <option value=""><?= $requerida ? 'Seleccionar...' : 'Sin modelo' ?></option>
+                        <?php foreach ($modelos as $modelo): ?>
+                            <option value="<?= $modelo['id_modelo'] ?>" data-marca="<?= $modelo['id_marca'] ?>">
+                                <?= htmlspecialchars($modelo['nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <option value="nuevo">+ Nuevo modelo...</option>
+                    </select>
+                    <input name="modelo_nuevo" data-role="modelo-nuevo" type="text"
+                           placeholder="Nombre del nuevo modelo"
+                           class="hidden w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                    <p class="text-[9px] text-denim/50 ml-1">Los modelos dependen de la marca seleccionada.</p>
+                </div>
+            <?php endif; ?>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Incorporación *</label>
+                <input required name="fecha_incorporacion" type="date" value="<?= date('Y-m-d') ?>"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Valor Unitario</label>
+                <input name="valor_unitario" type="number" step="0.01" min="0" placeholder="0.00"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Vida Útil (Años)</label>
+                <input name="vida_util_anos" type="number" value="<?= (int) $config['vida_util'] ?>" min="1" max="50"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+            </div>
+
+            <div class="space-y-1.5 md:col-span-2">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fotografía de Evidencia</label>
+                <input name="foto" type="file" accept="image/jpeg,image/png,image/webp"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3 text-sm font-bold text-denim file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-denim file:text-white file:text-[10px] file:font-black file:uppercase file:tracking-widest" />
+                <p class="text-[9px] text-denim/50 ml-1">JPG, PNG o WEBP. Máximo 5 MB.</p>
+            </div>
+        </div>
+    </section>
+    <?php
+};
+
+$renderUbicacion = function () use ($sedes, $municipios, $zonas) {
+    ?>
+    <section class="border-l-4 border-keylime pl-6">
+        <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">2. Ubicación y Zona</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Sede / Centro *</label>
+                <select required name="id_sede" data-role="sede"
+                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                    <option value="">Seleccionar...</option>
+                    <?php foreach ($sedes as $sede): ?>
+                        <option value="<?= $sede['id'] ?>" data-municipio="<?= $sede['id_municipio'] ?? '' ?>">
+                            <?= htmlspecialchars($sede['nombre']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                    <option value="nueva">+ Crear nueva sede...</option>
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Municipio o Ciudad *</label>
+                <select required name="id_municipio" data-role="municipio"
+                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                    <option value="">Seleccionar...</option>
+                    <?php foreach ($municipios as $municipio): ?>
+                        <option value="<?= $municipio['id_municipio'] ?>">
+                            <?= htmlspecialchars($municipio['nombre']) ?><?= !empty($municipio['departamento']) ? ' - ' . htmlspecialchars($municipio['departamento']) : '' ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="hidden space-y-1.5 md:col-span-2" data-role="panel-nueva-sede">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Nombre de la Nueva Sede *</label>
+                <input name="nueva_sede" data-role="nueva-sede" type="text" placeholder="Ej: FUNDAEC / CUBR"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                <p class="text-[9px] text-denim/50 ml-1">La sede se creará automáticamente al guardar el activo.</p>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Zona / Ubicación *</label>
+                <select required name="id_zona" data-role="zona" disabled
+                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 disabled:opacity-60">
+                    <option value="">Selecciona primero la sede...</option>
+                    <?php foreach ($zonas as $zona): ?>
+                        <option value="<?= $zona['id_zona'] ?>" data-sede="<?= $zona['id_sede'] ?>">
+                            <?= htmlspecialchars($zona['nombre']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                    <option value="nueva">+ Crear nueva zona...</option>
+                </select>
+            </div>
+
+            <div class="hidden space-y-1.5" data-role="panel-nueva-zona">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Nombre de la Nueva Zona *</label>
+                <input name="nueva_zona" data-role="nueva-zona" type="text" placeholder="Ej: Oficina Taraneh"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+            </div>
+        </div>
+        <p class="text-[9px] text-denim/50 ml-1 mt-3">
+            <i class="fas fa-info-circle mr-1"></i>
+            Si la sede o la zona no existe, créala en este momento sin salir del formulario.
+        </p>
+    </section>
+    <?php
+};
+
+$renderEstado = function () use ($estados) {
+    ?>
+    <section class="border-l-4 border-olympic pl-6">
+        <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">3. Estado y Observaciones</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Estado Actual *</label>
+                <select required name="estado" data-role="estado"
+                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                    <?php
+                    $etiquetasEstado = [1 => 'Stock', 6 => 'En Uso', 3 => 'En Mantenimiento', 7 => 'Dado de Baja'];
+                    foreach ($estados as $estado):
+                    ?>
+                        <option value="<?= $estado['id'] ?>"><?= $etiquetasEstado[(int) $estado['id']] ?? htmlspecialchars($estado['nombre']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Motivo del Cambio</label>
+                <input name="motivo_cambio" data-role="motivo" type="text" placeholder="Justificación del estado asignado"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                <p data-role="ayuda-motivo" class="hidden text-[9px] text-amber-600 font-bold ml-1">Obligatorio cuando el estado no es Stock.</p>
+            </div>
+
+            <div class="space-y-1.5 md:col-span-2">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Observaciones</label>
+                <textarea name="observaciones" rows="3" placeholder="Notas técnicas, novedades o detalles del bien"
+                          class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
+            </div>
+        </div>
+    </section>
+    <?php
+};
+?>
 <div id="modalNuevoActivo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/30 backdrop-blur-sm p-4">
     <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-6xl max-h-[94vh] overflow-hidden p-6 lg:p-10 relative animate-in zoom-in duration-300">
 
@@ -7,532 +262,417 @@
 
         <div class="modal-scrollbar overflow-y-auto max-h-[calc(94vh-4rem)] pr-2 mr-2 mt-4">
 
-            <h2 class="text-2xl font-black text-denim mb-1">Registrar Activo Físico</h2>
-            <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Registro individual de hardware, mobiliario, herramientas y publicaciones</p>
+            <!-- Paso 1: elegir la categoría para abrir su formulario propio -->
+            <div id="selector-categoria-activo">
+                <h2 class="text-2xl font-black text-denim mb-1">Registrar Activo Físico</h2>
+                <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Selecciona la categoría. Cada categoría tiene su propio formulario de registro.</p>
 
-            <form action="/inventario/fisico/guardar" method="POST" enctype="multipart/form-data" class="space-y-8" id="formNuevoActivo">
-                <?= \App\Security\Csrf::field() ?>
-
-                <!-- 1. Datos Generales -->
-                <section class="border-l-4 border-cerulean pl-6">
-                    <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">1. Datos Generales e Identificación</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Categoría *</label>
-                            <select required name="id_categoria" id="select-categoria"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($categorias as $cat): ?>
-                                    <option value="<?= $cat['id_categoria'] ?>"><?= htmlspecialchars($cat['nombre_categoria']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de dispositivo / Subcategoría *</label>
-                            <select required name="id_subcategoria" id="select-subcategoria"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($subcategorias as $sub): ?>
-                                    <option value="<?= $sub['id_subcategoria'] ?>"
-                                            data-categoria="<?= $sub['id_categoria'] ?>"
-                                            data-slug="<?= htmlspecialchars($sub['slug']) ?>">
-                                        <?= htmlspecialchars($sub['nombre_subcategoria']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <p class="text-[9px] text-denim/50 ml-1">Los campos técnicos cambian según el tipo de dispositivo.</p>
-                        </div>
-
-                        <div class="space-y-1.5 md:col-span-2">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Nombre del Activo *</label>
-                            <input required name="nombre_activo" type="text" placeholder="Ej: Laptop Dell Latitude 5420"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Activo Fijo / Código Único *</label>
-                            <input required name="codigo" type="text" placeholder="Ej: INT-123"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Serial *</label>
-                            <input required name="serial" type="text" placeholder="Ej: SN-541398JI"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Marca *</label>
-                            <select required name="marca" id="select-marca"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($marcas as $mar): ?>
-                                    <option value="<?= $mar['mar_id'] ?>"><?= htmlspecialchars($mar['mar_nombre']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Modelo *</label>
-                            <select required name="id_modelo" id="select-modelo"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($modelos as $modelo): ?>
-                                    <option value="<?= $modelo['id_modelo'] ?>" data-marca="<?= $modelo['id_marca'] ?>">
-                                        <?= htmlspecialchars($modelo['nombre']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                                <option value="nuevo">+ Nuevo modelo...</option>
-                            </select>
-                            <input name="modelo_nuevo" id="input-modelo-nuevo" type="text"
-                                   placeholder="Nombre del nuevo modelo"
-                                   class="hidden w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            <p class="text-[9px] text-denim/50 ml-1">Los modelos dependen de la marca seleccionada. Si no está en la lista, créalo aquí.</p>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Incorporación *</label>
-                            <input required name="fecha_incorporacion" type="date" value="<?= date('Y-m-d') ?>"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Valor Unitario</label>
-                            <input name="valor_unitario" type="number" step="0.01" min="0" placeholder="0.00"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Vida Útil (Años)</label>
-                            <input name="vida_util_anos" type="number" value="5" min="1" max="20"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                        </div>
-
-                        <div class="space-y-1.5 md:col-span-2">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fotografía de Evidencia</label>
-                            <input name="foto" type="file" accept="image/jpeg,image/png,image/webp"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3 text-sm font-bold text-denim file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-denim file:text-white file:text-[10px] file:font-black file:uppercase file:tracking-widest" />
-                            <p class="text-[9px] text-denim/50 ml-1">JPG, PNG o WEBP. Máximo 5 MB. La evidencia fotográfica o el serial permiten verificar el bien.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 2. Ubicación -->
-                <section class="border-l-4 border-keylime pl-6">
-                    <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">2. Ubicación y Área</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Sede / Centro *</label>
-                            <select required name="id_sede" id="select-sede"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($sedes as $sede): ?>
-                                    <option value="<?= $sede['id'] ?>" data-municipio="<?= $sede['id_municipio'] ?? '' ?>">
-                                        <?= htmlspecialchars($sede['nombre']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Municipio o Ciudad *</label>
-                            <select required name="id_municipio" id="select-municipio"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($municipios as $municipio): ?>
-                                    <option value="<?= $municipio['id_municipio'] ?>">
-                                        <?= htmlspecialchars($municipio['nombre']) ?><?= !empty($municipio['departamento']) ? ' - ' . htmlspecialchars($municipio['departamento']) : '' ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Piso *</label>
-                            <select required name="id_piso"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($pisos as $piso): ?>
-                                    <option value="<?= $piso['id_piso'] ?>"><?= htmlspecialchars($piso['nombre']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Área *</label>
-                            <select required name="id_area"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <option value="">Seleccionar...</option>
-                                <?php foreach ($areas as $area): ?>
-                                    <option value="<?= $area['id_area'] ?>"><?= htmlspecialchars($area['nombre']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 3. Estado -->
-                <section class="border-l-4 border-olympic pl-6">
-                    <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">3. Estado y Observaciones</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Estado Actual *</label>
-                            <select required name="estado" id="select-estado"
-                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                <?php
-                                $etiquetasEstado = [1 => 'Stock', 6 => 'En Uso', 3 => 'En Mantenimiento', 7 => 'Dado de Baja'];
-                                foreach ($estados as $estado):
-                                ?>
-                                    <option value="<?= $estado['id'] ?>"><?= $etiquetasEstado[(int)$estado['id']] ?? htmlspecialchars($estado['nombre']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Motivo del Cambio</label>
-                            <input name="motivo_cambio" id="input-motivo" type="text" placeholder="Justificación del estado asignado"
-                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            <p id="ayuda-motivo" class="hidden text-[9px] text-amber-600 font-bold ml-1">Obligatorio cuando el estado no es Stock.</p>
-                        </div>
-
-                        <div class="space-y-1.5 md:col-span-2">
-                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Observaciones</label>
-                            <textarea name="observaciones" rows="3" placeholder="Notas técnicas, novedades o detalles del bien"
-                                      class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 4. Especificaciones técnicas -->
-                <section class="border-l-4 border-denim pl-6">
-                    <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">4. Especificaciones Técnicas</h3>
-                    <p id="sin-especificaciones" class="text-xs font-bold text-denim/50 bg-eggshell/40 border border-dashed border-denim/20 rounded-xl p-4">
-                        Selecciona una subcategoría para desplegar los campos técnicos correspondientes.
-                    </p>
-
-                    <!-- COMPUTADOR -->
-                    <div class="spec-section hidden space-y-6" data-slugs="computador">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Procesador</label>
-                                <input name="procesador" type="text" placeholder="Ej: Intel Core i7 / Ryzen 5"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Sistema Operativo</label>
-                                <input name="sistema_operativo" type="text" placeholder="Ej: Windows 11 Pro"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Computadora</label>
-                                <select name="tipo_computadora"
-                                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                    <option value="">Seleccionar...</option>
-                                    <option value="Portátil">Portátil</option>
-                                    <option value="Desktop">Desktop</option>
-                                    <option value="Todo en Uno">Todo en Uno</option>
-                                    <option value="Servidor">Servidor</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Discos -->
-                        <div class="bg-eggshell/20 border border-denim/10 rounded-2xl p-4 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <h4 class="text-xs font-black text-denim uppercase tracking-widest">Discos</h4>
-                                    <p class="text-[9px] text-denim/50">Capacidad, unidad, tipo y serial de cada unidad.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <?php foreach ($formulariosActivo as $clave => $config): ?>
+                        <button type="button"
+                                onclick="seleccionarFormularioActivo('<?= $clave ?>', '<?= htmlspecialchars($config['titulo'], ENT_QUOTES) ?>')"
+                                class="group text-left bg-eggshell/30 hover:bg-white border border-denim/10 hover:border-cerulean/40 rounded-2xl p-5 transition-all hover:shadow-xl">
+                            <div class="flex items-start justify-between gap-4">
+                                <div class="w-12 h-12 rounded-xl bg-denim text-white flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+                                    <i class="fas <?= $config['icono'] ?> text-lg"></i>
                                 </div>
-                                <button type="button" onclick="agregarDisco()"
-                                        class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:brightness-110 transition-all">
-                                    <i class="fas fa-plus mr-1"></i> Disco
-                                </button>
+                                <i class="fas fa-arrow-right text-denim/30 group-hover:text-cerulean group-hover:translate-x-1 transition-all mt-3"></i>
                             </div>
-                            <div id="discos-container" class="space-y-3"></div>
-                        </div>
-
-                        <!-- Memorias -->
-                        <div class="bg-eggshell/20 border border-denim/10 rounded-2xl p-4 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <h4 class="text-xs font-black text-denim uppercase tracking-widest">Memorias</h4>
-                                    <p class="text-[9px] text-denim/50">Capacidad, tipo, slot y serial de cada módulo.</p>
-                                </div>
-                                <button type="button" onclick="agregarMemoria()"
-                                        class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:brightness-110 transition-all">
-                                    <i class="fas fa-plus mr-1"></i> Memoria
-                                </button>
-                            </div>
-                            <div id="memorias-container" class="space-y-3"></div>
-                        </div>
-
-                        <!-- Periféricos asociados -->
-                        <div class="bg-eggshell/20 border border-denim/10 rounded-2xl p-4 space-y-3">
-                            <div>
-                                <h4 class="text-xs font-black text-denim uppercase tracking-widest">Periféricos Asociados</h4>
-                                <p class="text-[9px] text-denim/50">Busca por tipo, activo fijo, serial o marca y agrega periféricos existentes.</p>
-                            </div>
-                            <div class="relative">
-                                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-denim/40 text-xs"></i>
-                                <input id="buscar-periferico" type="text" placeholder="Buscar periférico..."
-                                       class="w-full bg-white border border-denim/20 rounded-lg pl-10 pr-4 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                                <div id="resultados-perifericos" class="hidden absolute z-20 left-0 right-0 mt-2 bg-white border border-denim/20 rounded-xl shadow-2xl max-h-56 overflow-y-auto"></div>
-                            </div>
-                            <div id="perifericos-seleccionados" class="flex flex-wrap gap-2"></div>
-                        </div>
-                    </div>
-
-                    <!-- MONITOR -->
-                    <div class="spec-section hidden space-y-6" data-slugs="monitor">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tamaño (pulgadas)</label>
-                                <input name="monitor_tamano_pulgadas" type="number" step="0.1" min="0" placeholder="Ej: 21.5"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Entradas de Video Disponibles</label>
-                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                    <?php foreach (['VGA', 'HDMI', 'DisplayPort', 'DVI', 'USB-C'] as $entrada): ?>
-                                        <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
-                                            <input type="checkbox" name="monitor_entradas_video[]" value="<?= $entrada ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
-                                            <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $entrada ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- IMPRESORA -->
-                    <div class="spec-section hidden space-y-6" data-slugs="impresora">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Impresora</label>
-                                <select name="impresora_tipo" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                    <option value="">Seleccionar...</option>
-                                    <option value="Láser">Láser</option>
-                                    <option value="Inyección de tinta">Inyección de tinta</option>
-                                    <option value="Matricial">Matricial</option>
-                                    <option value="Térmica">Térmica</option>
-                                    <option value="Multifuncional">Multifuncional</option>
-                                </select>
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tecnología de Impresión</label>
-                                <select name="impresora_tecnologia" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                    <option value="">Seleccionar...</option>
-                                    <option value="Láser">Láser</option>
-                                    <option value="Inyección">Inyección</option>
-                                    <option value="Impacto">Impacto</option>
-                                    <option value="Térmica directa">Térmica directa</option>
-                                    <option value="Sublimación">Sublimación</option>
-                                </select>
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Velocidad (ppm)</label>
-                                <input name="impresora_velocidad_ppm" type="number" step="0.1" min="0" placeholder="Ej: 30"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Resolución (dpi)</label>
-                                <input name="impresora_resolucion_dpi" type="text" placeholder="Ej: 600 x 600"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tamaño de Papel Soportado</label>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <?php foreach (['A4', 'Carta', 'Oficio', 'Etiqueta', 'Personalizado'] as $papel): ?>
-                                        <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
-                                            <input type="checkbox" name="impresora_tamanos_papel[]" value="<?= $papel ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
-                                            <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $papel ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Conectividad</label>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <?php foreach (['USB', 'Ethernet', 'Wi-Fi', 'Bluetooth', 'Serial/Paralelo'] as $conexion): ?>
-                                        <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
-                                            <input type="checkbox" name="impresora_conectividad[]" value="<?= $conexion ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
-                                            <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $conexion ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ESCANER -->
-                    <div class="spec-section hidden space-y-6" data-slugs="escaner">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Escáner</label>
-                                <select name="escaner_tipo" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                    <option value="">Seleccionar...</option>
-                                    <option value="Plano">Plano</option>
-                                    <option value="Cama plana">Cama plana</option>
-                                    <option value="Alimentador automático">Alimentador automático</option>
-                                    <option value="Portátil">Portátil</option>
-                                    <option value="Código de barras">Código de barras</option>
-                                </select>
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Resolución (dpi)</label>
-                                <input name="escaner_resolucion_dpi" type="text" placeholder="Ej: 600 x 1200"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Velocidad (ppm)</label>
-                                <input name="escaner_velocidad_ppm" type="number" step="0.1" min="0" placeholder="Ej: 20"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tamaño Máximo de Papel</label>
-                                <select name="escaner_tamano_max_papel" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                    <option value="">Seleccionar...</option>
-                                    <option value="A4">A4</option>
-                                    <option value="Carta">Carta</option>
-                                    <option value="Oficio">Oficio</option>
-                                    <option value="Legal">Legal</option>
-                                    <option value="Personalizado">Personalizado</option>
-                                </select>
-                            </div>
-                            <div class="space-y-1.5 md:col-span-2">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Conectividad</label>
-                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                                    <?php foreach (['USB', 'Ethernet', 'WiFi', 'Bluetooth', 'Otro'] as $conexion): ?>
-                                        <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
-                                            <input type="checkbox" name="escaner_conectividad[]" value="<?= $conexion ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
-                                            <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $conexion ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- MUEBLES Y ENSERES -->
-                    <div class="spec-section hidden space-y-6" data-slugs="escritorio,silla,archivador,mobiliario_aula">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Material Predominante</label>
-                                <select name="material" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                    <option value="">Seleccionar...</option>
-                                    <option value="Madera">Madera</option>
-                                    <option value="Metal">Metal</option>
-                                    <option value="Polipropileno">Polipropileno</option>
-                                    <option value="Mixto">Mixto</option>
-                                </select>
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Color</label>
-                                <input name="color" type="text" placeholder="Ej: Negro / Nogal"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Dimensiones (cm)</label>
-                                <div class="grid grid-cols-3 gap-2">
-                                    <input name="dim_alto" type="number" step="0.1" min="0" placeholder="Alto"
-                                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                                    <input name="dim_ancho" type="number" step="0.1" min="0" placeholder="Ancho"
-                                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                                    <input name="dim_fondo" type="number" step="0.1" min="0" placeholder="Fondo"
-                                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                                </div>
-                                <p class="text-[9px] text-denim/50 ml-1">Alto × Ancho × Fondo</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- HERRAMIENTAS E INSUMOS -->
-                    <div class="spec-section hidden space-y-6" data-slugs="herramienta_electrica,herramienta_manual,equipo_campo,kit_operativo">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Alimentación</label>
-                                <select name="tipo_alimentacion" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                    <option value="">Seleccionar...</option>
-                                    <option value="Manual">Manual</option>
-                                    <option value="Eléctrica 110V">Eléctrica 110V</option>
-                                    <option value="Eléctrica 220V">Eléctrica 220V</option>
-                                    <option value="Batería">Batería</option>
-                                    <option value="Combustión">Combustión</option>
-                                </select>
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Potencia / Voltaje</label>
-                                <input name="potencia_voltaje" type="text" placeholder="Ej: 800W / 110V"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Unidad de Medida</label>
-                                <select name="unidad_medida" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                    <option value="">Seleccionar...</option>
-                                    <option value="Unidad">Unidad</option>
-                                    <option value="Kit">Kit</option>
-                                    <option value="Caja">Caja</option>
-                                </select>
-                            </div>
-                            <div class="space-y-1.5 md:col-span-3">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Accesorios</label>
-                                <textarea name="accesorios" rows="2" placeholder="Describe los accesorios incluidos"
-                                          class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- TEXTOS Y PUBLICACIONES -->
-                    <div class="spec-section hidden space-y-6" data-slugs="cartilla,libro,guia,material_didactico">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="space-y-1.5 md:col-span-2">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Título de la Obra</label>
-                                <input name="titulo_obra" type="text" placeholder="Ej: Cartilla de Matemáticas Nivel 1"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">ISBN o Referencia Editorial</label>
-                                <input name="isbn" type="text" placeholder="Ej: 978-958-0000-00-0"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Edición / Año</label>
-                                <input name="edicion_anio" type="text" placeholder="Ej: 3ra edición / 2024"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Cantidad en Stock (Bodega)</label>
-                                <input name="cantidad_stock" type="number" min="0" value="1"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                            <div class="space-y-1.5">
-                                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Estantería / Pasillo</label>
-                                <input name="estanteria_pasillo" type="text" placeholder="Ej: Estante A3 - Pasillo 2"
-                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <div class="flex justify-end space-x-3 pt-6 border-t border-denim/10">
-                    <button type="button" onclick="cerrarModalNuevoActivo()"
-                            class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-all">
-                        Cancelar
-                    </button>
-                    <button type="submit"
-                            class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
-                        <i class="fas fa-save mr-2"></i>
-                        Guardar Activo
-                    </button>
+                            <h3 class="text-sm font-black text-denim uppercase tracking-widest mt-5"><?= htmlspecialchars($config['titulo']) ?></h3>
+                            <p class="text-[10px] font-bold text-denim/50 mt-2 leading-relaxed"><?= htmlspecialchars($config['descripcion']) ?></p>
+                        </button>
+                    <?php endforeach; ?>
                 </div>
-            </form>
+            </div>
+
+            <!-- Paso 2: formulario propio de la categoría elegida -->
+            <div id="formularios-activo" class="hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <button type="button" onclick="volverSelectorCategoriaActivo()"
+                            class="inline-flex items-center space-x-2 text-[10px] font-black text-denim/60 hover:text-denim uppercase tracking-widest">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Cambiar categoría</span>
+                    </button>
+                    <span id="categoria-formulario-titulo" class="text-[10px] font-black text-cerulean uppercase tracking-widest"></span>
+                </div>
+
+                <?php foreach ($formulariosActivo as $clave => $config): ?>
+                    <form action="/inventario/fisico/guardar" method="POST" enctype="multipart/form-data"
+                          class="hidden space-y-8" data-form-categoria="<?= $clave ?>">
+                        <?= \App\Security\Csrf::field() ?>
+                        <input type="hidden" name="id_categoria" value="<?= (int) $config['id_categoria'] ?>" />
+
+                        <?php $renderDatosGenerales($clave, $config); ?>
+                        <?php $renderUbicacion(); ?>
+                        <?php $renderEstado(); ?>
+
+                        <section class="border-l-4 border-denim pl-6">
+                            <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">4. Especificaciones</h3>
+
+                            <?php if ($clave === 'tecnologia'): ?>
+                                <p data-role="sin-especificaciones" class="text-xs font-bold text-denim/50 bg-eggshell/40 border border-dashed border-denim/20 rounded-xl p-4">
+                                    Selecciona una subcategoría para desplegar los campos técnicos correspondientes.
+                                </p>
+
+                                <!-- COMPUTADOR -->
+                                <div class="spec-section hidden space-y-6" data-slugs="computador">
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Procesador</label>
+                                            <input name="procesador" type="text" placeholder="Ej: Intel Core i7 / Ryzen 5"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Sistema Operativo</label>
+                                            <input name="sistema_operativo" type="text" placeholder="Ej: Windows 11 Pro"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Computadora</label>
+                                            <select name="tipo_computadora"
+                                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Portátil">Portátil</option>
+                                                <option value="Desktop">Desktop</option>
+                                                <option value="Todo en Uno">Todo en Uno</option>
+                                                <option value="Servidor">Servidor</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-eggshell/20 border border-denim/10 rounded-2xl p-4 space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <h4 class="text-xs font-black text-denim uppercase tracking-widest">Discos</h4>
+                                                <p class="text-[9px] text-denim/50">Capacidad, unidad, tipo y serial de cada unidad.</p>
+                                            </div>
+                                            <button type="button" onclick="agregarDisco()"
+                                                    class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:brightness-110 transition-all">
+                                                <i class="fas fa-plus mr-1"></i> Disco
+                                            </button>
+                                        </div>
+                                        <div id="discos-container" class="space-y-3"></div>
+                                    </div>
+
+                                    <div class="bg-eggshell/20 border border-denim/10 rounded-2xl p-4 space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <h4 class="text-xs font-black text-denim uppercase tracking-widest">Memorias</h4>
+                                                <p class="text-[9px] text-denim/50">Capacidad, tipo, slot y serial de cada módulo.</p>
+                                            </div>
+                                            <button type="button" onclick="agregarMemoria()"
+                                                    class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:brightness-110 transition-all">
+                                                <i class="fas fa-plus mr-1"></i> Memoria
+                                            </button>
+                                        </div>
+                                        <div id="memorias-container" class="space-y-3"></div>
+                                    </div>
+
+                                    <div class="bg-eggshell/20 border border-denim/10 rounded-2xl p-4 space-y-3">
+                                        <div>
+                                            <h4 class="text-xs font-black text-denim uppercase tracking-widest">Periféricos Asociados</h4>
+                                            <p class="text-[9px] text-denim/50">Busca por tipo, activo fijo, serial o marca y agrega periféricos existentes.</p>
+                                        </div>
+                                        <div class="relative">
+                                            <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-denim/40 text-xs"></i>
+                                            <input id="buscar-periferico" type="text" placeholder="Buscar periférico..."
+                                                   class="w-full bg-white border border-denim/20 rounded-lg pl-10 pr-4 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                            <div id="resultados-perifericos" class="hidden absolute z-20 left-0 right-0 mt-2 bg-white border border-denim/20 rounded-xl shadow-2xl max-h-56 overflow-y-auto"></div>
+                                        </div>
+                                        <div id="perifericos-seleccionados" class="flex flex-wrap gap-2"></div>
+                                    </div>
+                                </div>
+
+                                <!-- MONITOR -->
+                                <div class="spec-section hidden space-y-6" data-slugs="monitor">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tamaño (pulgadas)</label>
+                                            <input name="monitor_tamano_pulgadas" type="number" step="0.1" min="0" placeholder="Ej: 21.5"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Entradas de Video Disponibles</label>
+                                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                                <?php foreach (['VGA', 'HDMI', 'DisplayPort', 'DVI', 'USB-C'] as $entrada): ?>
+                                                    <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                                                        <input type="checkbox" name="monitor_entradas_video[]" value="<?= $entrada ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
+                                                        <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $entrada ?></span>
+                                                    </label>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- IMPRESORA -->
+                                <div class="spec-section hidden space-y-6" data-slugs="impresora">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Impresora</label>
+                                            <select name="impresora_tipo" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Láser">Láser</option>
+                                                <option value="Inyección de tinta">Inyección de tinta</option>
+                                                <option value="Matricial">Matricial</option>
+                                                <option value="Térmica">Térmica</option>
+                                                <option value="Multifuncional">Multifuncional</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tecnología de Impresión</label>
+                                            <select name="impresora_tecnologia" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Láser">Láser</option>
+                                                <option value="Inyección">Inyección</option>
+                                                <option value="Impacto">Impacto</option>
+                                                <option value="Térmica directa">Térmica directa</option>
+                                                <option value="Sublimación">Sublimación</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Velocidad (ppm)</label>
+                                            <input name="impresora_velocidad_ppm" type="number" step="0.1" min="0" placeholder="Ej: 30"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Resolución (dpi)</label>
+                                            <input name="impresora_resolucion_dpi" type="text" placeholder="Ej: 600 x 600"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tamaño de Papel Soportado</label>
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <?php foreach (['A4', 'Carta', 'Oficio', 'Etiqueta', 'Personalizado'] as $papel): ?>
+                                                    <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                                                        <input type="checkbox" name="impresora_tamanos_papel[]" value="<?= $papel ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
+                                                        <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $papel ?></span>
+                                                    </label>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Conectividad</label>
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <?php foreach (['USB', 'Ethernet', 'Wi-Fi', 'Bluetooth', 'Serial/Paralelo'] as $conexion): ?>
+                                                    <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                                                        <input type="checkbox" name="impresora_conectividad[]" value="<?= $conexion ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
+                                                        <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $conexion ?></span>
+                                                    </label>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- ESCANER -->
+                                <div class="spec-section hidden space-y-6" data-slugs="escaner">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Escáner</label>
+                                            <select name="escaner_tipo" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Plano">Plano</option>
+                                                <option value="Cama plana">Cama plana</option>
+                                                <option value="Alimentador automático">Alimentador automático</option>
+                                                <option value="Portátil">Portátil</option>
+                                                <option value="Código de barras">Código de barras</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Resolución (dpi)</label>
+                                            <input name="escaner_resolucion_dpi" type="text" placeholder="Ej: 600 x 1200"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Velocidad (ppm)</label>
+                                            <input name="escaner_velocidad_ppm" type="number" step="0.1" min="0" placeholder="Ej: 20"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tamaño Máximo de Papel</label>
+                                            <select name="escaner_tamano_max_papel" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="A4">A4</option>
+                                                <option value="Carta">Carta</option>
+                                                <option value="Oficio">Oficio</option>
+                                                <option value="Legal">Legal</option>
+                                                <option value="Personalizado">Personalizado</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Conectividad</label>
+                                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                                <?php foreach (['USB', 'Ethernet', 'WiFi', 'Bluetooth', 'Otro'] as $conexion): ?>
+                                                    <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                                                        <input type="checkbox" name="escaner_conectividad[]" value="<?= $conexion ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
+                                                        <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $conexion ?></span>
+                                                    </label>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TECLADO, MOUSE, VIDEO BEAM, CAMARA, AUDIO Y PARLANTE -->
+                                <div class="spec-section hidden space-y-6" data-slugs="teclado,mouse,video_beam,camara_video,videograbadora_audio,parlante">
+                                    <div class="space-y-1.5">
+                                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Especificaciones adicionales</label>
+                                        <textarea name="especificaciones_adicionales" rows="3" placeholder="Conectividad, tipo de cable, resolución, potencia o cualquier detalle relevante"
+                                                  class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
+                                    </div>
+                                </div>
+
+                            <?php elseif ($clave === 'muebles'): ?>
+                                <div class="space-y-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Material Predominante</label>
+                                            <select name="material" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Madera">Madera</option>
+                                                <option value="Metal">Metal</option>
+                                                <option value="Polipropileno">Polipropileno</option>
+                                                <option value="Mixto">Mixto</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Color</label>
+                                            <input name="color" type="text" placeholder="Ej: Negro / Nogal"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Dimensiones (cm)</label>
+                                            <div class="grid grid-cols-3 gap-2">
+                                                <input name="dim_alto" type="number" step="0.1" min="0" placeholder="Alto"
+                                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                                <input name="dim_ancho" type="number" step="0.1" min="0" placeholder="Ancho"
+                                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                                <input name="dim_fondo" type="number" step="0.1" min="0" placeholder="Fondo"
+                                                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                            </div>
+                                            <p class="text-[9px] text-denim/50 ml-1">Alto × Ancho × Fondo</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            <?php elseif ($clave === 'herramientas'): ?>
+                                <div class="space-y-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Alimentación</label>
+                                            <select name="tipo_alimentacion" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Manual">Manual</option>
+                                                <option value="Eléctrica 110V">Eléctrica 110V</option>
+                                                <option value="Eléctrica 220V">Eléctrica 220V</option>
+                                                <option value="Batería">Batería</option>
+                                                <option value="Combustión">Combustión</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Potencia / Voltaje</label>
+                                            <input name="potencia_voltaje" type="text" placeholder="Ej: 800W / 110V"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Unidad de Medida</label>
+                                            <select name="unidad_medida" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Unidad">Unidad</option>
+                                                <option value="Kit">Kit</option>
+                                                <option value="Caja">Caja</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5 md:col-span-3">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Accesorios</label>
+                                            <textarea name="accesorios" rows="2" placeholder="Describe los accesorios incluidos"
+                                                      class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            <?php elseif ($clave === 'textos'): ?>
+                                <div class="space-y-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Título de la Obra</label>
+                                            <input name="titulo_obra" type="text" placeholder="Ej: Cartilla de Matemáticas Nivel 1"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">ISBN o Referencia Editorial</label>
+                                            <input name="isbn" type="text" placeholder="Ej: 978-958-0000-00-0"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Edición / Año</label>
+                                            <input name="edicion_anio" type="text" placeholder="Ej: 3ra edición / 2024"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Cantidad en Stock (Bodega)</label>
+                                            <input name="cantidad_stock" type="number" min="0" value="1"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Estantería / Pasillo</label>
+                                            <input name="estanteria_pasillo" type="text" placeholder="Ej: Estante A3 - Pasillo 2"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                            <?php else: ?>
+                                <div class="space-y-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Capacidad / Tamaño</label>
+                                            <input name="capacidad" type="text" placeholder="Ej: 300 L / 18 pulgadas"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Voltaje / Potencia</label>
+                                            <input name="voltaje" type="text" placeholder="Ej: 110V / 1200W"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Color</label>
+                                            <input name="color" type="text" placeholder="Ej: Blanco / Acero"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Dimensiones</label>
+                                            <input name="dimensiones" type="text" placeholder="Ej: 70 x 70 x 180 cm"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Accesorios</label>
+                                            <textarea name="accesorios" rows="2" placeholder="Describe los accesorios incluidos"
+                                                      class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </section>
+
+                        <div class="flex justify-end space-x-3 pt-6 border-t border-denim/10">
+                            <button type="button" onclick="cerrarModalNuevoActivo()"
+                                    class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-all">
+                                Cancelar
+                            </button>
+                            <button type="submit"
+                                    class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                                <i class="fas fa-save mr-2"></i>
+                                Guardar <?= htmlspecialchars($config['titulo']) ?>
+                            </button>
+                        </div>
+                    </form>
+                <?php endforeach; ?>
+            </div>
         </div>
     </div>
 </div>
@@ -544,17 +684,14 @@
     let perifericosResultados = {};
     let temporizadorPeriferico = null;
 
-    const selectCategoria = document.getElementById('select-categoria');
-    const selectSubcategoria = document.getElementById('select-subcategoria');
-    const selectMarca = document.getElementById('select-marca');
-    const selectModelo = document.getElementById('select-modelo');
-    const inputModeloNuevo = document.getElementById('input-modelo-nuevo');
-    const selectSede = document.getElementById('select-sede');
-    const selectMunicipio = document.getElementById('select-municipio');
-    const selectEstado = document.getElementById('select-estado');
-    const inputMotivo = document.getElementById('input-motivo');
-    const ayudaMotivo = document.getElementById('ayuda-motivo');
-    const sinEspecificaciones = document.getElementById('sin-especificaciones');
+    const modal = document.getElementById('modalNuevoActivo');
+    const selectorCategoria = document.getElementById('selector-categoria-activo');
+    const contenedorFormularios = document.getElementById('formularios-activo');
+    const tituloFormulario = document.getElementById('categoria-formulario-titulo');
+
+    function obtenerFormularios() {
+        return Array.from(document.querySelectorAll('form[data-form-categoria]'));
+    }
 
     function escapeHtmlActivo(valor) {
         return String(valor ?? '').replace(/[&<>"']/g, function (caracter) {
@@ -568,26 +705,17 @@
         });
     }
 
-    function filtrarSubcategorias() {
-        const categoria = selectCategoria.value;
-
-        Array.from(selectSubcategoria.options).forEach(function (opcion) {
-            if (!opcion.value) return;
-            const coincide = opcion.dataset.categoria === categoria;
-            opcion.hidden = !coincide;
-            opcion.disabled = !coincide;
-            opcion.style.display = coincide ? '' : 'none';
-        });
-
-        selectSubcategoria.value = '';
-        actualizarSeccionEspecifica('');
-    }
-
-    function actualizarSeccionEspecifica(slug) {
+    function actualizarSeccionEspecifica(form, slug) {
         let haySeccion = false;
 
-        document.querySelectorAll('.spec-section').forEach(function (seccion) {
-            const slugs = (seccion.dataset.slugs || '').split(',').map(function (item) {
+        form.querySelectorAll('.spec-section').forEach(function (seccion) {
+            const slugsAttr = seccion.dataset.slugs;
+
+            if (slugsAttr === undefined) {
+                return;
+            }
+
+            const slugs = slugsAttr.split(',').map(function (item) {
                 return item.trim();
             });
             const visible = slug !== '' && slugs.includes(slug);
@@ -600,16 +728,28 @@
             if (visible) haySeccion = true;
         });
 
-        sinEspecificaciones.classList.toggle('hidden', haySeccion);
+        const sinEspecificaciones = form.querySelector('[data-role="sin-especificaciones"]');
+        if (sinEspecificaciones) {
+            sinEspecificaciones.classList.toggle('hidden', haySeccion);
+        }
     }
 
-    function actualizarMotivo() {
+    function actualizarMotivo(form) {
+        const selectEstado = form.querySelector('[data-role="estado"]');
+        const inputMotivo = form.querySelector('[data-role="motivo"]');
+        const ayudaMotivo = form.querySelector('[data-role="ayuda-motivo"]');
+
+        if (!selectEstado || !inputMotivo || !ayudaMotivo) return;
+
         const requiere = selectEstado.value !== '1';
         inputMotivo.required = requiere;
         ayudaMotivo.classList.toggle('hidden', !requiere);
     }
 
-    function actualizarModeloNuevo() {
+    function actualizarModeloNuevo(form) {
+        const selectModelo = form.querySelector('[data-role="modelo"]');
+        const inputModeloNuevo = form.querySelector('[data-role="modelo-nuevo"]');
+
         if (!selectModelo || !inputModeloNuevo) return;
 
         const esNuevo = selectModelo.value === 'nuevo';
@@ -621,7 +761,10 @@
         }
     }
 
-    function filtrarModelos() {
+    function filtrarModelos(form) {
+        const selectMarca = form.querySelector('[data-role="marca"]');
+        const selectModelo = form.querySelector('[data-role="modelo"]');
+
         if (!selectModelo || !selectMarca) return;
 
         const marca = selectMarca.value;
@@ -638,7 +781,154 @@
             selectModelo.value = '';
         }
 
-        actualizarModeloNuevo();
+        actualizarModeloNuevo(form);
+    }
+
+    function actualizarZonas(form) {
+        const selectSede = form.querySelector('[data-role="sede"]');
+        const selectMunicipio = form.querySelector('[data-role="municipio"]');
+        const selectZona = form.querySelector('[data-role="zona"]');
+        const panelNuevaSede = form.querySelector('[data-role="panel-nueva-sede"]');
+        const panelNuevaZona = form.querySelector('[data-role="panel-nueva-zona"]');
+        const inputNuevaSede = form.querySelector('[data-role="nueva-sede"]');
+        const inputNuevaZona = form.querySelector('[data-role="nueva-zona"]');
+
+        if (!selectSede || !selectZona) return;
+
+        const esNuevaSede = selectSede.value === 'nueva';
+        const sedeId = esNuevaSede ? '' : selectSede.value;
+
+        if (selectZona.options[0] && selectZona.options[0].value === '') {
+            selectZona.options[0].textContent = (sedeId !== '' || esNuevaSede)
+                ? 'Seleccionar...'
+                : 'Selecciona primero la sede...';
+        }
+
+        if (panelNuevaSede && inputNuevaSede) {
+            panelNuevaSede.classList.toggle('hidden', !esNuevaSede);
+            inputNuevaSede.required = esNuevaSede;
+        }
+
+        if (!esNuevaSede && selectMunicipio) {
+            const opcionSede = selectSede.selectedOptions[0];
+            if (opcionSede && opcionSede.dataset.municipio) {
+                selectMunicipio.value = opcionSede.dataset.municipio;
+            }
+        }
+
+        Array.from(selectZona.options).forEach(function (opcion) {
+            if (!opcion.value || opcion.value === 'nueva') return;
+            const coincide = sedeId !== '' && opcion.dataset.sede === sedeId;
+            opcion.hidden = !coincide;
+            opcion.disabled = !coincide;
+        });
+
+        const opcionNuevaZona = Array.from(selectZona.options).find(function (opcion) {
+            return opcion.value === 'nueva';
+        });
+
+        if (opcionNuevaZona) {
+            opcionNuevaZona.hidden = sedeId === '' && !esNuevaSede;
+            opcionNuevaZona.disabled = sedeId === '' && !esNuevaSede;
+        }
+
+        if (esNuevaSede) {
+            selectZona.value = 'nueva';
+            selectZona.disabled = true;
+        } else {
+            selectZona.disabled = sedeId === '';
+            if (selectZona.selectedOptions[0] && selectZona.selectedOptions[0].disabled) {
+                selectZona.value = '';
+            }
+        }
+
+        const crearZona = esNuevaSede || (!selectZona.disabled && selectZona.value === 'nueva');
+
+        if (panelNuevaZona && inputNuevaZona) {
+            panelNuevaZona.classList.toggle('hidden', !crearZona);
+            inputNuevaZona.required = crearZona;
+            if (!crearZona) {
+                inputNuevaZona.value = '';
+            }
+        }
+    }
+
+    function agregarPeriferico(periferico) {
+        if (!periferico) return;
+
+        const contenedor = document.getElementById('perifericos-seleccionados');
+        if (!contenedor) return;
+
+        const existente = contenedor.querySelector('input[value="' + periferico.id + '"]');
+        if (existente) return;
+
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center space-x-2 bg-cerulean/10 border border-cerulean/30 rounded-lg px-3 py-2';
+        chip.innerHTML = `
+            <span class="text-[10px] font-black text-denim">${escapeHtmlActivo(periferico.nombre_activo)} <span class="text-denim/50">(${escapeHtmlActivo(periferico.codigo || periferico.serial || 'sin código')})</span></span>
+            <button type="button" class="text-red-500 hover:text-red-700" title="Quitar">
+                <i class="fas fa-times text-[10px]"></i>
+            </button>
+        `;
+
+        const oculto = document.createElement('input');
+        oculto.type = 'hidden';
+        oculto.name = 'perifericos[]';
+        oculto.value = periferico.id;
+        chip.appendChild(oculto);
+
+        chip.querySelector('button').addEventListener('click', function () {
+            chip.remove();
+        });
+
+        contenedor.appendChild(chip);
+    }
+
+    function buscarPerifericos(termino) {
+        const resultados = document.getElementById('resultados-perifericos');
+        if (!resultados) return;
+
+        if (termino.length < 2) {
+            resultados.classList.add('hidden');
+            resultados.innerHTML = '';
+            return;
+        }
+
+        fetch('/inventario/fisico/buscar-perifericos?q=' + encodeURIComponent(termino))
+            .then(function (respuesta) { return respuesta.json(); })
+            .then(function (datos) {
+                perifericosResultados = {};
+                resultados.innerHTML = '';
+
+                if (!Array.isArray(datos) || datos.length === 0) {
+                    resultados.innerHTML = '<p class="p-4 text-xs font-bold text-denim/50">Sin resultados.</p>';
+                    resultados.classList.remove('hidden');
+                    return;
+                }
+
+                datos.forEach(function (periferico) {
+                    perifericosResultados[periferico.id] = periferico;
+                    const boton = document.createElement('button');
+                    boton.type = 'button';
+                    boton.className = 'w-full text-left px-4 py-3 hover:bg-eggshell/60 transition-all border-b border-denim/5 last:border-0';
+                    boton.innerHTML = `
+                        <p class="text-xs font-black text-denim">${escapeHtmlActivo(periferico.nombre_activo)}</p>
+                        <p class="text-[9px] font-bold text-denim/50 uppercase tracking-wider">${escapeHtmlActivo(periferico.codigo || 'Sin código')} • ${escapeHtmlActivo(periferico.serial || 'Sin serial')} • ${escapeHtmlActivo(periferico.nombre_categoria || 'Sin categoría')}</p>
+                    `;
+                    boton.addEventListener('click', function () {
+                        agregarPeriferico(perifericosResultados[periferico.id]);
+                        resultados.classList.add('hidden');
+                        document.getElementById('buscar-periferico').value = '';
+                    });
+                    resultados.appendChild(boton);
+                });
+
+                resultados.classList.remove('hidden');
+            })
+            .catch(function () {
+                resultados.innerHTML = '<p class="p-4 text-xs font-bold text-red-500">No fue posible buscar periféricos.</p>';
+                resultados.classList.remove('hidden');
+            });
     }
 
     function crearFilaDisco() {
@@ -733,124 +1023,112 @@
         if (contenedor) contenedor.appendChild(crearFilaMemoria());
     };
 
-    function agregarPeriferico(periferico) {
-        if (!periferico) return;
+    window.seleccionarFormularioActivo = function (clave, titulo) {
+        if (!selectorCategoria || !contenedorFormularios) return;
 
-        const contenedor = document.getElementById('perifericos-seleccionados');
-        const existente = contenedor.querySelector('input[value="' + periferico.id + '"]');
-        if (existente) return;
+        selectorCategoria.classList.add('hidden');
+        contenedorFormularios.classList.remove('hidden');
 
-        const chip = document.createElement('div');
-        chip.className = 'flex items-center space-x-2 bg-cerulean/10 border border-cerulean/30 rounded-lg px-3 py-2';
-        chip.innerHTML = `
-            <span class="text-[10px] font-black text-denim">${escapeHtmlActivo(periferico.nombre_activo)} <span class="text-denim/50">(${escapeHtmlActivo(periferico.codigo || periferico.serial || 'sin código')})</span></span>
-            <button type="button" class="text-red-500 hover:text-red-700" title="Quitar">
-                <i class="fas fa-times text-[10px]"></i>
-            </button>
-        `;
-
-        const oculto = document.createElement('input');
-        oculto.type = 'hidden';
-        oculto.name = 'perifericos[]';
-        oculto.value = periferico.id;
-        chip.appendChild(oculto);
-
-        chip.querySelector('button').addEventListener('click', function () {
-            chip.remove();
+        obtenerFormularios().forEach(function (form) {
+            form.classList.toggle('hidden', form.dataset.formCategoria !== clave);
         });
 
-        contenedor.appendChild(chip);
-    }
-
-    function buscarPerifericos(termino) {
-        const resultados = document.getElementById('resultados-perifericos');
-        if (!resultados) return;
-
-        if (termino.length < 2) {
-            resultados.classList.add('hidden');
-            resultados.innerHTML = '';
-            return;
+        if (tituloFormulario) {
+            tituloFormulario.textContent = titulo;
         }
 
-        fetch('/inventario/fisico/buscar-perifericos?q=' + encodeURIComponent(termino))
-            .then(function (respuesta) { return respuesta.json(); })
-            .then(function (datos) {
-                perifericosResultados = {};
-                resultados.innerHTML = '';
+        const scroll = modal ? modal.querySelector('.modal-scrollbar') : null;
+        if (scroll) scroll.scrollTop = 0;
+    };
 
-                if (!Array.isArray(datos) || datos.length === 0) {
-                    resultados.innerHTML = '<p class="p-4 text-xs font-bold text-denim/50">Sin resultados.</p>';
-                    resultados.classList.remove('hidden');
-                    return;
-                }
+    window.volverSelectorCategoriaActivo = function () {
+        if (!selectorCategoria || !contenedorFormularios) return;
 
-                datos.forEach(function (periferico) {
-                    perifericosResultados[periferico.id] = periferico;
-                    const boton = document.createElement('button');
-                    boton.type = 'button';
-                    boton.className = 'w-full text-left px-4 py-3 hover:bg-eggshell/60 transition-all border-b border-denim/5 last:border-0';
-                    boton.innerHTML = `
-                        <p class="text-xs font-black text-denim">${escapeHtmlActivo(periferico.nombre_activo)}</p>
-                        <p class="text-[9px] font-bold text-denim/50 uppercase tracking-wider">${escapeHtmlActivo(periferico.codigo || 'Sin código')} • ${escapeHtmlActivo(periferico.serial || 'Sin serial')} • ${escapeHtmlActivo(periferico.nombre_categoria || 'Sin categoría')}</p>
-                    `;
-                    boton.addEventListener('click', function () {
-                        agregarPeriferico(perifericosResultados[periferico.id]);
-                        resultados.classList.add('hidden');
-                        document.getElementById('buscar-periferico').value = '';
-                    });
-                    resultados.appendChild(boton);
-                });
+        selectorCategoria.classList.remove('hidden');
+        contenedorFormularios.classList.add('hidden');
 
-                resultados.classList.remove('hidden');
-            })
-            .catch(function () {
-                resultados.innerHTML = '<p class="p-4 text-xs font-bold text-red-500">No fue posible buscar periféricos.</p>';
-                resultados.classList.remove('hidden');
+        obtenerFormularios().forEach(function (form) {
+            form.classList.add('hidden');
+        });
+
+        if (tituloFormulario) {
+            tituloFormulario.textContent = '';
+        }
+    };
+
+    window.abrirModalNuevoActivo = function () {
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        window.volverSelectorCategoriaActivo();
+    };
+
+    window.cerrarModalNuevoActivo = function () {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        window.volverSelectorCategoriaActivo();
+    };
+
+    obtenerFormularios().forEach(function (form) {
+        const selectSubcategoria = form.querySelector('[data-role="subcategoria"]');
+        const selectMarca = form.querySelector('[data-role="marca"]');
+        const selectModelo = form.querySelector('[data-role="modelo"]');
+        const selectSede = form.querySelector('[data-role="sede"]');
+        const selectZona = form.querySelector('[data-role="zona"]');
+        const selectEstado = form.querySelector('[data-role="estado"]');
+        const inputBuscarPeriferico = form.querySelector('#buscar-periferico');
+
+        if (selectSubcategoria) {
+            selectSubcategoria.addEventListener('change', function () {
+                const opcion = selectSubcategoria.selectedOptions[0];
+                actualizarSeccionEspecifica(form, opcion ? (opcion.dataset.slug || '') : '');
             });
-    }
+        }
 
-    if (selectCategoria) {
-        selectCategoria.addEventListener('change', filtrarSubcategorias);
-    }
+        if (selectMarca) {
+            selectMarca.addEventListener('change', function () {
+                filtrarModelos(form);
+            });
+        }
 
-    if (selectSubcategoria) {
-        selectSubcategoria.addEventListener('change', function () {
-            const opcion = selectSubcategoria.selectedOptions[0];
-            actualizarSeccionEspecifica(opcion ? (opcion.dataset.slug || '') : '');
-        });
-    }
+        if (selectModelo) {
+            selectModelo.addEventListener('change', function () {
+                actualizarModeloNuevo(form);
+            });
+        }
 
-    if (selectMarca) {
-        selectMarca.addEventListener('change', filtrarModelos);
-    }
+        if (selectSede) {
+            selectSede.addEventListener('change', function () {
+                actualizarZonas(form);
+            });
+        }
 
-    if (selectModelo) {
-        selectModelo.addEventListener('change', actualizarModeloNuevo);
-    }
+        if (selectZona) {
+            selectZona.addEventListener('change', function () {
+                actualizarZonas(form);
+            });
+        }
 
-    if (selectSede) {
-        selectSede.addEventListener('change', function () {
-            const opcion = selectSede.selectedOptions[0];
-            if (opcion && opcion.dataset.municipio) {
-                selectMunicipio.value = opcion.dataset.municipio;
-            }
-        });
-    }
+        if (selectEstado) {
+            selectEstado.addEventListener('change', function () {
+                actualizarMotivo(form);
+            });
+        }
 
-    if (selectEstado) {
-        selectEstado.addEventListener('change', actualizarMotivo);
-    }
+        if (inputBuscarPeriferico) {
+            inputBuscarPeriferico.addEventListener('input', function (evento) {
+                clearTimeout(temporizadorPeriferico);
+                const termino = evento.target.value.trim();
+                temporizadorPeriferico = setTimeout(function () {
+                    buscarPerifericos(termino);
+                }, 250);
+            });
+        }
 
-    const inputBuscarPeriferico = document.getElementById('buscar-periferico');
-    if (inputBuscarPeriferico) {
-        inputBuscarPeriferico.addEventListener('input', function (evento) {
-            clearTimeout(temporizadorPeriferico);
-            const termino = evento.target.value.trim();
-            temporizadorPeriferico = setTimeout(function () {
-                buscarPerifericos(termino);
-            }, 250);
-        });
-    }
+        actualizarZonas(form);
+        actualizarMotivo(form);
+        filtrarModelos(form);
+        actualizarSeccionEspecifica(form, '');
+    });
 
     document.addEventListener('click', function (evento) {
         const resultados = document.getElementById('resultados-perifericos');
@@ -860,12 +1138,7 @@
         }
     });
 
-    // Estado inicial: una fila de disco y una de memoria para orientar el registro.
-    filtrarSubcategorias();
     window.agregarDisco();
     window.agregarMemoria();
-    actualizarSeccionEspecifica('');
-    actualizarMotivo();
-    filtrarModelos();
 })();
 </script>

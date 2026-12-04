@@ -97,6 +97,7 @@ $iconosSubcategoria = [
                         $slug = $fisico['subcategoria_slug'] ?? '';
                         $icono = $iconosSubcategoria[$slug] ?? 'fa-box';
                         $ubicacionPartes = array_filter([
+                            $fisico['zona_nombre'] ?? null,
                             $fisico['piso_nombre'] ?? null,
                             $fisico['area_nombre'] ?? null,
                         ]);
@@ -172,14 +173,6 @@ $iconosSubcategoria = [
 </div>
 
 <script>
-function abrirModalNuevoActivo() {
-    document.getElementById('modalNuevoActivo').classList.remove('hidden');
-}
-
-function cerrarModalNuevoActivo() {
-    document.getElementById('modalNuevoActivo').classList.add('hidden');
-}
-
 function cerrarDetalleActivo() {
     document.getElementById('modalDetalleActivo').classList.add('hidden');
 }
@@ -245,6 +238,7 @@ function verDetalleActivo(fisico) {
     const ubicacion = [
         filaDetalle('Sede / Centro', fisico.sede_nombre),
         filaDetalle('Municipio o ciudad', fisico.municipio_nombre),
+        filaDetalle('Zona / Ubicación', fisico.zona_nombre),
         filaDetalle('Piso', fisico.piso_nombre),
         filaDetalle('Área', fisico.area_nombre),
     ].join('');

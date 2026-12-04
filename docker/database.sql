@@ -38,6 +38,7 @@ DROP TABLE IF EXISTS `configuracion`;
 DROP TABLE IF EXISTS `bitacora`;
 DROP TABLE IF EXISTS `usuarios`;
 DROP TABLE IF EXISTS `intentos_login`;
+DROP TABLE IF EXISTS `sedes_zonas`;
 DROP TABLE IF EXISTS `sedes`;
 DROP TABLE IF EXISTS `roles`;
 DROP TABLE IF EXISTS `alquiler`;
@@ -240,6 +241,7 @@ CREATE TABLE `inventario_fisico` (
   `id_municipio` int DEFAULT NULL,
   `id_piso` int DEFAULT NULL,
   `id_area` int DEFAULT NULL,
+  `id_zona` int DEFAULT NULL,
   `motivo_cambio` varchar(255) DEFAULT NULL,
   `observaciones` text,
   `foto` varchar(255) DEFAULT NULL,
@@ -278,6 +280,7 @@ CREATE TABLE `inventario_fisico` (
   KEY `idx_inventario_municipio` (`id_municipio`),
   KEY `idx_inventario_piso` (`id_piso`),
   KEY `idx_inventario_area` (`id_area`),
+  KEY `idx_inventario_zona` (`id_zona`),
   KEY `inventario_fisico_marca_FK` (`marca`),
   KEY `idx_inventario_modelo` (`id_modelo`),
   KEY `inventario_fisico_inventario_FK` (`id_inventario`),
@@ -290,7 +293,8 @@ CREATE TABLE `inventario_fisico` (
   CONSTRAINT `inventario_fisico_sede_FK` FOREIGN KEY (`id_sede`) REFERENCES `sedes` (`id`) ON DELETE SET NULL,
   CONSTRAINT `inventario_fisico_municipio_FK` FOREIGN KEY (`id_municipio`) REFERENCES `cat_municipios` (`id_municipio`) ON DELETE SET NULL,
   CONSTRAINT `inventario_fisico_piso_FK` FOREIGN KEY (`id_piso`) REFERENCES `cat_pisos` (`id_piso`) ON DELETE SET NULL,
-  CONSTRAINT `inventario_fisico_area_FK` FOREIGN KEY (`id_area`) REFERENCES `cat_areas` (`id_area`) ON DELETE SET NULL
+  CONSTRAINT `inventario_fisico_area_FK` FOREIGN KEY (`id_area`) REFERENCES `cat_areas` (`id_area`) ON DELETE SET NULL,
+  CONSTRAINT `inventario_fisico_zona_FK` FOREIGN KEY (`id_zona`) REFERENCES `sedes_zonas` (`id_zona`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table structure for table `inventario_atributos`
@@ -421,6 +425,20 @@ CREATE TABLE `sedes` (
   KEY `sedes_municipio_FK` (`id_municipio`),
   CONSTRAINT `sedes_municipio_FK` FOREIGN KEY (`id_municipio`) REFERENCES `cat_municipios` (`id_municipio`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `sedes_zonas`
+--
+
+CREATE TABLE `sedes_zonas` (
+  `id_zona` int NOT NULL AUTO_INCREMENT,
+  `id_sede` int NOT NULL,
+  `nombre` varchar(100) NOT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id_zona`),
+  UNIQUE KEY `uq_sede_zona` (`id_sede`, `nombre`),
+  KEY `sedes_zonas_sede_FK` (`id_sede`),
+  CONSTRAINT `sedes_zonas_sede_FK` FOREIGN KEY (`id_sede`) REFERENCES `sedes` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table structure for table `usuarios`
 --
@@ -704,11 +722,13 @@ INSERT INTO `inventario` VALUES (1,'Laptop Desarrollo',1,1,1,1,'2025-01-17 00:00
 --
 INSERT INTO `marca` VALUES (1,'ASUS'),(2,'HP'),(3,'DELL'),(4,'LENOVO'),(5,'EPSON'),(6,'CANON'),(7,'SAMSUNG'),(8,'LOGITECH'),(9,'GENERICO');
 --
-INSERT INTO `categorias_equipos` VALUES (1,'Computadores','Equipos de computo de escritorio y portatiles'),(2,'Redes','Equipos de red y comunicaciones'),(3,'Perifericos','Dispositivos de entrada y salida'),(4,'Seguridad','Equipos de seguridad electronica'),(5,'Energia','Equipos de respaldo y energia'),(6,'Tecnologia e Infraestructura','Computadores, monitores, impresoras y escaneres'),(7,'Muebles y Enseres','Mobiliario de oficina, aulas y almacenamiento'),(8,'Herramientas e Insumos','Herramientas manuales, electricas y kits operativos'),(9,'Textos y Publicaciones','Cartillas, libros, guias y material didactico');
+INSERT INTO `categorias_equipos` VALUES (1,'Computadores','Equipos de computo de escritorio y portatiles'),(2,'Redes','Equipos de red y comunicaciones'),(3,'Perifericos','Dispositivos de entrada y salida'),(4,'Seguridad','Equipos de seguridad electronica'),(5,'Energia','Equipos de respaldo y energia'),(6,'Tecnología','Computadores, impresoras, monitores, periféricos y equipos audiovisuales'),(7,'Muebles','Sillas, escritorios, archivadores y mobiliario de aula'),(8,'Herramientas','Herramientas eléctricas, manuales, equipos de campo y kits operativos'),(9,'Textos','Cartillas, libros, guías y material didáctico'),(10,'Enseres','Neveras, ventiladores, aires acondicionados y electrodomésticos');
 --
 INSERT INTO `estado_inventario` VALUES (1,'DISPONIBLE'),(2,'NO DISPONIBLE'),(3,'MANTENIMIENTO'),(4,'ALQUILER'),(5,'PRESTAMO'),(6,'EN USO'),(7,'DADO DE BAJA');
 --
-INSERT INTO `subcategorias_equipos` VALUES (1,6,'Computador','computador'),(2,6,'Monitor','monitor'),(3,6,'Impresora','impresora'),(4,6,'Escaner','escaner'),(5,7,'Escritorios y Mesas','escritorio'),(6,7,'Sillas y Asientos','silla'),(7,7,'Archivadores y Estanterias','archivador'),(8,7,'Mobiliario de Aula','mobiliario_aula'),(9,8,'Herramienta Electrica/Inalambrica','herramienta_electrica'),(10,8,'Herramienta Manual','herramienta_manual'),(11,8,'Equipos de Campo/Jardineria','equipo_campo'),(12,8,'Kits Operativos','kit_operativo'),(13,9,'Cartillas Pedagogicas','cartilla'),(14,9,'Libros Institucionales','libro'),(15,9,'Guias de Estudio','guia'),(16,9,'Material Didactico','material_didactico');
+INSERT INTO `subcategorias_equipos` VALUES (1,6,'Computador','computador'),(2,6,'Impresora','impresora'),(3,6,'Monitor','monitor'),(4,6,'Scanner','escaner'),(5,7,'Escritorio y mesa','escritorio'),(6,7,'Sillas y asientos','silla'),(7,7,'Archivador y estantería','archivador'),(8,7,'Mueble de aula','mobiliario_aula'),(9,8,'Herramienta eléctrica/inalámbrica','herramienta_electrica'),(10,8,'Herramienta manual','herramienta_manual'),(11,8,'Equipo de campo y jardinería','equipo_campo'),(12,8,'Kit operativos','kit_operativo'),(13,9,'Cartillas pedagógicas','cartilla'),(14,9,'Libros institucionales','libro'),(15,9,'Guías de estudio','guia'),(16,9,'Material didáctico','material_didactico'),(17,6,'Teclado','teclado'),(18,6,'Mouse','mouse'),(19,6,'Video Beam','video_beam'),(20,6,'Cámara de video','camara_video'),(21,6,'Video grabadora de audio','videograbadora_audio'),(22,6,'Parlante','parlante'),(23,10,'Nevera','nevera'),(24,10,'Ventilador','ventilador'),(25,10,'Aire acondicionado','aire_acondicionado'),(26,10,'Horno microondas','horno_microondas'),(27,10,'Licuadora','licuadora'),(28,10,'Cafetera','cafetera'),(29,10,'Estufa','estufa'),(30,10,'Robot aspiradora','robot_aspiradora');
+--
+INSERT INTO `atributos` (`id_atributo`, `id_categoria`, `id_subcategoria`, `nombre`, `slug`, `tipo_dato`, `unidad`, `requerido`, `orden`, `activo`) VALUES (31,10,NULL,'Capacidad / tamaño','capacidad','texto',NULL,0,1,1),(32,10,NULL,'Voltaje / potencia','voltaje','texto',NULL,0,2,1),(33,10,NULL,'Color','color','texto',NULL,0,3,1),(34,10,NULL,'Dimensiones','dimensiones','texto',NULL,0,4,1),(35,10,NULL,'Accesorios','accesorios','texto',NULL,0,5,1),(36,6,17,'Especificaciones adicionales','especificaciones_adicionales','texto',NULL,0,1,1),(37,6,18,'Especificaciones adicionales','especificaciones_adicionales','texto',NULL,0,1,1),(38,6,19,'Especificaciones adicionales','especificaciones_adicionales','texto',NULL,0,1,1),(39,6,20,'Especificaciones adicionales','especificaciones_adicionales','texto',NULL,0,1,1),(40,6,21,'Especificaciones adicionales','especificaciones_adicionales','texto',NULL,0,1,1),(41,6,22,'Especificaciones adicionales','especificaciones_adicionales','texto',NULL,0,1,1);
 --
 INSERT INTO `cat_municipios` VALUES (1,'Cali','Valle del Cauca'),(2,'Palmira','Valle del Cauca'),(3,'Buenaventura','Valle del Cauca'),(4,'Bogota D.C.','Cundinamarca'),(5,'Medellin','Antioquia');
 --
@@ -726,7 +746,9 @@ INSERT INTO `alquiler` VALUES (1,'finalizado','BWT','Mini pelicula escolar',1,'2
 --
 INSERT INTO `roles` VALUES (1,'ADMINISTRADOR'),(2,'OPERADOR LOGISTICO '),(5,'Recursos Humanos'),(6,'Ingeniero');
 --
-INSERT INTO `sedes` (`id`, `nombre`, `direccion`, `id_municipio`, `activo`) VALUES (1,'Sede Principal',NULL,1,1),(2,'Cali - Sede Sur',NULL,1,1);
+INSERT INTO `sedes` (`id`, `nombre`, `direccion`, `id_municipio`, `activo`) VALUES (1,'FUNDAEC',NULL,1,1),(2,'CUBR',NULL,1,1);
+--
+INSERT INTO `sedes_zonas` (`id_zona`, `id_sede`, `nombre`, `activo`) VALUES (1,1,'Recepción',1),(2,1,'Contabilidad',1),(3,1,'Programa PAS',1),(4,1,'Comunicaciones',1),(5,1,'Finanzas',1),(6,1,'Administración y RR:HH',1),(7,1,'Programas',1),(8,1,'Dirección',1),(9,1,'Cocina primer piso',1),(10,1,'Cocina tercer piso',1),(11,1,'Comedor primer piso',1),(12,1,'Comedor tercer piso',1),(13,1,'Salón de reuniones primer piso',1),(14,1,'Salón de reuniones tercer piso',1),(15,1,'Oficina Taraneh',1),(16,2,'Oficina principal',1),(17,2,'Cocina',1),(18,2,'Comedor',1);
 --
 INSERT INTO `usuarios` (`usuario_cedula`, `primer_nombre`, `segundo_nombre`, `primer_apellido`, `segundo_apellido`, `correo`, `rol`, `estado`, `sede`, `fecha_vinculacion`) VALUES (1111,'prueba',NULL,'admin',NULL,'prueba@gmail.com',2,1,2,'2026-03-01 00:00:00'),(101010,'Alberto','Jose','Gomez','Perez','alberto@fundaec.org',1,1,1,'2026-03-01 00:00:00'),(112244887,'Prueba 2','','2 prueba','pruebas','hgustavo1407@gmail.com',1,1,1,'2026-03-01 00:00:00');
 INSERT INTO `bitacora` VALUES (1,1,'Nuevo prestamo creado para el activo Asus Vivobook pro 14 (FD-EQ-002) asignado a Miguel Cuellar hasta el 2026-03-03','2026-03-01 07:42:18',101010,'PRESTAMOS'),(2,1,'Nuevo prestamo creado para el activo Router Principal (INV-004) asignado a Emmir Angel hasta el 2026-03-05','2026-03-01 14:58:15',101010,'PRESTAMOS'),(3,2,'Estado del usuario con cedula 112244887 cambiado a inactivo','2026-03-01 15:07:33',101010,'USUARIOS'),(4,2,'Estado del usuario con cedula 112244887 cambiado a activo','2026-03-01 15:07:37',101010,'USUARIOS'),(5,1,'Nuevo activo fisico creado: JBL 14 New Generation (ID: 12)','2026-03-01 15:29:15',101010,'INVENTARIO_FISICO'),(6,1,'Nuevo activo digital creado: Adobe editor (ID: 13)','2026-03-01 15:30:18',101010,'INVENTARIO_DIGITAL'),(7,2,'Rol actualizado: ADMINISTRADOR (ID: 1)','2026-03-01 10:43:22',101010,'ROLES'),(8,1,'Nuevo lote de activos: HilkVision (4 unidades) - ID Inventario: 14','2026-03-03 18:52:55',101010,'INVENTARIO_FISICO'),(9,2,'Unidad fisica ID 11 asignada en prestamo (ID: 5)','2026-03-03 19:25:48',101010,'PRESTAMOS'),(10,1,'Nuevo prestamo creado para Lector biometrico HilkVision (SN: SNK-23-47) asignado a Miguel Cuellar','2026-03-03 19:25:48',101010,'PRESTAMOS'),(11,1,'Nueva cotizacion de 2 unidades para BWT','2026-03-03 19:51:15',101010,'ALQUILER'),(12,2,'Alquiler #1 finalizado. Unidad ID 1 devuelta','2026-03-03 20:15:34',101010,'ALQUILER'),(13,2,'Alquiler #7 cancelado. Unidad ID 10 devuelta','2026-03-03 20:15:48',101010,'ALQUILER'),(14,1,'Nueva cotizacion de 1 unidades para BWT','2026-03-03 20:21:29',101010,'ALQUILER'),(15,2,'Prestamo #5 finalizado. Unidad fisica ID 11 devuelta','2026-03-03 20:26:00',101010,'PRESTAMOS'),(16,2,'Prestamo #5 marcado como finalizado','2026-03-03 20:26:00',101010,'PRESTAMOS'),(17,2,'Prestamo #3 finalizado. Unidad fisica ID 2 devuelta','2026-03-03 20:26:07',101010,'PRESTAMOS'),(18,2,'Prestamo #3 marcado como finalizado','2026-03-03 20:26:07',101010,'PRESTAMOS'),(19,1,'Nuevo prestamo creado para Laptop Asus Vivobook pro 14 (SN: SN-8224-36XP) asignado a Alberto Gomez (Cedula: 101010)','2026-03-03 21:25:00',101010,'PRESTAMOS'),(20,1,'Nuevo rol creado: Ingeniero (ID: 6) con 3 permisos y 1 tipos de notificaciones','2026-03-03 21:43:23',101010,'ROLES');
