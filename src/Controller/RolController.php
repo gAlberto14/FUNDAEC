@@ -88,14 +88,14 @@ class RolController
                     }
                 }
 
-                // ✅ NUEVO: Eliminar notificaciones antiguas
-                $db->prepare("DELETE FROM rol_notificacion WHERE rol_id = ?")->execute([$rol_id]);
-
-                // ✅ NUEVO: Insertar nuevas notificaciones
-                if (!empty($notificaciones_ids)) {
-                    $stmtNotif = $db->prepare("INSERT INTO rol_notificacion (rol_id, tipo_notificacion_id) VALUES (?, ?)");
-                    foreach ($notificaciones_ids as $tipo_id) {
-                        $stmtNotif->execute([$rol_id, $tipo_id]);
+                
+                if (isset($_POST['notificaciones_presentes'])) {
+                    $db->prepare("DELETE FROM rol_notificacion WHERE rol_id = ?")->execute([$rol_id]);
+                    if (!empty($notificaciones_ids)) {
+                        $stmtNotif = $db->prepare("INSERT INTO rol_notificacion (rol_id, tipo_notificacion_id) VALUES (?, ?)");
+                        foreach ($notificaciones_ids as $tipo_id) {
+                            $stmtNotif->execute([$rol_id, $tipo_id]);
+                        }
                     }
                 }
 

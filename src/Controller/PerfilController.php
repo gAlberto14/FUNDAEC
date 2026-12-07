@@ -72,10 +72,20 @@ class PerfilController
         $db = (new Database())->getConnection();
         $cedula = $_SESSION['user_id'] ?? null;
 
-        $actual = $_POST['password_actual'] ?? '';
-        $nueva = $_POST['password_nueva'] ?? '';
+        $actual = (string) ($_POST['password_actual'] ?? '');
+        $nueva = (string) ($_POST['password_nueva'] ?? '');
+        $confirmar = (string) ($_POST['password_confirmar'] ?? '');
 
-        $stmt = $db->prepare("SELECT contraseina FROM credenciales_ingreso WHERE usuario_cedula = :cedula");
+        if (mb_strlen($nueva) < 8 || !preg_match('/[A-Za-z]/', $nueva) || !preg_match('/\d/', $nueva)) {
+            echo json_encode(['success' => false, 'message' => 'La nueva contrasena debe tener al menos 8 caracteres, con letras y numeros']);
+            return;
+        }
+        if ($nueva !== $confirmar) {
+            echo json_encode(['success' => false, 'message' => 'Las contrasenas no coinciden']);
+            return;
+        }
+
+        $stmt = $db->prepare("SELECT contrasenia FROM credenciales_ingreso WHERE usuario_cedula = :cedula");
         $stmt->execute([':cedula' => $cedula]);
         $cred = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -83,15 +93,17 @@ class PerfilController
             echo json_encode(['success' => false, 'message' => 'La contrasena actual es incorrecta']);
             return;
         }
+        if (hash_equals($actual, $nueva)) {
+            echo json_encode(['success' => false, 'message' => 'La nueva contrasena debe ser distinta de la actual']);
+            return;
+        }
 
         $hash = password_hash($nueva, PASSWORD_BCRYPT);
-        $update = $db->prepare("UPDATE credenciales_ingreso SET contrasenia = :pass, fecha_cambio_password = NOW() WHERE usuario_cedula = :cedula");
-        $update->execute([':pass' => $hash, ':cedula' => $cedula]);
+        $db->prepare("UPDATE credenciales_ingreso SET contrasenia = :pass, fecha_cambio_password = NOW() WHERE usuario_cedula = :cedula")
+        ->execute([':pass' => $hash, ':cedula' => $cedula]);
 
-        echo json_encode([
-            'success' => true,
-            'message' => 'Contrasena actualizada correctamente',
-            'dias_desde_cambio' => 0
-        ]);
+        (new \App\Models\Auditoria($db))->crear('EDITAR', 'Cambio de contrasena del usuario ' . $cedula, 'PERFIL');
+
+        echo json_encode(['success' => true, 'message' => 'Contrasena actualizada correctamente', 'dias_desde_cambio' => 0]);
     }
 }

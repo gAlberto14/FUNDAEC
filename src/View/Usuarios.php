@@ -168,7 +168,7 @@ $modulo = "Administración de Seguridad";
 
                             </td>
                             <td class="px-6 py-6 text-center">
-                                <button onclick='abrirModalEditarRol(<?= json_encode($r["rol_id"]) ?>, <?= json_encode($r["rol_nombre"]) ?>, <?= json_encode($r["permisos_ids"] ?? "") ?>)'
+                                <button onclick='abrirModalEditarRol(<?= json_encode($r["rol_id"]) ?>, <?= json_encode($r["rol_nombre"]) ?>, <?= json_encode($r["permisos_ids"] ?? "") ?>, <?= json_encode($r["notificaciones_ids"] ?? "") ?>)'
                                     class="w-8 h-8 rounded-full bg-eggshell border border-denim/10 flex items-center justify-center hover:text-cerulean transition-all mx-auto">
                                     <i class="fas fa-edit"></i>
                                 </button>
@@ -263,7 +263,13 @@ $modulo = "Administración de Seguridad";
                 if (checkbox) checkbox.checked = true;
             });
         }
-
+        
+        document.querySelectorAll('.check-notif').forEach(c => c.checked = false);
+        (notifIdsString || '').split(',').filter(Boolean).forEach(n => {
+            const cb = document.querySelector(`.check-notif[value="${n.trim()}"]`);
+            if (cb) cb.checked = true;
+        });
+        
         modal.classList.remove('hidden');
     }
 

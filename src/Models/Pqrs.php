@@ -13,8 +13,6 @@ class Pqrs
     public function __construct($db)
     {
         $this->conn = $db;
-        $this->asegurarTabla();
-        $this->asegurarColumnas();
     }
 
     private function asegurarTabla()
