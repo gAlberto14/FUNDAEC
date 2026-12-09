@@ -4,7 +4,6 @@ namespace App\Controller;
 
 use App\Models\Database;
 use App\Models\Usuario;
-use App\Models\Rol;
 use Exception;
 use PDO;
 
@@ -14,7 +13,6 @@ class UsuarioController
 {
     $db = (new Database())->getConnection();
     $userModel = new Usuario($db);
-    $rolModel = new Rol($db);
 
     $usuarios = $userModel->listarUsuarios();
 

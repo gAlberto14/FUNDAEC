@@ -10,7 +10,7 @@ if ($rolUsuarioActualVista === '') {
     $rolUsuarioActualVista = str_replace(' Y ', ' y ', $rolUsuarioActualVista);
 }
 $rolNombre = mb_strtoupper($rolUsuarioActual, 'UTF-8');
-$puedeAccederPqrs = in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
+$puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
 ?>
 <!DOCTYPE html>
 <html lang="es">

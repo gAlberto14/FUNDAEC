@@ -95,7 +95,6 @@ $modulo = "Administración de Seguridad";
                         </div>
                     </div>
                     <div class="flex items-center space-x-3 mt-6">
-                        <button class="flex-1 py-3.5 bg-eggshell/60 text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-denim hover:text-white transition-all">Configurar</button>
                         <form action="/usuarios/cambiarEstado" method="POST" class="flex-1">
                             <?= \App\Security\Csrf::field() ?>
                             <input type="hidden" name="cedula" value="<?= $user['usuario_cedula'] ?>">
@@ -168,7 +167,7 @@ $modulo = "Administración de Seguridad";
 
                             </td>
                             <td class="px-6 py-6 text-center">
-                                <button onclick='abrirModalEditarRol(<?= json_encode($r["rol_id"]) ?>, <?= json_encode($r["rol_nombre"]) ?>, <?= json_encode($r["permisos_ids"] ?? "") ?>)'
+                                <button onclick='abrirModalEditarRol(<?= json_encode($r["rol_id"]) ?>, <?= json_encode($r["rol_nombre"]) ?>, <?= json_encode($r["permisos_ids"] ?? "") ?>, <?= json_encode($r["notificaciones_ids"] ?? "") ?>)'
                                     class="w-8 h-8 rounded-full bg-eggshell border border-denim/10 flex items-center justify-center hover:text-cerulean transition-all mx-auto">
                                     <i class="fas fa-edit"></i>
                                 </button>
@@ -183,7 +182,7 @@ $modulo = "Administración de Seguridad";
         <div class="bg-white rounded-[3.5rem] border border-denim/5 shadow-2xl overflow-hidden p-8 lg:p-12 animate-in slide-in-from-bottom-4 duration-500">
             <div class="flex items-center space-x-4 mb-8 border-b border-denim/5 pb-6">
                 <div class="w-12 h-12 rounded-2xl bg-cerulean/10 flex items-center justify-center text-cerulean border border-cerulean/20">
-                    <i class="fas fa-key mr-2-alt"></i>
+                    <i class="fas fa-key"></i>
                 </div>
                 <div>
                     <h3 class="font-black text-denim uppercase tracking-widest text-sm">Permisos</h3>
@@ -238,9 +237,7 @@ $modulo = "Administración de Seguridad";
         document.getElementById('modalNuevoRol').classList.add('hidden');
     }
 
-    function abrirModalEditarRol(id, nombre, permisosIdsString) {
-        console.log("Editando Rol:", id, nombre, "Permisos:", permisosIdsString);
-
+    function abrirModalEditarRol(id, nombre, permisosIdsString, notifIdsString) {
         const modal = document.getElementById('modalEditarRol');
         const inputId = document.getElementById('edit_rol_id');
         const inputNombre = document.getElementById('edit_rol_nombre');
@@ -263,7 +260,13 @@ $modulo = "Administración de Seguridad";
                 if (checkbox) checkbox.checked = true;
             });
         }
-
+        
+        document.querySelectorAll('.check-notif').forEach(c => c.checked = false);
+        (notifIdsString || '').split(',').filter(Boolean).forEach(n => {
+            const cb = document.querySelector(`.check-notif[value="${n.trim()}"]`);
+            if (cb) cb.checked = true;
+        });
+        
         modal.classList.remove('hidden');
     }
 

@@ -12,16 +12,35 @@ class RolController
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db = (new Database())->getConnection();
+            $rol_nombre = trim((string) ($_POST['rol_nombre'] ?? ''));
             $permisos_ids = $_POST['permisos'] ?? [];
             $notificaciones_ids = $_POST['notificaciones'] ?? []; // ✅ NUEVO
             
             try {
+                if ($rol_nombre === '') {
+                    throw new Exception('El nombre del rol es obligatorio.');
+                }
+                if (mb_strlen($rol_nombre) > 255) {
+                    throw new Exception('El nombre del rol no puede superar 255 caracteres.');
+                }
+
+                $protegidos = ['ADMINISTRADOR', 'OPERARIO/DIGITADOR', 'AUDITOR INSTITUCIONAL', 'RECURSOS HUMANOS'];
+                if (in_array(mb_strtoupper($rol_nombre, 'UTF-8'), $protegidos, true)) {
+                    throw new Exception('Ya existe un rol institucional con ese nombre.');
+                }
+
+                $stmtDuplicado = $db->prepare('SELECT COUNT(*) FROM roles WHERE UPPER(TRIM(rol_nombre)) = UPPER(?)');
+                $stmtDuplicado->execute([$rol_nombre]);
+                if ((int) $stmtDuplicado->fetchColumn() > 0) {
+                    throw new Exception('Ya existe un rol con ese nombre.');
+                }
+
                 $db->beginTransaction();
 
                 // Insertar rol
                 $sql = "INSERT INTO roles (rol_nombre) VALUES (?)";
                 $stmt = $db->prepare($sql);
-                $stmt->execute([$_POST['rol_nombre']]);
+                $stmt->execute([$rol_nombre]);
                 $idRol = $db->lastInsertId();
 
                 // Insertar permisos
@@ -45,7 +64,7 @@ class RolController
                 $bitacora = new \App\Models\Auditoria($db);
                 $bitacora->crear(
                     'CREAR', 
-                    "Nuevo rol creado: {$_POST['rol_nombre']} (ID: $idRol) con " . count($permisos_ids) . " permisos y " . count($notificaciones_ids) . " tipos de notificaciones",
+                    "Nuevo rol creado: {$rol_nombre} (ID: $idRol) con " . count($permisos_ids) . " permisos y " . count($notificaciones_ids) . " tipos de notificaciones",
                     'ROLES'
                 );
                 
@@ -54,7 +73,9 @@ class RolController
                 exit;
                 
             } catch (Exception $e) {
-                $db->rollBack();
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
                 header("Location: /usuarios?tab=roles&error=" . urlencode($e->getMessage()));
                 exit;
             }
@@ -65,15 +86,43 @@ class RolController
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db = (new Database())->getConnection();
-            $rol_id = $_POST['rol_id'];
-            $rol_nombre = $_POST['rol_nombre'];
+            $rol_id = (int) ($_POST['rol_id'] ?? 0);
+            $rol_nombre = trim((string) ($_POST['rol_nombre'] ?? ''));
             $permisos_ids = $_POST['permisos'] ?? [];
             $notificaciones_ids = $_POST['notificaciones'] ?? []; // ✅ NUEVO
 
             try {
                 $db->beginTransaction();
 
-                // Actualizar nombre del rol
+                $stmtRolActual = $db->prepare('SELECT rol_nombre FROM roles WHERE rol_id = ?');
+                $stmtRolActual->execute([$rol_id]);
+                $rolActual = (string) $stmtRolActual->fetchColumn();
+
+                if ($rolActual === '' || $rol_nombre === '') {
+                    throw new Exception('El rol no existe o el nombre está vacío.');
+                }
+
+                // Los tres perfiles institucionales (y RRHH) dependen de su nombre
+                // para el control de acceso central: solo se editan sus permisos.
+                $protegidos = ['ADMINISTRADOR', 'OPERARIO/DIGITADOR', 'AUDITOR INSTITUCIONAL', 'RECURSOS HUMANOS'];
+                if (in_array(mb_strtoupper(trim($rolActual), 'UTF-8'), $protegidos, true)
+                    && mb_strtoupper(trim($rol_nombre), 'UTF-8') !== mb_strtoupper(trim($rolActual), 'UTF-8')
+                ) {
+                    throw new Exception('El nombre de los roles institucionales no se puede cambiar.');
+                }
+
+                if (mb_strlen($rol_nombre) > 255) {
+                    throw new Exception('El nombre del rol no puede superar 255 caracteres.');
+                }
+
+                $stmtDuplicado = $db->prepare(
+                    'SELECT COUNT(*) FROM roles WHERE UPPER(TRIM(rol_nombre)) = UPPER(?) AND rol_id <> ?'
+                );
+                $stmtDuplicado->execute([$rol_nombre, $rol_id]);
+                if ((int) $stmtDuplicado->fetchColumn() > 0) {
+                    throw new Exception('Ya existe otro rol con ese nombre.');
+                }
+
                 $stmt = $db->prepare("UPDATE roles SET rol_nombre = ? WHERE rol_id = ?");
                 $stmt->execute([$rol_nombre, $rol_id]);
 
@@ -88,14 +137,14 @@ class RolController
                     }
                 }
 
-                // ✅ NUEVO: Eliminar notificaciones antiguas
-                $db->prepare("DELETE FROM rol_notificacion WHERE rol_id = ?")->execute([$rol_id]);
-
-                // ✅ NUEVO: Insertar nuevas notificaciones
-                if (!empty($notificaciones_ids)) {
-                    $stmtNotif = $db->prepare("INSERT INTO rol_notificacion (rol_id, tipo_notificacion_id) VALUES (?, ?)");
-                    foreach ($notificaciones_ids as $tipo_id) {
-                        $stmtNotif->execute([$rol_id, $tipo_id]);
+                
+                if (isset($_POST['notificaciones_presentes'])) {
+                    $db->prepare("DELETE FROM rol_notificacion WHERE rol_id = ?")->execute([$rol_id]);
+                    if (!empty($notificaciones_ids)) {
+                        $stmtNotif = $db->prepare("INSERT INTO rol_notificacion (rol_id, tipo_notificacion_id) VALUES (?, ?)");
+                        foreach ($notificaciones_ids as $tipo_id) {
+                            $stmtNotif->execute([$rol_id, $tipo_id]);
+                        }
                     }
                 }
 
@@ -111,7 +160,9 @@ class RolController
                 exit;
                 
             } catch (Exception $e) {
-                $db->rollBack();
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
                 header("Location: /usuarios?tab=roles&error=" . urlencode($e->getMessage()));
                 exit;
             }

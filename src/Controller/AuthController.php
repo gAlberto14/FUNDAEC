@@ -67,6 +67,12 @@ class AuthController
                 $_SESSION['last_activity'] = time();
                 $_SESSION['session_timeout_minutes'] = $sessionTimeout;
 
+                (new \App\Models\Auditoria($db))->crear(
+                    'INGRESAR',
+                    'Inicio de sesión en el sistema',
+                    'SEGURIDAD'
+                );
+
                 \App\Security\Csrf::rotate();
 
                 header('Location: /');

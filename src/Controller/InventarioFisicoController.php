@@ -149,6 +149,11 @@ class InventarioFisicoController
         $estados = $db->query("SELECT * FROM estado_inventario
                                WHERE id IN (1, 3, 6, 7)
                                ORDER BY FIELD(id, 1, 6, 3, 7)")->fetchAll(PDO::FETCH_ASSOC);
+        $estadosEdicion = $db->query("SELECT * FROM estado_inventario ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+
+        $rolActual = (string) ($_SESSION['user_role'] ?? '');
+        $puedeEscribir = \App\Security\Permisos::puedeEscribir($rolActual);
+        $puedeEliminar = \App\Security\Permisos::puedeEliminarActivos($rolActual);
 
         $currentView = 'inventarios';
 
@@ -232,6 +237,27 @@ class InventarioFisicoController
 
             if (!$zona || (int) $zona['id_sede'] !== $idSede) {
                 throw new \Exception("La zona seleccionada no pertenece a la sede elegida.");
+            }
+
+            // Piso y area completan la ubicacion exacta exigida para el
+            // levantamiento fisico (P2-03) y para el historial de traslados.
+            $idPiso = (int) ($_POST['id_piso'] ?? 0);
+            $idArea = (int) ($_POST['id_area'] ?? 0);
+
+            if ($idPiso <= 0 || $idArea <= 0) {
+                throw new \Exception("Debes seleccionar el piso y el área del activo.");
+            }
+
+            $stmtPiso = $db->prepare("SELECT COUNT(*) FROM cat_pisos WHERE id_piso = ?");
+            $stmtPiso->execute([$idPiso]);
+            if ((int) $stmtPiso->fetchColumn() === 0) {
+                throw new \Exception("El piso seleccionado no existe.");
+            }
+
+            $stmtArea = $db->prepare("SELECT COUNT(*) FROM cat_areas WHERE id_area = ?");
+            $stmtArea->execute([$idArea]);
+            if ((int) $stmtArea->fetchColumn() === 0) {
+                throw new \Exception("El área seleccionada no existe.");
             }
 
             $nombreActivo = trim((string)$_POST['nombre_activo']);
@@ -342,8 +368,8 @@ class InventarioFisicoController
                 'vida_util_anos' => !empty($_POST['vida_util_anos']) ? (int)$_POST['vida_util_anos'] : 5,
                 'id_sede' => $idSede,
                 'id_municipio' => $idMunicipio,
-                'id_piso' => null,
-                'id_area' => null,
+                'id_piso' => $idPiso,
+                'id_area' => $idArea,
                 'id_zona' => $idZona,
                 'motivo_cambio' => trim((string)($_POST['motivo_cambio'] ?? '')) ?: null,
                 'observaciones' => trim((string)($_POST['observaciones'] ?? '')) ?: null,
@@ -464,6 +490,352 @@ class InventarioFisicoController
             header("Location: /inventario/fisico?error=" . urlencode($e->getMessage()));
             exit;
         }
+    }
+
+    /**
+     * Edita los datos editables del activo (P2-03). La ubicacion se cambia
+     * exclusivamente con Traslados para conservar el motivo y el historial.
+     */
+    public function actualizarActivoFisico()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /inventario/fisico');
+            exit;
+        }
+
+        $db = (new Database())->getConnection();
+
+        try {
+            $db->beginTransaction();
+
+            $idActivo = (int) ($_POST['id_activo'] ?? 0);
+            if ($idActivo <= 0) {
+                throw new \InvalidArgumentException('Activo inválido.');
+            }
+
+            $stmt = $db->prepare('SELECT * FROM inventario_fisico WHERE id = ? FOR UPDATE');
+            $stmt->execute([$idActivo]);
+            $activo = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$activo) {
+                throw new \InvalidArgumentException('El activo no existe.');
+            }
+
+            $nombre = trim((string) ($_POST['nombre_activo'] ?? ''));
+            if ($nombre === '') {
+                throw new \InvalidArgumentException('El nombre del activo es obligatorio.');
+            }
+            if (mb_strlen($nombre) > 150) {
+                throw new \InvalidArgumentException('El nombre no puede superar 150 caracteres.');
+            }
+
+            $serial = trim((string) ($_POST['serial'] ?? ''));
+            if ($serial === '') {
+                throw new \InvalidArgumentException('El serial es obligatorio.');
+            }
+            if (mb_strlen($serial) > 100) {
+                throw new \InvalidArgumentException('El serial no puede superar 100 caracteres.');
+            }
+
+            $stmtSerial = $db->prepare('SELECT COUNT(*) FROM inventario_fisico WHERE serial = ? AND id <> ?');
+            $stmtSerial->execute([$serial, $idActivo]);
+            if ((int) $stmtSerial->fetchColumn() > 0) {
+                throw new \InvalidArgumentException('El serial ya pertenece a otro activo.');
+            }
+
+            $valorRaw = trim((string) ($_POST['valor_unitario'] ?? ''));
+            if ($valorRaw !== '' && (!is_numeric($valorRaw) || (float) $valorRaw < 0)) {
+                throw new \InvalidArgumentException('El valor unitario debe ser un número positivo.');
+            }
+
+            $vidaRaw = trim((string) ($_POST['vida_util_anos'] ?? ''));
+            $vidaUtil = $vidaRaw === '' ? null : (int) $vidaRaw;
+            if ($vidaUtil !== null && ($vidaUtil < 1 || $vidaUtil > 50)) {
+                throw new \InvalidArgumentException('La vida útil debe estar entre 1 y 50 años.');
+            }
+
+            // Si el activo esta en prestamo/alquiler el select se bloquea en la
+            // vista y no se envia; en ese caso se conserva el estado actual.
+            $estado = array_key_exists('estado', $_POST)
+                ? (int) $_POST['estado']
+                : (int) $activo['estado'];
+            $stmtEstado = $db->prepare('SELECT COUNT(*) FROM estado_inventario WHERE id = ?');
+            $stmtEstado->execute([$estado]);
+            if ((int) $stmtEstado->fetchColumn() === 0) {
+                throw new \InvalidArgumentException('El estado seleccionado no es válido.');
+            }
+
+            $estadoActual = (int) $activo['estado'];
+            $cambioEstado = $estado !== $estadoActual;
+            $motivo = trim((string) ($_POST['motivo_cambio'] ?? ''));
+
+            if ($cambioEstado && in_array($estadoActual, [4, 5], true)) {
+                throw new \InvalidArgumentException(
+                    'El activo está en préstamo o alquiler: su estado se gestiona desde esos módulos.'
+                );
+            }
+            if ($cambioEstado && in_array($estado, [4, 5], true)) {
+                throw new \InvalidArgumentException(
+                    'Los estados de préstamo y alquiler solo se asignan desde sus módulos.'
+                );
+            }
+            if ($cambioEstado && $motivo === '') {
+                throw new \InvalidArgumentException('El motivo es obligatorio cuando cambia el estado.');
+            }
+            if (mb_strlen($motivo) > 255) {
+                throw new \InvalidArgumentException('El motivo no puede superar 255 caracteres.');
+            }
+
+            $foto = $this->guardarFoto();
+            $sets = [
+                'nombre_activo = :nombre',
+                'serial = :serial',
+                'valor_unitario = :valor',
+                'vida_util_anos = :vida',
+                'estado = :estado',
+                'observaciones = :observaciones',
+            ];
+            $params = [
+                ':nombre' => $nombre,
+                ':serial' => $serial,
+                ':valor' => $valorRaw === '' ? null : $valorRaw,
+                ':vida' => $vidaUtil,
+                ':estado' => $estado,
+                ':observaciones' => trim((string) ($_POST['observaciones'] ?? '')) ?: null,
+                ':id' => $idActivo,
+            ];
+
+            if ($cambioEstado || $motivo !== '') {
+                $sets[] = 'motivo_cambio = :motivo';
+                $params[':motivo'] = $motivo !== '' ? $motivo : null;
+            }
+            if ($foto !== null) {
+                $sets[] = 'foto = :foto';
+                $params[':foto'] = $foto;
+            }
+            if ($cambioEstado) {
+                $sets[] = 'fecha_baja = :fecha_baja';
+                $params[':fecha_baja'] = $estado === 7 ? date('Y-m-d') : null;
+            }
+
+            $db->prepare('UPDATE inventario_fisico SET ' . implode(', ', $sets) . ' WHERE id = :id')
+                ->execute($params);
+
+            if ($foto !== null) {
+                $this->eliminarFotoLocal($activo['foto'] ?? null);
+            }
+
+            if ($cambioEstado) {
+                $db->prepare('INSERT INTO historial_inventario (id_inventario, accion, observacion) VALUES (?, ?, ?)')
+                    ->execute([$idActivo, 'Cambio de estado', mb_substr($motivo, 0, 255)]);
+            }
+
+            (new \App\Models\Auditoria($db))->crear(
+                'EDITAR',
+                mb_substr("Activo actualizado: {$nombre} ({$activo['codigo']}) - ID: {$idActivo}", 0, 255),
+                'INVENTARIO_FISICO'
+            );
+
+            $db->commit();
+            header('Location: /inventario/fisico?msg=actualizado');
+        } catch (\Exception $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $mensaje = $e instanceof \InvalidArgumentException
+                ? $e->getMessage()
+                : 'No fue posible actualizar el activo.';
+            if (!($e instanceof \InvalidArgumentException)) {
+                error_log('[INVENTARIO] ' . $e->getMessage());
+            }
+            header('Location: /inventario/fisico?error=' . urlencode($mensaje));
+        }
+        exit;
+    }
+
+    /**
+     * Elimina un activo sin historial operativo. Si ya tiene prestamos,
+     * alquileres o traslados se conserva para no romper la trazabilidad.
+     */
+    public function eliminarActivoFisico()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /inventario/fisico');
+            exit;
+        }
+
+        $db = (new Database())->getConnection();
+
+        try {
+            $db->beginTransaction();
+
+            $idActivo = (int) ($_POST['id_activo'] ?? 0);
+            if ($idActivo <= 0) {
+                throw new \InvalidArgumentException('Activo inválido.');
+            }
+
+            $stmt = $db->prepare('SELECT id, nombre_activo, codigo, id_inventario, foto FROM inventario_fisico WHERE id = ? FOR UPDATE');
+            $stmt->execute([$idActivo]);
+            $activo = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$activo) {
+                throw new \InvalidArgumentException('El activo no existe.');
+            }
+
+            foreach (['prestamo' => 'id_activo_fisico', 'alquiler' => 'activo', 'traslados' => 'id_activo'] as $tabla => $columna) {
+                $stmt = $db->prepare("SELECT COUNT(*) FROM `{$tabla}` WHERE `{$columna}` = ?");
+                $stmt->execute([$idActivo]);
+                if ((int) $stmt->fetchColumn() > 0) {
+                    throw new \InvalidArgumentException(
+                        'No se puede eliminar: el activo tiene préstamos, alquileres o traslados registrados. '
+                        . 'Cámbiele el estado a "Dado de baja" para conservar el historial.'
+                    );
+                }
+            }
+
+            $db->prepare('DELETE FROM inventario_fisico WHERE id = ?')->execute([$idActivo]);
+
+            $idInventario = (int) $activo['id_inventario'];
+            if ($idInventario > 0) {
+                $stmt = $db->prepare('SELECT COUNT(*) FROM inventario_fisico WHERE id_inventario = ?');
+                $stmt->execute([$idInventario]);
+                if ((int) $stmt->fetchColumn() === 0) {
+                    $db->prepare('DELETE FROM inventario WHERE id_inventario = ?')->execute([$idInventario]);
+                }
+            }
+
+            $this->eliminarFotoLocal($activo['foto'] ?? null);
+
+            (new \App\Models\Auditoria($db))->crear(
+                'ELIMINAR',
+                mb_substr("Activo eliminado: {$activo['nombre_activo']} ({$activo['codigo']}) - ID: {$idActivo}", 0, 255),
+                'INVENTARIO_FISICO'
+            );
+
+            $db->commit();
+            header('Location: /inventario/fisico?msg=eliminado');
+        } catch (\Exception $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $mensaje = $e instanceof \InvalidArgumentException
+                ? $e->getMessage()
+                : 'No fue posible eliminar el activo.';
+            if (!($e instanceof \InvalidArgumentException)) {
+                error_log('[INVENTARIO] ' . $e->getMessage());
+            }
+            header('Location: /inventario/fisico?error=' . urlencode($mensaje));
+        }
+        exit;
+    }
+
+    /**
+     * Etiqueta termica imprimible con el QR unico del activo (P2-04).
+     */
+    public function etiqueta()
+    {
+        $idActivo = (int) ($_GET['id'] ?? 0);
+        if ($idActivo <= 0) {
+            http_response_code(404);
+            exit('Activo no encontrado');
+        }
+
+        $db = (new Database())->getConnection();
+        $sql = "SELECT f.id, f.nombre_activo, f.codigo, f.serial, f.foto,
+                       f.modelo, m.mar_nombre, c.nombre_categoria, s.nombre_subcategoria,
+                       se.nombre AS sede_nombre, mu.nombre AS municipio_nombre,
+                       z.nombre AS zona_nombre, p.nombre AS piso_nombre, a.nombre AS area_nombre,
+                       e.nombre AS estado_nombre
+                FROM inventario_fisico f
+                LEFT JOIN marca m ON f.marca = m.mar_id
+                LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
+                LEFT JOIN subcategorias_equipos s ON f.id_subcategoria = s.id_subcategoria
+                LEFT JOIN sedes se ON f.id_sede = se.id
+                LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
+                LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
+                LEFT JOIN cat_pisos p ON f.id_piso = p.id_piso
+                LEFT JOIN cat_areas a ON f.id_area = a.id_area
+                LEFT JOIN estado_inventario e ON f.estado = e.id
+                WHERE f.id = ?";
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$idActivo]);
+        $activo = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$activo) {
+            http_response_code(404);
+            exit('Activo no encontrado');
+        }
+
+        $codigoQr = trim((string) ($activo['codigo'] ?? ''));
+        if ($codigoQr === '') {
+            $codigoQr = trim((string) $activo['serial']);
+        }
+        $esHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $urlVerificacion = ($esHttps ? 'https' : 'http') . '://' . $host
+            . '/verificar-activo?codigo=' . rawurlencode($codigoQr);
+
+        include __DIR__ . '/../View/EtiquetaActivo.php';
+        exit;
+    }
+
+    /**
+     * Verificacion en campo: busca por codigo o serial y muestra la ficha
+     * actual del activo para el movil (P2-04).
+     */
+    public function verificar()
+    {
+        $db = (new Database())->getConnection();
+        $codigoRaw = $_GET['codigo'] ?? '';
+        $codigo = is_scalar($codigoRaw) ? trim((string) $codigoRaw) : '';
+        $activo = null;
+        $ultimoTraslado = null;
+
+        if ($codigo !== '') {
+            $sql = "SELECT f.id, f.nombre_activo, f.codigo, f.serial, f.foto,
+                           f.valor_unitario, f.vida_util_anos, f.observaciones, f.motivo_cambio,
+                           m.mar_nombre, f.modelo, c.nombre_categoria, s.nombre_subcategoria,
+                           se.nombre AS sede_nombre, mu.nombre AS municipio_nombre,
+                           z.nombre AS zona_nombre, p.nombre AS piso_nombre, a.nombre AS area_nombre,
+                           e.nombre AS estado_nombre
+                    FROM inventario_fisico f
+                    LEFT JOIN marca m ON f.marca = m.mar_id
+                    LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
+                    LEFT JOIN subcategorias_equipos s ON f.id_subcategoria = s.id_subcategoria
+                    LEFT JOIN sedes se ON f.id_sede = se.id
+                    LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
+                    LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
+                    LEFT JOIN cat_pisos p ON f.id_piso = p.id_piso
+                    LEFT JOIN cat_areas a ON f.id_area = a.id_area
+                    LEFT JOIN estado_inventario e ON f.estado = e.id
+                    WHERE f.codigo = :codigo OR f.serial = :serial
+                    LIMIT 1";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([':codigo' => $codigo, ':serial' => $codigo]);
+            $activo = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+            if ($activo) {
+                $stmt = $db->prepare(
+                    "SELECT t.motivo, t.fecha_traslado,
+                            CONCAT(u.primer_nombre, ' ', u.primer_apellido) AS usuario,
+                            so.nombre AS sede_o, zo.nombre AS zona_o,
+                            sd.nombre AS sede_d, zd.nombre AS zona_d
+                     FROM traslados t
+                     JOIN usuarios u ON u.usuario_cedula = t.realizado_por
+                     LEFT JOIN sedes so ON so.id = t.id_sede_origen
+                     LEFT JOIN sedes_zonas zo ON zo.id_zona = t.id_zona_origen
+                     LEFT JOIN sedes sd ON sd.id = t.id_sede_destino
+                     LEFT JOIN sedes_zonas zd ON zd.id_zona = t.id_zona_destino
+                     WHERE t.id_activo = ?
+                     ORDER BY t.fecha_traslado DESC
+                     LIMIT 1"
+                );
+                $stmt->execute([(int) $activo['id']]);
+                $ultimoTraslado = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            }
+        }
+
+        $currentView = 'verificar';
+        include __DIR__ . '/../View/VerificarActivo.php';
     }
 
     /**
@@ -598,6 +970,18 @@ class InventarioFisicoController
         }
 
         return '/uploads/inventario/' . $nombreArchivo;
+    }
+
+    private function eliminarFotoLocal(?string $ruta): void
+    {
+        if ($ruta === null || !str_starts_with($ruta, '/uploads/inventario/')) {
+            return;
+        }
+
+        $archivo = __DIR__ . '/../../public/uploads/inventario/' . basename($ruta);
+        if (is_file($archivo)) {
+            @unlink($archivo);
+        }
     }
 
     private function guardarDiscos(PDO $db, int $idActivo, array $discos): void

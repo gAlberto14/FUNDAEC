@@ -101,7 +101,7 @@ class AlquilerController
                     $idsAlquileres[] = $db->lastInsertId();
 
                     // Cambiar estado de la unidad
-                    $sqlUpdate = "UPDATE inventario_fisico SET estado = 5 WHERE id = ?"; // 5 = En alquiler
+                    $sqlUpdate = "UPDATE inventario_fisico SET estado = 4 WHERE id = ?"; // 4 = ALQUILER
                     $stmtUpdate = $db->prepare($sqlUpdate);
                     $stmtUpdate->execute([$unidadId]);
                 }

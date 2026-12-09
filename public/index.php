@@ -190,9 +190,30 @@ if (isset($_SESSION['last_activity'])
 $_SESSION['last_activity'] = time();
 
 $rolAcceso = mb_strtoupper(trim((string) ($_SESSION['user_role'] ?? '')), 'UTF-8');
-$accesoPqrsRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
-$accesoUsuariosRutas = in_array($rolAcceso, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
-$accesoConfiguracionRutas = ($rolAcceso === 'ADMINISTRADOR');
+$accesoPqrsRutas = \App\Security\Permisos::permite($rolAcceso, '/pqrs', 'GET');
+$accesoUsuariosRutas = \App\Security\Permisos::permite($rolAcceso, '/usuarios', 'GET');
+$accesoConfiguracionRutas = \App\Security\Permisos::permite($rolAcceso, '/configuracion', 'GET');
+
+// P1-04: un unico punto de control evita que las vistas o los POST queden abiertos
+// a roles que solo deberian consultar.
+if (!\App\Security\Permisos::permite($rolAcceso, $route, $metodoHttp)) {
+    http_response_code(403);
+
+    if ($esAjaxRequest) {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode([
+            'success' => false,
+            'message' => 'No tiene permisos para realizar esta acción.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Acceso denegado</title></head>'
+        . '<body style="font-family: sans-serif; padding: 2rem;"><h1>Acceso denegado</h1>'
+        . '<p>Su rol no tiene permisos para este módulo o acción.</p>'
+        . '<p><a href="/">Volver al inicio</a></p></body></html>';
+    exit;
+}
 
 ob_start(); //Tener el contenido para colocarlo en el master layout
 
@@ -227,7 +248,21 @@ else if($route === '/inventario/fisico') {
     $controller->index();
     $modulo = "Gestion de Inventario";
 }
-
+elseif ($route === '/catalogos') {
+    $controller = new \App\Controller\CatalogoController();
+    $controller->index();
+    $modulo = "Catálogos Maestros";
+}
+elseif ($route === '/traslados') {
+    $controller = new \App\Controller\TrasladoController();
+    $controller->index();
+    $modulo = "Traslados de Activos";
+}
+elseif ($route === '/verificar-activo') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->verificar();
+    $modulo = "Verificación de Activo";
+}
 else if($route === '/alquileres') {
     $controller = new \App\Controller\AlquilerController();
     $controller->index();
@@ -379,6 +414,41 @@ elseif ($route === '/inventario/fisico/guardar') {
     $controller = new \App\Controller\InventarioFisicoController();
     $controller->guardarActivoFisico();
     exit; 
+}
+elseif ($route === '/inventario/fisico/actualizar') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->actualizarActivoFisico();
+    exit;
+}
+elseif ($route === '/inventario/fisico/eliminar') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->eliminarActivoFisico();
+    exit;
+}
+elseif ($route === '/inventario/fisico/etiqueta') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->etiqueta();
+    exit;
+}
+elseif ($route === '/catalogos/guardar') {
+    $controller = new \App\Controller\CatalogoController();
+    $controller->guardar();
+    exit;
+}
+elseif ($route === '/catalogos/eliminar') {
+    $controller = new \App\Controller\CatalogoController();
+    $controller->eliminar();
+    exit;
+}
+elseif ($route === '/traslados/guardar') {
+    $controller = new \App\Controller\TrasladoController();
+    $controller->guardar();
+    exit;
+}
+elseif ($route === '/auditoria/exportar') {
+    $controller = new \App\Controller\AuditoriaController();
+    $controller->exportar();
+    exit;
 }
 elseif ($route === '/inventario/fisico/buscar-perifericos') {
     $controller = new \App\Controller\InventarioFisicoController();
