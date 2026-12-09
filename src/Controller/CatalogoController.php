@@ -99,7 +99,7 @@ class CatalogoController
         $modulo = 'Catálogos Maestros';
         $currentView = 'catalogos';
 
-        include __DIR__ . '/../View/Catalogos.php';
+        include __DIR__ . '/../View/Catalogo.php';
     }
 
     public function guardar()

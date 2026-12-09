@@ -1,5 +1,7 @@
 <?php
 $modulo = "Inventario de Activos";
+$puedeEscribir = $puedeEscribir ?? false;
+$puedeEliminar = $puedeEliminar ?? false;
 
 $estadoBadges = [
     1 => ['bg-green-100 text-green-800 border-green-200', 'fa-check-circle', 'Stock'],
@@ -50,13 +52,15 @@ $iconosSubcategoria = [
                     class="w-full bg-white border border-denim/20 rounded-xl pl-12 pr-4 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 shadow-sm"
                 />
             </div>
-            <button
-                onclick="abrirModalNuevoActivo()"
-                class="flex items-center space-x-2 px-6 py-3 bg-denim text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:brightness-110 transition-all shadow-lg"
-            >
-                <i class="fas fa-plus"></i>
-                <span>Nuevo Activo</span>
-            </button>
+            <?php if ($puedeEscribir): ?>
+                <button
+                    onclick="abrirModalNuevoActivo()"
+                    class="flex items-center space-x-2 px-6 py-3 bg-denim text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:brightness-110 transition-all shadow-lg"
+                >
+                    <i class="fas fa-plus"></i>
+                    <span>Nuevo Activo</span>
+                </button>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -146,11 +150,34 @@ $iconosSubcategoria = [
                                 </p>
                                 <p class="text-[9px] font-bold text-denim/50 uppercase tracking-wider">Vida útil: <?= htmlspecialchars((string)($fisico['vida_util_anos'] ?? '—')) ?> años</p>
                             </td>
-                            <td class="px-6 py-5 text-center">
+                            <td class="px-6 py-5 text-center whitespace-nowrap">
                                 <button onclick='verDetalleActivo(<?= json_encode($fisico, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'
                                     class="p-2 rounded-lg text-denim/40 hover:text-denim hover:bg-eggshell transition-all" title="Ver detalle">
                                     <i class="fas fa-eye"></i>
                                 </button>
+                                <?php if ($puedeEscribir): ?>
+                                    <button onclick="editarActivo(<?= (int) $fisico['id'] ?>)"
+                                        class="p-2 rounded-lg text-denim/40 hover:text-cerulean hover:bg-eggshell transition-all" title="Editar activo">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button onclick="trasladarActivo(<?= (int) $fisico['id'] ?>)"
+                                        class="p-2 rounded-lg text-denim/40 hover:text-amber-600 hover:bg-amber-50 transition-all" title="Trasladar activo">
+                                        <i class="fas fa-truck-moving"></i>
+                                    </button>
+                                <?php endif; ?>
+                                <a href="/inventario/fisico/etiqueta?id=<?= (int) $fisico['id'] ?>" target="_blank"
+                                   class="inline-block p-2 rounded-lg text-denim/40 hover:text-denim hover:bg-eggshell transition-all" title="Imprimir etiqueta">
+                                    <i class="fas fa-print"></i>
+                                </a>
+                                <?php if ($puedeEliminar): ?>
+                                    <form action="/inventario/fisico/eliminar" method="POST" class="inline js-eliminar-activo">
+                                        <?= \App\Security\Csrf::field() ?>
+                                        <input type="hidden" name="id_activo" value="<?= (int) $fisico['id'] ?>">
+                                        <button type="submit" class="p-2 rounded-lg text-denim/30 hover:text-red-600 hover:bg-red-50 transition-all" title="Eliminar activo">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -161,6 +188,7 @@ $iconosSubcategoria = [
 </div>
 
 <?php include __DIR__ . '/Modals/ModalNuevoActivoFisico.php'; ?>
+<?php include __DIR__ . '/Modals/ModalActivoFisico.php'; ?>
 
 <!-- Modal de detalle del activo -->
 <div id="modalDetalleActivo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/30 backdrop-blur-sm p-4">
@@ -353,6 +381,21 @@ function verDetalleActivo(fisico) {
 
     document.getElementById('modalDetalleActivo').classList.remove('hidden');
 }
+
+// Confirmacion de eliminacion definitiva
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.js-eliminar-activo').forEach((form) => {
+        form.addEventListener('submit', async function (evento) {
+            evento.preventDefault();
+            const ok = await appConfirm({
+                title: 'Eliminar activo',
+                text: 'Solo se elimina si no tiene préstamos, alquileres o traslados. Esta acción no se puede deshacer.',
+                confirmText: 'Eliminar'
+            });
+            if (ok) form.submit();
+        });
+    });
+});
 
 // Búsqueda en tiempo real
 document.getElementById('search-activos')?.addEventListener('input', (e) => {

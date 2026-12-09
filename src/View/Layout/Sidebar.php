@@ -12,12 +12,6 @@
     <div class="flex-1 overflow-y-auto custom-scrollbar py-6 space-y-6">
         <?php
         $rolSidebar = mb_strtoupper(trim((string) ($rolUsuarioActual ?? '')), 'UTF-8');
-        $seccionesOcultas = [];
-        if ($rolSidebar === 'RECURSOS HUMANOS') {
-            $seccionesOcultas = ['configuracion'];
-        } elseif ($rolSidebar !== 'ADMINISTRADOR') {
-            $seccionesOcultas = ['configuracion', 'usuarios'];
-        }
 
         $menuGroups = [
             'Principal' => [
@@ -25,19 +19,23 @@
             ],
             'Activos' => [
                 ['id' => 'inventario/fisico', 'label' => 'Inventario Fisico', 'icon' => 'fa-box'],
-                ['id' => 'alquileres', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag']
+                ['id' => 'alquileres', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag'],
+                ['id' => 'verificar-activo', 'label' => 'Verificar Activo', 'icon' => 'fa-qrcode']
             ],
             'Operaciones' => [
                 ['id' => 'prestamos', 'label' => 'Prestamos', 'icon' => 'fa-exchange-alt'],
                 ['id' => 'calendar', 'label' => 'Calendario', 'icon' => 'fa-calendar-alt'],
-                ['id' => 'auditoria', 'label' => 'Auditorias', 'icon' => 'fa-clipboard-check']
+                ['id' => 'traslados', 'label' => 'Traslados', 'icon' => 'fa-truck-moving']
             ],
             'Analisis' => [
+                ['id' => 'auditoria', 'label' => 'Auditorias', 'icon' => 'fa-clipboard-check'],
                 ['id' => 'reportes', 'label' => 'Reportes', 'icon' => 'fa-chart-bar'],
                 ['id' => 'economico', 'label' => 'Economico', 'icon' => 'fa-dollar-sign'],
             ],
             'Administracion' => [
+                ['id' => 'catalogos', 'label' => 'Catalogos', 'icon' => 'fa-list'],
                 ['id' => 'inventario/digital', 'label' => 'Licencias', 'icon' => 'fa-key'],
+                ['id' => 'pqrs', 'label' => 'PQRS', 'icon' => 'fa-inbox'],
                 ['id' => 'usuarios', 'label' => 'Usuarios', 'icon' => 'fa-users'],
                 ['id' => 'configuracion', 'label' => 'Configuracion', 'icon' => 'fa-cogs']
             ]
@@ -47,7 +45,7 @@
             $itemsFiltrados = [];
             foreach ($items as $item) {
                 $itemId = (string) ($item['id'] ?? '');
-                if (in_array($itemId, $seccionesOcultas, true)) {
+                if (!\App\Security\Permisos::permite($rolSidebar, '/' . $itemId, 'GET')) {
                     continue;
                 }
                 $itemsFiltrados[] = $item;

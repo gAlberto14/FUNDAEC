@@ -1,6 +1,6 @@
 -- ============================================================================
 -- P1-03 / P1-04 / P1-05 / P2-02 / P2-04: roles, traslados, Habeas Data
--- y correccion de estados. (Sin QR y sin triggers, por condicion de FUNDAEC.)
+-- y correccion de estados. El QR se genera en la etiqueta imprimible de la app.
 -- Ejecutar UNA SOLA VEZ sobre una base existente (se protege con schema_migrations).
 -- ============================================================================
 

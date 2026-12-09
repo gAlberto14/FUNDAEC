@@ -16,7 +16,10 @@ class Auditoria
     public function crear( $accion, $descripcion = null, $modulo = null)
     {
        try {
-            $usuario =  $_SESSION['user_id'];
+            $usuario = (int) ($_SESSION['user_id'] ?? 0);
+            if ($usuario <= 0) {
+                throw new Exception('No hay usuario autenticado para registrar la auditoría.');
+            }
             $accionSql = "SELECT id FROM accion WHERE nombre = ?";
             $stmtAccion = $this->conn->prepare($accionSql);
             $stmtAccion->execute([$accion]);
@@ -37,20 +40,31 @@ class Auditoria
        }
     }
 
-    public function creadosHoy(){
-        $sql = "SELECT COUNT(*) FROM bitacora WHERE accion = 1 and DATE(fecha_registro) = CURDATE()";
-        $stmt = $this->conn->query($sql);
-        return $stmt->fetchColumn();
-    }
-    public function modificadosHoy(){
-        $sql = "SELECT COUNT(*) FROM bitacora WHERE accion = 2 and DATE(fecha_registro) = CURDATE()";
-        $stmt = $this->conn->query($sql);
-        return $stmt->fetchColumn();
+    public function creadosHoy()
+    {
+        return $this->contarHoy(['CREAR', 'INGRESAR']);
     }
 
-    public function eliminadosHoy(){
-        $sql = "SELECT COUNT(*) FROM bitacora WHERE accion = 3 and DATE(fecha_registro) = CURDATE()";
-        $stmt = $this->conn->query($sql);
-        return $stmt->fetchColumn();
+    public function modificadosHoy()
+    {
+        return $this->contarHoy(['EDITAR', 'TRASLADAR']);
+    }
+
+    public function eliminadosHoy()
+    {
+        return $this->contarHoy(['ELIMINAR']);
+    }
+
+    private function contarHoy(array $acciones): int
+    {
+        $marcadores = implode(',', array_fill(0, count($acciones), '?'));
+        $stmt = $this->conn->prepare(
+            "SELECT COUNT(*) FROM bitacora b
+             JOIN accion a ON a.id = b.accion
+             WHERE a.nombre IN ({$marcadores}) AND DATE(b.fecha_registro) = CURDATE()"
+        );
+        $stmt->execute($acciones);
+
+        return (int) $stmt->fetchColumn();
     }
 }

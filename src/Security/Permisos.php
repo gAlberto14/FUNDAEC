@@ -43,17 +43,19 @@ final class Permisos
     private static function reglas(): array
     {
         $lectura = ['GET', 'HEAD'];
-        $operativos = '(inventario|alquileres|prestamos|calendar|traslados|actualizar-estado)';
+        $operativos = '(inventario|alquileres|prestamos|calendar|traslados|actualizar-estado|verificar-activo)';
 
         return [
             ['#^/(usuarios|roles|permisos|configuracion|catalogos)(/|$)#', null, [self::ADMIN]],
+            // La eliminacion de activos es irreversible: solo el administrador la ejecuta.
+            ['#^/inventario/fisico/eliminar(/|$)#', ['POST'], [self::ADMIN]],
             ['#^/(auditoria|reportes|economico)(/|$)#', null, [self::ADMIN, self::AUDITOR]],
             ['#^/pqrs/(crear|detalle)$#', null, null],
             ['#^/pqrs(/|$)#', null, [self::ADMIN, self::RRHH]],
             ['#^/(perfil|notificaciones|buscar|privacidad)(/|$)#', null, null],
             ['#^/' . $operativos . '(/|$)#', $lectura, null],
             ['#^/' . $operativos . '(/|$)#', ['POST'], [self::ADMIN, self::OPERARIO]],
-            ['#^/$#', $lectura, null],
+            ['#^/(index\.php)?$#', $lectura, null],
         ];
     }
 
@@ -83,5 +85,10 @@ final class Permisos
     public static function puedeEscribir(string $rol): bool
     {
         return self::permite($rol, '/inventario/fisico/guardar', 'POST');
+    }
+
+    public static function puedeEliminarActivos(string $rol): bool
+    {
+        return self::permite($rol, '/inventario/fisico/eliminar', 'POST');
     }
 }

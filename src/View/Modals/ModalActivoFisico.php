@@ -2,12 +2,12 @@
 /**
  * Modales de edicion (P2-03) y traslado (P2-04).
  * Se incluye desde InventarioFisico.php, donde ya existen $inventario_fisico,
- * $sedes, $municipios, $pisos, $areas y $estados.
+ * $sedes, $municipios, $zonas, $pisos, $areas y $estados.
  */
 $camposMapa = [
-    'id', 'nombre_activo', 'codigo', 'estado', 'valor_unitario', 'vida_util_anos',
-    'observaciones', 'motivo_cambio', 'id_sede', 'id_municipio', 'id_piso', 'id_area',
-    'sede_nombre', 'municipio_nombre', 'piso_nombre', 'area_nombre',
+    'id', 'nombre_activo', 'codigo', 'serial', 'estado', 'valor_unitario', 'vida_util_anos',
+    'observaciones', 'motivo_cambio', 'id_sede', 'id_municipio', 'id_piso', 'id_area', 'id_zona',
+    'sede_nombre', 'municipio_nombre', 'piso_nombre', 'area_nombre', 'zona_nombre',
 ];
 $mapaActivos = [];
 foreach ($inventario_fisico as $f) {
@@ -36,6 +36,12 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                     <input required name="nombre_activo" id="editar-nombre" type="text" class="<?= $claseCampo ?>">
                 </div>
 
+                <div class="space-y-1.5">
+                    <label class="<?= $claseLabel ?>">Serial *</label>
+                    <input required name="serial" id="editar-serial" type="text" maxlength="100" class="<?= $claseCampo ?>">
+                    <p class="text-[9px] text-denim/50 ml-1">El código del activo no cambia para no invalidar las etiquetas QR ya impresas.</p>
+                </div>
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div class="space-y-1.5">
                         <label class="<?= $claseLabel ?>">Valor unitario</label>
@@ -51,10 +57,11 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                     <div class="space-y-1.5">
                         <label class="<?= $claseLabel ?>">Estado actual</label>
                         <select name="estado" id="editar-estado" class="<?= $claseCampo ?>">
-                            <?php foreach ($estados as $est): ?>
+                            <?php foreach (($estadosEdicion ?? $estados) as $est): ?>
                                 <option value="<?= (int) $est['id'] ?>"><?= $eh($etiquetasEstadoEdicion[(int) $est['id']] ?? $est['nombre']) ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <input type="hidden" name="estado" id="editar-estado-hidden" value="" disabled>
                         <p id="editar-estado-bloqueado" class="hidden text-[9px] text-amber-600 font-bold ml-1">
                             El activo está en préstamo o alquiler: su estado se gestiona desde esos módulos.
                         </p>
@@ -121,6 +128,15 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                         </select>
                     </div>
                     <div class="space-y-1.5">
+                        <label class="<?= $claseLabel ?>">Zona / Ubicación destino *</label>
+                        <select required name="id_zona" id="trasladar-zona" class="<?= $claseCampo ?>">
+                            <option value="">Seleccionar...</option>
+                            <?php foreach (($zonas ?? []) as $z): ?>
+                                <option value="<?= (int) $z['id_zona'] ?>" data-sede="<?= (int) $z['id_sede'] ?>"><?= $eh($z['nombre']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
                         <label class="<?= $claseLabel ?>">Piso destino *</label>
                         <select required name="id_piso" id="trasladar-piso" class="<?= $claseCampo ?>">
                             <option value="">Seleccionar...</option>
@@ -166,16 +182,23 @@ function editarActivo(id) {
     document.getElementById('editar-id').value = a.id;
     document.getElementById('editar-activo-subtitulo').textContent = (a.codigo || 'Sin código') + ' · ID ' + a.id;
     document.getElementById('editar-nombre').value = a.nombre_activo || '';
+    document.getElementById('editar-serial').value = a.serial || '';
     document.getElementById('editar-valor').value = a.valor_unitario ?? '';
     document.getElementById('editar-vida').value = a.vida_util_anos ?? '';
     document.getElementById('editar-observaciones').value = a.observaciones || '';
     document.getElementById('editar-motivo').value = '';
 
     const estado = document.getElementById('editar-estado');
+    const estadoHidden = document.getElementById('editar-estado-hidden');
     const bloqueado = ['4', '5'].includes(String(a.estado));
     estado.dataset.original = String(a.estado);
+    Array.from(estado.options).forEach((opcion) => {
+        opcion.disabled = !bloqueado && ['4', '5'].includes(opcion.value);
+    });
     estado.value = bloqueado ? '' : String(a.estado);
     estado.disabled = bloqueado;
+    estadoHidden.value = String(a.estado);
+    estadoHidden.disabled = !bloqueado;
     document.getElementById('editar-estado-bloqueado').classList.toggle('hidden', !bloqueado);
     actualizarMotivoEdicion();
 
@@ -205,13 +228,31 @@ function trasladarActivo(id) {
     document.getElementById('trasladar-id').value = a.id;
     document.getElementById('trasladar-subtitulo').textContent = (a.nombre_activo || '') + ' · ' + (a.codigo || '');
     document.getElementById('trasladar-actual').textContent = 'Ubicación actual: ' +
-        [a.sede_nombre, a.municipio_nombre, a.piso_nombre, a.area_nombre].filter(Boolean).join(' · ');
+        [a.sede_nombre, a.municipio_nombre, a.zona_nombre, a.piso_nombre, a.area_nombre].filter(Boolean).join(' · ');
 
-    ['sede', 'municipio', 'piso', 'area'].forEach((campo) => {
+    ['sede', 'municipio', 'zona', 'piso', 'area'].forEach((campo) => {
         document.getElementById('trasladar-' + campo).value = '';
     });
+    filtrarZonasTraslado();
     document.querySelector('#modalTrasladarActivo textarea[name="motivo"]').value = '';
     document.getElementById('modalTrasladarActivo').classList.remove('hidden');
+}
+
+function filtrarZonasTraslado() {
+    const sede = document.getElementById('trasladar-sede').value;
+    const zona = document.getElementById('trasladar-zona');
+    if (!zona) return;
+
+    Array.from(zona.options).forEach((opcion) => {
+        if (!opcion.value) return;
+        const visible = sede === '' || opcion.dataset.sede === sede;
+        opcion.hidden = !visible;
+        opcion.disabled = !visible;
+    });
+
+    if (zona.selectedOptions[0]?.disabled) {
+        zona.value = '';
+    }
 }
 
 function cerrarModalTrasladarActivo() {
@@ -225,6 +266,7 @@ document.getElementById('trasladar-sede')?.addEventListener('change', function (
     if (opcion && opcion.dataset.municipio) {
         document.getElementById('trasladar-municipio').value = opcion.dataset.municipio;
     }
+    filtrarZonasTraslado();
 });
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -233,6 +275,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const mensajes = {
         trasladado: ['Traslado registrado', 'La nueva ubicación y el motivo quedaron en el historial.'],
         actualizado: ['Activo actualizado', 'Los cambios se guardaron correctamente.'],
+        eliminado: ['Activo eliminado', 'El registro se retiró del inventario.'],
     };
     if (mensajes[p.get('msg')]) {
         appAlert({ icon: 'success', title: mensajes[p.get('msg')][0], text: mensajes[p.get('msg')][1] });
