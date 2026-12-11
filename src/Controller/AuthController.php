@@ -73,6 +73,33 @@ class AuthController
                     'SEGURIDAD'
                 );
 
+                // Evidencia de autorizacion Habeas Data (Ley 1581 de 2012).
+                // Se registra una sola vez por usuario y version del aviso.
+                try {
+                    $versionAviso = '2026-11';
+                    $stmtConsent = $db->prepare(
+                        'SELECT 1 FROM consentimientos_habeas
+                         WHERE usuario_cedula = ? AND version_aviso = ?
+                         LIMIT 1'
+                    );
+                    $stmtConsent->execute([(int) $user['usuario_cedula'], $versionAviso]);
+                    if (!$stmtConsent->fetchColumn()) {
+                        $db->prepare(
+                            'INSERT INTO consentimientos_habeas
+                                (usuario_cedula, version_aviso, ip, user_agent)
+                             VALUES (?, ?, ?, ?)'
+                        )->execute([
+                            (int) $user['usuario_cedula'],
+                            $versionAviso,
+                            $_SERVER['REMOTE_ADDR'] ?? null,
+                            mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
+                        ]);
+                    }
+                } catch (Throwable $e) {
+                    // No bloquear el inicio de sesion si falla el registro de evidencia.
+                    error_log('[HABEAS] ' . $e->getMessage());
+                }
+
                 \App\Security\Csrf::rotate();
 
                 header('Location: /');

@@ -43,7 +43,7 @@ final class Permisos
     private static function reglas(): array
     {
         $lectura = ['GET', 'HEAD'];
-        $operativos = '(inventario|alquileres|prestamos|calendar|traslados|actualizar-estado|verificar-activo)';
+        $operativos = '(inventario|alquileres|prestamos|calendar|traslados|actualizar-estado)';
 
         return [
             ['#^/(usuarios|roles|permisos|configuracion|catalogos)(/|$)#', null, [self::ADMIN]],

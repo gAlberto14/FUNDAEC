@@ -728,117 +728,6 @@ class InventarioFisicoController
     }
 
     /**
-     * Etiqueta termica imprimible con el QR unico del activo (P2-04).
-     */
-    public function etiqueta()
-    {
-        $idActivo = (int) ($_GET['id'] ?? 0);
-        if ($idActivo <= 0) {
-            http_response_code(404);
-            exit('Activo no encontrado');
-        }
-
-        $db = (new Database())->getConnection();
-        $sql = "SELECT f.id, f.nombre_activo, f.codigo, f.serial, f.foto,
-                       f.modelo, m.mar_nombre, c.nombre_categoria, s.nombre_subcategoria,
-                       se.nombre AS sede_nombre, mu.nombre AS municipio_nombre,
-                       z.nombre AS zona_nombre, p.nombre AS piso_nombre, a.nombre AS area_nombre,
-                       e.nombre AS estado_nombre
-                FROM inventario_fisico f
-                LEFT JOIN marca m ON f.marca = m.mar_id
-                LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
-                LEFT JOIN subcategorias_equipos s ON f.id_subcategoria = s.id_subcategoria
-                LEFT JOIN sedes se ON f.id_sede = se.id
-                LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
-                LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
-                LEFT JOIN cat_pisos p ON f.id_piso = p.id_piso
-                LEFT JOIN cat_areas a ON f.id_area = a.id_area
-                LEFT JOIN estado_inventario e ON f.estado = e.id
-                WHERE f.id = ?";
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$idActivo]);
-        $activo = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$activo) {
-            http_response_code(404);
-            exit('Activo no encontrado');
-        }
-
-        $codigoQr = trim((string) ($activo['codigo'] ?? ''));
-        if ($codigoQr === '') {
-            $codigoQr = trim((string) $activo['serial']);
-        }
-        $esHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
-            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
-        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-        $urlVerificacion = ($esHttps ? 'https' : 'http') . '://' . $host
-            . '/verificar-activo?codigo=' . rawurlencode($codigoQr);
-
-        include __DIR__ . '/../View/EtiquetaActivo.php';
-        exit;
-    }
-
-    /**
-     * Verificacion en campo: busca por codigo o serial y muestra la ficha
-     * actual del activo para el movil (P2-04).
-     */
-    public function verificar()
-    {
-        $db = (new Database())->getConnection();
-        $codigoRaw = $_GET['codigo'] ?? '';
-        $codigo = is_scalar($codigoRaw) ? trim((string) $codigoRaw) : '';
-        $activo = null;
-        $ultimoTraslado = null;
-
-        if ($codigo !== '') {
-            $sql = "SELECT f.id, f.nombre_activo, f.codigo, f.serial, f.foto,
-                           f.valor_unitario, f.vida_util_anos, f.observaciones, f.motivo_cambio,
-                           m.mar_nombre, f.modelo, c.nombre_categoria, s.nombre_subcategoria,
-                           se.nombre AS sede_nombre, mu.nombre AS municipio_nombre,
-                           z.nombre AS zona_nombre, p.nombre AS piso_nombre, a.nombre AS area_nombre,
-                           e.nombre AS estado_nombre
-                    FROM inventario_fisico f
-                    LEFT JOIN marca m ON f.marca = m.mar_id
-                    LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
-                    LEFT JOIN subcategorias_equipos s ON f.id_subcategoria = s.id_subcategoria
-                    LEFT JOIN sedes se ON f.id_sede = se.id
-                    LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
-                    LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
-                    LEFT JOIN cat_pisos p ON f.id_piso = p.id_piso
-                    LEFT JOIN cat_areas a ON f.id_area = a.id_area
-                    LEFT JOIN estado_inventario e ON f.estado = e.id
-                    WHERE f.codigo = :codigo OR f.serial = :serial
-                    LIMIT 1";
-            $stmt = $db->prepare($sql);
-            $stmt->execute([':codigo' => $codigo, ':serial' => $codigo]);
-            $activo = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
-
-            if ($activo) {
-                $stmt = $db->prepare(
-                    "SELECT t.motivo, t.fecha_traslado,
-                            CONCAT(u.primer_nombre, ' ', u.primer_apellido) AS usuario,
-                            so.nombre AS sede_o, zo.nombre AS zona_o,
-                            sd.nombre AS sede_d, zd.nombre AS zona_d
-                     FROM traslados t
-                     JOIN usuarios u ON u.usuario_cedula = t.realizado_por
-                     LEFT JOIN sedes so ON so.id = t.id_sede_origen
-                     LEFT JOIN sedes_zonas zo ON zo.id_zona = t.id_zona_origen
-                     LEFT JOIN sedes sd ON sd.id = t.id_sede_destino
-                     LEFT JOIN sedes_zonas zd ON zd.id_zona = t.id_zona_destino
-                     WHERE t.id_activo = ?
-                     ORDER BY t.fecha_traslado DESC
-                     LIMIT 1"
-                );
-                $stmt->execute([(int) $activo['id']]);
-                $ultimoTraslado = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
-            }
-        }
-
-        $currentView = 'verificar';
-        include __DIR__ . '/../View/VerificarActivo.php';
-    }
-
-    /**
      * Buscador de perifericos existentes para asociarlos a un computador.
      */
     public function buscarPerifericos()
@@ -859,6 +748,10 @@ class InventarioFisicoController
                 LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
                 LEFT JOIN marca m ON f.marca = m.mar_id
                 WHERE i.activo = 1
+                  AND NOT EXISTS (
+                      SELECT 1 FROM activo_perifericos ap
+                      WHERE ap.id_periferico = f.id
+                  )
                   AND (
                       f.nombre_activo LIKE :t1
                       OR f.codigo LIKE :t2
@@ -1048,6 +941,10 @@ class InventarioFisicoController
             }
 
             $stmt->execute([$idActivo, $idPeriferico]);
+
+            if ($stmt->rowCount() === 0) {
+                throw new \RuntimeException('El periférico ya está asociado a otro computador.');
+            }
         }
     }
 

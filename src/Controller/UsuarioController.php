@@ -44,6 +44,11 @@ class UsuarioController
         
         try {
 
+            $pass = (string) ($_POST['password'] ?? '');
+            if (!\App\Security\Password::esValida($pass)) {
+                throw new Exception(\App\Security\Password::mensaje());
+            }
+
             $db->beginTransaction();
 
             $sqlUser = "INSERT INTO usuarios (
@@ -68,7 +73,7 @@ class UsuarioController
                          VALUES (?, ?, ?)";
             
             // Encriptar la contraseña
-            $passwordHash = password_hash($_POST['password'], PASSWORD_BCRYPT);
+            $passwordHash = password_hash($pass, PASSWORD_BCRYPT);
             
             $stmtCreds = $db->prepare($sqlCreds);
             $stmtCreds->execute([
@@ -88,7 +93,9 @@ class UsuarioController
 
         } catch (Exception $e) {
           
-            $db->rollBack();
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             header("Location: /usuarios?error=" . urlencode($e->getMessage()));
         }
     }

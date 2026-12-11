@@ -26,6 +26,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-root123}
       DB_SSL: ${DB_SSL:-false}
       DB_SSL_VERIFY: ${DB_SSL_VERIFY:-false}
+      CRON_TOKEN: ${CRON_TOKEN:-}
   db:
     image: mysql:8.0
     restart: always # Recomendado
@@ -40,7 +41,7 @@ services:
       - ./docker/migrations/20261129_p1_02_modelos_atributos.sql:/docker-entrypoint-initdb.d/zz_p1_02_modelos_atributos.sql:ro
       - ./docker/migrations/20261129_p1_03_login.sql:/docker-entrypoint-initdb.d/zz_p1_03_login.sql:ro
       - ./docker/migrations/20261203_inventario_formularios_categorias.sql:/docker-entrypoint-initdb.d/zz_inventario_formularios_categorias.sql:ro
-      - "./docker/migrations/20261206 p1 04 p2 04 roles traslados qr.sql:/docker-entrypoint-initdb.d/zz_p1_04_p2_04_roles_traslados_qr.sql:ro"
+      - ./docker/migrations/20261206_p1_04_roles_traslados.sql:/docker-entrypoint-initdb.d/zz_p1_04_roles_traslados.sql:ro
       - ./docker/migrations/20261207_p2_04_traslados_zona_roles.sql:/docker-entrypoint-initdb.d/zz_p2_04_traslados_zona_roles.sql:ro
 
 volumes:

@@ -23,7 +23,8 @@ class CatalogoController
                     'fk' => ['tabla' => 'cat_municipios', 'pk' => 'id_municipio', 'texto' => 'nombre']],
                 'activo' => ['label' => 'Activa', 'tipo' => 'bool'],
             ],
-            'usos' => [['inventario_fisico', 'id_sede'], ['usuarios', 'sede']],
+            'usos' => [['inventario_fisico', 'id_sede'], ['usuarios', 'sede'], ['sedes_zonas', 'id_sede'],
+                ['traslados', 'id_sede_origen'], ['traslados', 'id_sede_destino']],
         ],
         'municipios' => [
             'titulo' => 'Municipios', 'tabla' => 'cat_municipios', 'pk' => 'id_municipio', 'orden' => 'nombre',
@@ -31,21 +32,24 @@ class CatalogoController
                 'nombre' => ['label' => 'Municipio', 'tipo' => 'text', 'req' => true, 'max' => 100],
                 'departamento' => ['label' => 'Departamento', 'tipo' => 'text', 'req' => false, 'max' => 100],
             ],
-            'usos' => [['inventario_fisico', 'id_municipio'], ['sedes', 'id_municipio']],
+            'usos' => [['inventario_fisico', 'id_municipio'], ['sedes', 'id_municipio'],
+                ['traslados', 'id_municipio_origen'], ['traslados', 'id_municipio_destino']],
         ],
         'pisos' => [
             'titulo' => 'Pisos', 'tabla' => 'cat_pisos', 'pk' => 'id_piso', 'orden' => 'id_piso',
             'campos' => [
                 'nombre' => ['label' => 'Piso', 'tipo' => 'text', 'req' => true, 'max' => 50],
             ],
-            'usos' => [['inventario_fisico', 'id_piso']],
+            'usos' => [['inventario_fisico', 'id_piso'],
+                ['traslados', 'id_piso_origen'], ['traslados', 'id_piso_destino']],
         ],
         'areas' => [
             'titulo' => 'Áreas', 'tabla' => 'cat_areas', 'pk' => 'id_area', 'orden' => 'nombre',
             'campos' => [
                 'nombre' => ['label' => 'Área / Dependencia', 'tipo' => 'text', 'req' => true, 'max' => 100],
             ],
-            'usos' => [['inventario_fisico', 'id_area']],
+            'usos' => [['inventario_fisico', 'id_area'],
+                ['traslados', 'id_area_origen'], ['traslados', 'id_area_destino']],
         ],
         'marcas' => [
             'titulo' => 'Marcas', 'tabla' => 'marca', 'pk' => 'mar_id', 'orden' => 'mar_nombre',

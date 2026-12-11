@@ -51,7 +51,7 @@
     </div>
     <div>
         <label class="text-[10px] font-black text-denim/60 uppercase ml-1">Contraseña Provisional *</label>
-        <input type="password" name="password" required class="w-full bg-eggshell/50 border-none rounded-2xl px-5 py-3 text-sm font-bold text-denim">
+        <input type="password" name="password" required minlength="8" class="w-full bg-eggshell/50 border-none rounded-2xl px-5 py-3 text-sm font-bold text-denim">
     </div>
 </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

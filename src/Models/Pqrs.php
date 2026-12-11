@@ -15,62 +15,6 @@ class Pqrs
         $this->conn = $db;
     }
 
-    private function asegurarTabla()
-    {
-        try {
-            $sql = "CREATE TABLE IF NOT EXISTS pqrs (
-                        id_pqrs INT NOT NULL AUTO_INCREMENT,
-                        codigo VARCHAR(30) NOT NULL,
-                        usuario_cedula INT NOT NULL,
-                        tipo ENUM('Peticion','Queja','Reclamo','Sugerencia') NOT NULL,
-                        categoria VARCHAR(120) DEFAULT NULL,
-                        mensaje TEXT NOT NULL,
-                        estado ENUM('Pendiente','En proceso','Resuelto','Cerrado') NOT NULL DEFAULT 'Pendiente',
-                        prioridad ENUM('Normal','Urgente') NOT NULL DEFAULT 'Normal',
-                        respuesta TEXT DEFAULT NULL,
-                        respondido_por INT DEFAULT NULL,
-                        fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                        fecha_actualizacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                        fecha_respuesta DATETIME DEFAULT NULL,
-                        PRIMARY KEY (id_pqrs),
-                        UNIQUE KEY uq_pqrs_codigo (codigo),
-                        KEY idx_pqrs_usuario (usuario_cedula),
-                        KEY idx_pqrs_respondido (respondido_por),
-                        CONSTRAINT pqrs_usuario_fk FOREIGN KEY (usuario_cedula) REFERENCES usuarios (usuario_cedula),
-                        CONSTRAINT pqrs_respondido_fk FOREIGN KEY (respondido_por) REFERENCES usuarios (usuario_cedula)
-                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci";
-            $this->conn->exec($sql);
-        } catch (Throwable $e) {
-        }
-    }
-
-    private function asegurarColumnas()
-    {
-        try {
-            if (!$this->columnaExiste('respuesta_imagen')) {
-                $this->conn->exec("ALTER TABLE pqrs ADD COLUMN respuesta_imagen TEXT DEFAULT NULL AFTER respuesta");
-            }
-            $this->conn->exec("ALTER TABLE pqrs MODIFY COLUMN respuesta_imagen TEXT DEFAULT NULL");
-
-            if (!$this->columnaExiste('mensaje_imagen')) {
-                $this->conn->exec("ALTER TABLE pqrs ADD COLUMN mensaje_imagen TEXT DEFAULT NULL AFTER mensaje");
-            }
-            $this->conn->exec("ALTER TABLE pqrs MODIFY COLUMN mensaje_imagen TEXT DEFAULT NULL");
-        } catch (Throwable $e) {
-        }
-    }
-
-    private function columnaExiste($nombreColumna)
-    {
-        try {
-            $stmt = $this->conn->prepare("SHOW COLUMNS FROM pqrs LIKE :col");
-            $stmt->execute([':col' => (string) $nombreColumna]);
-            return (bool) $stmt->fetch(PDO::FETCH_ASSOC);
-        } catch (Throwable $e) {
-            return false;
-        }
-    }
-
     private function normalizarImagenes($valor)
     {
         if ($valor === null || $valor === '') {

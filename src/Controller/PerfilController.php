@@ -76,7 +76,7 @@ class PerfilController
         $nueva = (string) ($_POST['password_nueva'] ?? '');
         $confirmar = (string) ($_POST['password_confirmar'] ?? '');
 
-        if (mb_strlen($nueva) < 8 || !preg_match('/[A-Za-z]/', $nueva) || !preg_match('/\d/', $nueva)) {
+        if (!\App\Security\Password::esValida($nueva)) {
             echo json_encode(['success' => false, 'message' => 'La nueva contrasena debe tener al menos 8 caracteres, con letras y numeros']);
             return;
         }

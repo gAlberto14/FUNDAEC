@@ -258,11 +258,6 @@ elseif ($route === '/traslados') {
     $controller->index();
     $modulo = "Traslados de Activos";
 }
-elseif ($route === '/verificar-activo') {
-    $controller = new \App\Controller\InventarioFisicoController();
-    $controller->verificar();
-    $modulo = "Verificación de Activo";
-}
 else if($route === '/alquileres') {
     $controller = new \App\Controller\AlquilerController();
     $controller->index();
@@ -423,11 +418,6 @@ elseif ($route === '/inventario/fisico/actualizar') {
 elseif ($route === '/inventario/fisico/eliminar') {
     $controller = new \App\Controller\InventarioFisicoController();
     $controller->eliminarActivoFisico();
-    exit;
-}
-elseif ($route === '/inventario/fisico/etiqueta') {
-    $controller = new \App\Controller\InventarioFisicoController();
-    $controller->etiqueta();
     exit;
 }
 elseif ($route === '/catalogos/guardar') {

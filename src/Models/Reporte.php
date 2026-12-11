@@ -18,8 +18,8 @@ class Reporte {
                     COUNT(*) as total_activos,
                     COUNT(*) as cantidad_total,
                     COUNT(CASE WHEN f.estado = 1 THEN 1 END) as disponibles,
-                    COUNT(CASE WHEN f.estado = 2 THEN 1 END) as mantenimiento,
-                    COUNT(CASE WHEN f.estado = 3 THEN 1 END) as baja,
+                    COUNT(CASE WHEN f.estado = 3 THEN 1 END) as mantenimiento,
+                    COUNT(CASE WHEN f.estado = 7 THEN 1 END) as baja,
                     SUM(f.valor_unitario) as valor_total_inventario
                 FROM inventario_fisico f
                 JOIN inventario i ON f.id_inventario = i.id_inventario

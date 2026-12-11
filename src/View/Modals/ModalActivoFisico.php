@@ -39,7 +39,7 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                 <div class="space-y-1.5">
                     <label class="<?= $claseLabel ?>">Serial *</label>
                     <input required name="serial" id="editar-serial" type="text" maxlength="100" class="<?= $claseCampo ?>">
-                    <p class="text-[9px] text-denim/50 ml-1">El código del activo no cambia para no invalidar las etiquetas QR ya impresas.</p>
+                    <p class="text-[9px] text-denim/50 ml-1">El código del activo no cambia una vez creado.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

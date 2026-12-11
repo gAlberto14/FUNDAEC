@@ -42,7 +42,7 @@ class Auditoria
 
     public function creadosHoy()
     {
-        return $this->contarHoy(['CREAR', 'INGRESAR']);
+        return $this->contarHoy(['CREAR']);
     }
 
     public function modificadosHoy()

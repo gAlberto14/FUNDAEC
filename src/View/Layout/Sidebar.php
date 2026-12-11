@@ -19,8 +19,7 @@
             ],
             'Activos' => [
                 ['id' => 'inventario/fisico', 'label' => 'Inventario Fisico', 'icon' => 'fa-box'],
-                ['id' => 'alquileres', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag'],
-                ['id' => 'verificar-activo', 'label' => 'Verificar Activo', 'icon' => 'fa-qrcode']
+                ['id' => 'alquileres', 'label' => 'Alquileres', 'icon' => 'fa-shopping-bag']
             ],
             'Operaciones' => [
                 ['id' => 'prestamos', 'label' => 'Prestamos', 'icon' => 'fa-exchange-alt'],

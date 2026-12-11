@@ -21,13 +21,13 @@
 
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Nueva Contrasena *</label>
-                    <input type="password" name="password_nueva" required minlength="6"
+                    <input type="password" name="password_nueva" required minlength="8"
                            class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" />
                 </div>
 
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Confirmar Contrasena *</label>
-                    <input type="password" name="password_confirmar" required minlength="6"
+                    <input type="password" name="password_confirmar" required minlength="8"
                            class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none transition-all" />
                 </div>
             </div>

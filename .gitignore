@@ -8,4 +8,5 @@ docker/db_data/
 /public/downloads/*.pdf
 .DS_Store
 Thumbs.db
+.vscode/
 !.env.example

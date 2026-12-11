@@ -165,10 +165,6 @@ $iconosSubcategoria = [
                                         <i class="fas fa-truck-moving"></i>
                                     </button>
                                 <?php endif; ?>
-                                <a href="/inventario/fisico/etiqueta?id=<?= (int) $fisico['id'] ?>" target="_blank"
-                                   class="inline-block p-2 rounded-lg text-denim/40 hover:text-denim hover:bg-eggshell transition-all" title="Imprimir etiqueta">
-                                    <i class="fas fa-print"></i>
-                                </a>
                                 <?php if ($puedeEliminar): ?>
                                     <form action="/inventario/fisico/eliminar" method="POST" class="inline js-eliminar-activo">
                                         <?= \App\Security\Csrf::field() ?>
