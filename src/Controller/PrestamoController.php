@@ -147,8 +147,8 @@ class PrestamoController
 
                 $idPrestamo = $db->lastInsertId();
 
-                // Cambiar estado de la unidad física a "En préstamo" (estado 4)
-                $sqlActualizarEstado = "UPDATE inventario_fisico SET estado = 4 WHERE id = ?";
+                // Cambiar estado de la unidad física a "En préstamo" (estado 5)
+                $sqlActualizarEstado = "UPDATE inventario_fisico SET estado = 5 WHERE id = ?";
                 $stmtActualizar = $db->prepare($sqlActualizarEstado);
                 $stmtActualizar->execute([$unidadFisicaId]);
 

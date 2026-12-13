@@ -111,9 +111,9 @@ class Notificacion
         $params = [];
 
         if ($usuarioCedula && $rol) {
-            $rol = strtoupper(trim($rol));
+            $rol = \App\Security\Permisos::normalizarRol((string) $rol);
 
-            if ($rol === 'ADMINISTRADOR') {
+            if ($rol === \App\Security\Permisos::ADMIN) {
                 // Globales + dirigidas al admin actual.
                 $sql .= " AND (n.usuario_destino IS NULL OR n.usuario_destino = ?)";
                 $params[] = $usuarioCedula;
@@ -179,9 +179,9 @@ class Notificacion
         $params = [];
 
         if ($usuarioCedula && $rol) {
-            $rol = strtoupper(trim($rol));
+            $rol = \App\Security\Permisos::normalizarRol((string) $rol);
 
-            if ($rol === 'ADMINISTRADOR') {
+            if ($rol === \App\Security\Permisos::ADMIN) {
                 // Globales + dirigidas al admin actual.
                 $sql .= " AND (n.usuario_destino IS NULL OR n.usuario_destino = ?)";
                 $params[] = $usuarioCedula;

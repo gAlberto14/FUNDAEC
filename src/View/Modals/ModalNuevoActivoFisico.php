@@ -151,7 +151,7 @@ $renderDatosGenerales = function (string $clave, array $config) use ($subcategor
     <?php
 };
 
-$renderUbicacion = function () use ($sedes, $municipios, $zonas) {
+$renderUbicacion = function () use ($sedes, $municipios, $zonas, $pisos, $areas) {
     ?>
     <section class="border-l-4 border-keylime pl-6">
         <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">2. Ubicación y Zona</h3>
@@ -208,6 +208,28 @@ $renderUbicacion = function () use ($sedes, $municipios, $zonas) {
                 <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Nombre de la Nueva Zona *</label>
                 <input name="nueva_zona" data-role="nueva-zona" type="text" placeholder="Ej: Oficina Taraneh"
                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Piso *</label>
+                <select required name="id_piso"
+                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                    <option value="">Seleccionar...</option>
+                    <?php foreach ($pisos as $piso): ?>
+                        <option value="<?= (int) $piso['id_piso'] ?>"><?= htmlspecialchars($piso['nombre']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Área / Dependencia *</label>
+                <select required name="id_area"
+                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                    <option value="">Seleccionar...</option>
+                    <?php foreach ($areas as $area): ?>
+                        <option value="<?= (int) $area['id_area'] ?>"><?= htmlspecialchars($area['nombre']) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
         </div>
         <p class="text-[9px] text-denim/50 ml-1 mt-3">

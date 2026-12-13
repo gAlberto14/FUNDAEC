@@ -740,11 +740,11 @@ INSERT INTO `inventario_fisico` (`id`, `nombre_activo`, `serial`, `estado`, `fec
 --
 INSERT INTO `accesorios` VALUES (1,1,'Cargador','Cargador original HP',1,1),(2,1,'Mouse','Mouse inalambrico',1,1),(3,2,'Teclado','Teclado estandar USB',5,1),(4,3,'Cable de red','Cable UTP categoria 6',10,1),(5,5,'Soporte','Soporte metalico para camara',8,1),(6,6,'Bateria interna','Bateria de reemplazo',3,2);
 --
-INSERT INTO `accion` VALUES (1,'CREAR'),(2,'EDITAR'),(3,'ELIMINAR');
+INSERT INTO `accion` VALUES (1,'CREAR'),(2,'EDITAR'),(3,'ELIMINAR'),(4,'INGRESAR'),(5,'TRASLADAR');
 --
 INSERT INTO `alquiler` VALUES (1,'finalizado','BWT','Mini pelicula escolar',1,'2026-02-27','2026-03-09',1071000,2),(2,'cancelado','BWT','Mini pelicula escolar',1,'2026-02-27','2026-03-09',1071000,2),(3,'en curso','Cocktails jamundi','Evento celebrando aniversario del negocio',4,'2026-02-27','2026-03-02',160650,1),(4,'cotizacion','FERRETERIA LOS FER','Evento privado',7,'2026-02-27','2026-03-02',481950,3),(5,'en curso','FERRETERIA LOS FER','Evento publico',2,'2026-02-28','2026-03-01',160650,3),(6,'cotizacion','BWT','Evento privado',9,'2026-03-03','2026-03-08',267750,2),(7,'cancelado','BWT','Evento privado',10,'2026-03-03','2026-03-08',267750,2),(8,'cotizacion','BWT','Evento privado',10,'2026-03-03','2026-03-08',267750,1);
 --
-INSERT INTO `roles` VALUES (1,'ADMINISTRADOR'),(2,'OPERADOR LOGISTICO '),(5,'Recursos Humanos'),(6,'Ingeniero');
+INSERT INTO `roles` VALUES (1,'ADMINISTRADOR'),(2,'OPERARIO/DIGITADOR'),(3,'AUDITOR INSTITUCIONAL'),(5,'RECURSOS HUMANOS');
 --
 INSERT INTO `sedes` (`id`, `nombre`, `direccion`, `id_municipio`, `activo`) VALUES (1,'FUNDAEC',NULL,1,1),(2,'CUBR',NULL,1,1);
 --
@@ -778,9 +778,9 @@ INSERT INTO `pqrs` VALUES (1,'PQR-26030320491743E9',101010,'Queja','Infraestruct
 --
 INSERT INTO `prestamo` (`id_prestamo`, `id_activo_fisico`, `usuario_responsable`, `responsable`, `fecha_inicio`, `fecha_fin`, `cantidad`, `estado`, `motivo`) VALUES (1,1,NULL,'Miguel Cuellar','2026-02-26','2026-03-04',1,'finalizado','Llevar a revisar por temas de hardware'),(2,7,NULL,'Jhon Jairo','2026-03-02','2026-03-04',1,'finalizado','Motivo de trabajo de campo'),(3,2,NULL,'Miguel Cuellar','2026-03-01','2026-03-03',1,'finalizado','Uso temporal mientras reparan mi pc asignada'),(4,8,NULL,'Emmir Angel','2026-03-02','2026-03-05',1,'activo','Evento privado'),(5,11,NULL,'Miguel Cuellar','2026-03-03','2026-03-12',1,'finalizado','conff'),(6,7,101010,'Alberto Gomez','2026-03-03','2026-03-06',1,'activo','Jugar');
 --
-INSERT INTO `rol_notificacion` VALUES (1,1),(1,2),(1,3),(1,4),(2,1),(2,2),(2,4),(5,1),(5,3),(5,4),(6,3);
+INSERT INTO `rol_notificacion` VALUES (1,1),(1,2),(1,3),(1,4),(2,1),(2,2),(2,4),(3,1),(3,3),(5,1),(5,3),(5,4);
 --
-INSERT INTO `rol_permiso` VALUES (1,1),(6,1),(1,2),(1,3),(1,4),(5,4),(1,5),(5,5),(6,5),(1,6),(2,6),(5,6),(6,7);
+INSERT INTO `rol_permiso` VALUES (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(2,1),(2,2),(2,3),(3,1),(3,4),(3,5),(5,1);
 --
 SET FOREIGN_KEY_CHECKS=1;
 

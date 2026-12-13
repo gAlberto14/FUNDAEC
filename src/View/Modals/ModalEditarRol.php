@@ -34,6 +34,15 @@
                     <?php endforeach; ?>
                 </div>
             </div>
+            <input type="hidden" name="notificaciones_presentes" value="1">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <?php foreach ($tiposNotificaciones as $tipo): ?>
+                        <label class="flex items-center space-x-2 p-3 bg-eggshell/40 rounded-xl cursor-pointer">
+                            <input type="checkbox" name="notificaciones[]" value="<?= (int) $tipo['id'] ?>" class="check-notif">
+                            <span class="text-[10px] font-black uppercase tracking-wider"><?= htmlspecialchars($tipo['nombre_tipo']) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
 
             <div class="flex gap-4 pt-4">
                 <button type="button" onclick="cerrarModalEditarRol()" class="flex-1 py-4 bg-eggshell text-denim rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-all">Cancelar</button>

@@ -26,8 +26,7 @@ class PqrsController
                                   LIMIT 1");
             $stmt->execute([':cedula' => $usuarioCedula]);
             $rolNombre = (string) ($stmt->fetchColumn() ?: '');
-            $rolNombre = mb_strtoupper(trim($rolNombre), 'UTF-8');
-            return in_array($rolNombre, ['ADMINISTRADOR', 'RECURSOS HUMANOS'], true);
+            return \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
         } catch (\Throwable $e) {
             return false;
         }

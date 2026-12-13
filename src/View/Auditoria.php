@@ -1,12 +1,17 @@
 <?php
 $modulo = "Registro de Auditoría";
+$filtros = $filtros ?? [];
+$opcionesUsuarios = $opcionesUsuarios ?? [];
+$opcionesModulos = $opcionesModulos ?? [];
 
 // Función para determinar color de acción
 function getActionColor($accion) {
     switch ($accion) {
         case 'CREAR':
+        case 'INGRESAR':
             return 'bg-green-100 text-green-700 border-green-200';
         case 'EDITAR':
+        case 'TRASLADAR':
             return 'bg-blue-100 text-blue-700 border-blue-200';
         case 'ELIMINAR':
             return 'bg-red-100 text-red-700 border-red-200';
@@ -26,7 +31,7 @@ function getActionColor($accion) {
         <button onclick="exportarLogs()" 
             class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-2xl shadow-denim/20">
             <i class="fas fa-download"></i>
-            <span>Exportar Log PDF/CSV</span>
+            <span>Exportar CSV</span>
         </button>
     </div>
 
@@ -67,7 +72,8 @@ function getActionColor($accion) {
     </div>
 
     <!-- Filter Bar -->
-    <div class="bg-white rounded-[2.5rem] p-4 lg:p-6 flex flex-col md:flex-row items-center gap-4 border border-denim/5 shadow-xl">
+    <form method="GET" action="/auditoria"
+          class="bg-white rounded-[2.5rem] p-4 lg:p-6 flex flex-col md:flex-row items-center gap-4 border border-denim/5 shadow-xl">
         <div class="flex items-center space-x-3 px-4 py-2 border-r border-denim/10 hidden md:flex shrink-0">
             <div class="w-10 h-10 rounded-xl bg-cerulean/10 flex items-center justify-center text-cerulean">
                 <i class="fas fa-filter"></i>
@@ -75,45 +81,48 @@ function getActionColor($accion) {
             <span class="text-[10px] font-black uppercase tracking-[0.2em] text-denim">Filtros</span>
         </div>
         
-        <div class="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-4 w-full">
+        <div class="flex-1 grid grid-cols-1 sm:grid-cols-5 gap-4 w-full">
             <div class="relative">
                 <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-denim/30 text-sm"></i>
-                <select id="filtroUsuario" class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-10 pr-4 py-3.5 text-xs font-bold text-denim appearance-none outline-none focus:ring-2 focus:ring-cerulean/20 cursor-pointer">
+                <select name="usuario" id="filtroUsuario" class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-10 pr-4 py-3.5 text-xs font-bold text-denim appearance-none outline-none focus:ring-2 focus:ring-cerulean/20 cursor-pointer">
                     <option value="">Todos los Usuarios</option>
-                    <?php 
-                    $usuarios = array_unique(array_column($logs, 'nombre_usuario'));
-                    foreach ($usuarios as $usuario): 
-                    ?>
-                        <option value="<?= htmlspecialchars($usuario) ?>"><?= htmlspecialchars($usuario) ?></option>
+                    <?php foreach ($opcionesUsuarios as $usuario): ?>
+                        <option value="<?= htmlspecialchars($usuario) ?>" <?= ($filtros['usuario'] ?? '') === $usuario ? 'selected' : '' ?>><?= htmlspecialchars($usuario) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
 
             <div class="relative">
                 <i class="fas fa-layer-group absolute left-4 top-1/2 -translate-y-1/2 text-denim/30 text-sm"></i>
-                <select id="filtroModulo" class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-10 pr-4 py-3.5 text-xs font-bold text-denim appearance-none outline-none focus:ring-2 focus:ring-cerulean/20 cursor-pointer">
+                <select name="modulo" id="filtroModulo" class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-10 pr-4 py-3.5 text-xs font-bold text-denim appearance-none outline-none focus:ring-2 focus:ring-cerulean/20 cursor-pointer">
                     <option value="">Todos los Módulos</option>
-                    <?php 
-                    $modulos = array_unique(array_filter(array_column($logs, 'modulo')));
-                    foreach ($modulos as $mod): 
-                    ?>
-                        <option value="<?= htmlspecialchars($mod) ?>"><?= htmlspecialchars($mod) ?></option>
+                    <?php foreach ($opcionesModulos as $mod): ?>
+                        <option value="<?= htmlspecialchars($mod) ?>" <?= ($filtros['modulo'] ?? '') === $mod ? 'selected' : '' ?>><?= htmlspecialchars($mod) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
 
-            <div class="relative sm:col-span-2 flex space-x-2">
-                <div class="relative flex-1">
-                    <i class="fas fa-calendar absolute left-4 top-1/2 -translate-y-1/2 text-denim/30 text-sm"></i>
-                    <input type="date" id="fechaInicio" class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-10 pr-4 py-3.5 text-xs font-bold text-denim appearance-none outline-none focus:ring-2 focus:ring-cerulean/20 cursor-pointer" />
-                </div>
-                <div class="relative flex-1">
-                    <i class="fas fa-calendar absolute left-4 top-1/2 -translate-y-1/2 text-denim/30 text-sm"></i>
-                    <input type="date" id="fechaFin" class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-10 pr-4 py-3.5 text-xs font-bold text-denim appearance-none outline-none focus:ring-2 focus:ring-cerulean/20 cursor-pointer" />
-                </div>
+            <div class="relative">
+                <i class="fas fa-calendar absolute left-4 top-1/2 -translate-y-1/2 text-denim/30 text-sm"></i>
+                <input type="date" name="fecha_inicio" id="fechaInicio" value="<?= htmlspecialchars($filtros['fecha_inicio'] ?? '') ?>"
+                       class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-10 pr-4 py-3.5 text-xs font-bold text-denim appearance-none outline-none focus:ring-2 focus:ring-cerulean/20 cursor-pointer" />
+            </div>
+            <div class="relative">
+                <i class="fas fa-calendar absolute left-4 top-1/2 -translate-y-1/2 text-denim/30 text-sm"></i>
+                <input type="date" name="fecha_fin" id="fechaFin" value="<?= htmlspecialchars($filtros['fecha_fin'] ?? '') ?>"
+                       class="w-full bg-eggshell/40 border border-denim/5 rounded-2xl pl-10 pr-4 py-3.5 text-xs font-bold text-denim appearance-none outline-none focus:ring-2 focus:ring-cerulean/20 cursor-pointer" />
+            </div>
+
+            <div class="flex gap-2">
+                <button type="submit" class="flex-1 px-4 py-3.5 bg-denim text-white rounded-2xl text-[10px] font-black uppercase tracking-widest">
+                    <i class="fas fa-search mr-1"></i>Filtrar
+                </button>
+                <a href="/auditoria" class="px-4 py-3.5 bg-eggshell text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest border border-denim/10">
+                    Limpiar
+                </a>
             </div>
         </div>
-    </div>
+    </form>
 
     <!-- Audit Table -->
     <div class="bg-white rounded-[3.5rem] border border-denim/5 shadow-2xl overflow-hidden p-8 lg:p-12">
@@ -190,7 +199,7 @@ function abrirDetalleLog(log) {
     const modal = document.getElementById('modalDetalleLog');
     
     // Rellenar datos del modal
-    document.getElementById('logId').textContent = 'LOG-' + log.id;
+    document.getElementById('logId').textContent = 'LOG-' + (log.id_bitacora || log.id || '—');
     document.getElementById('logTimestamp').textContent = log.fecha_registro;
     document.getElementById('logUsuario').textContent = log.nombre_usuario;
     document.getElementById('logModulo').textContent = log.modulo || 'N/A';
@@ -206,25 +215,26 @@ function cerrarDetalleLog() {
 }
 
 function getActionColorClass(accion) {
-    switch(accion) {
-        case 'Crear': return 'bg-green-100 text-green-700 border-green-200';
-        case 'Editar': return 'bg-blue-100 text-blue-700 border-blue-200';
-        case 'Eliminar': return 'bg-red-100 text-red-700 border-red-200';
+    switch(String(accion || '').toUpperCase()) {
+        case 'CREAR':
+        case 'INGRESAR': return 'bg-green-100 text-green-700 border-green-200';
+        case 'EDITAR':
+        case 'TRASLADAR': return 'bg-blue-100 text-blue-700 border-blue-200';
+        case 'ELIMINAR': return 'bg-red-100 text-red-700 border-red-200';
         default: return 'bg-gray-100 text-gray-700 border-gray-200';
     }
 }
 
 function exportarLogs() {
-    window.location.href = '/auditoria/exportar';
+    const parametros = new URLSearchParams();
+    ['usuario', 'modulo', 'fecha_inicio', 'fecha_fin'].forEach((campo) => {
+        const control = document.querySelector('[name="' + campo + '"]');
+        if (control && control.value) {
+            parametros.set(campo, control.value);
+        }
+    });
+
+    const query = parametros.toString();
+    window.location.href = '/auditoria/exportar' + (query ? '?' + query : '');
 }
-
-// Filtros en tiempo real (opcional)
-document.addEventListener('DOMContentLoaded', function() {
-    const filtroUsuario = document.getElementById('filtroUsuario');
-    const filtroModulo = document.getElementById('filtroModulo');
-    const fechaInicio = document.getElementById('fechaInicio');
-    const fechaFin = document.getElementById('fechaFin');
-
-    // Implementar lógica de filtrado aquí si es necesario
-});
 </script>

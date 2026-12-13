@@ -52,19 +52,19 @@ class NotificacionController
         // Aplicar filtros de rol
         $params = [];
         if ($usuarioCedula && $rol) {
-            $rol = strtoupper(trim($rol));
+            $rol = \App\Security\Permisos::normalizarRol((string) $rol);
             
-            if ($rol === 'ADMINISTRADOR') {
+            if ($rol === \App\Security\Permisos::ADMIN) {
                 $sqlCategorias .= " AND (usuario_destino IS NULL OR usuario_destino = ?)";
                 $params[] = $usuarioCedula;
             } else {
-                if ($rol === 'RECURSOS HUMANOS') {
+                if ($rol === \App\Security\Permisos::RRHH) {
                     $sqlCategorias .= " AND (
                                         usuario_destino = ?
                                         OR (usuario_destino IS NULL AND referencia_tabla IN ('pqrs', 'usuarios'))
                                       )";
                     $params[] = $usuarioCedula;
-                } elseif ($rol === 'OPERADOR LOGISTICO') {
+                } elseif ($rol === \App\Security\Permisos::OPERARIO) {
                     $sqlCategorias .= " AND (
                                         usuario_destino = ?
                                         OR (usuario_destino IS NULL AND referencia_tabla IN ('prestamo', 'prestamos', 'alquiler', 'alquileres', 'inventario_fisico', 'inventario'))
