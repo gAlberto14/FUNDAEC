@@ -2,6 +2,16 @@
 // Detecta la pestaña activa
 $activeTab = $_GET['tab'] ?? 'users';
 $modulo = "Administración de Seguridad";
+
+$mensajeError = isset($_GET['error']) && is_string($_GET['error'])
+    ? trim($_GET['error'])
+    : '';
+$mensajeExito = '';
+if (isset($_GET['success'])) {
+    $mensajeExito = 'Usuario creado correctamente.';
+} elseif (isset($_GET['update'])) {
+    $mensajeExito = 'Cambios guardados correctamente.';
+}
 ?>
 
 <div class="space-y-8 animate-in fade-in duration-700 pb-10">
@@ -49,6 +59,20 @@ $modulo = "Administración de Seguridad";
             </button>
         </div>
     </div>
+
+    <?php if ($mensajeError !== ''): ?>
+        <div class="rounded-2xl border border-red-200 bg-red-50 px-6 py-4 text-sm font-bold text-red-700 flex items-start gap-3" role="alert">
+            <i class="fas fa-exclamation-circle mt-0.5"></i>
+            <span><?= htmlspecialchars($mensajeError, ENT_QUOTES, 'UTF-8') ?></span>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($mensajeExito !== ''): ?>
+        <div class="rounded-2xl border border-green-200 bg-green-50 px-6 py-4 text-sm font-bold text-green-700 flex items-start gap-3" role="status">
+            <i class="fas fa-check-circle mt-0.5"></i>
+            <span><?= htmlspecialchars($mensajeExito, ENT_QUOTES, 'UTF-8') ?></span>
+        </div>
+    <?php endif; ?>
 
     <?php if ($activeTab === 'users'): ?>
         <div class="bg-white rounded-[2rem] p-3 pl-6 pr-6 shadow-sm border border-denim/5 flex items-center justify-between">
@@ -239,6 +263,11 @@ $modulo = "Administración de Seguridad";
 
 <script>
     function abrirModalUsuario() {
+        const errorBox = document.getElementById('modalNuevoUsuarioError');
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+        }
         document.getElementById('modalNuevoUsuario').classList.remove('hidden');
     }
 
@@ -249,6 +278,12 @@ $modulo = "Administración de Seguridad";
     function abrirModalEditarUsuario(data) {
         const modal = document.getElementById('modalEditarUsuario');
         if (!modal || !data) return;
+
+        const errorBox = document.getElementById('modalEditarUsuarioError');
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+        }
 
         document.getElementById('edit_usuario_cedula').value = data.cedula ?? '';
         document.getElementById('edit_primer_nombre').value = data.primer_nombre ?? '';
@@ -337,7 +372,76 @@ $modulo = "Administración de Seguridad";
         document.getElementById('modalEditarPermiso').classList.add('hidden');
     }
 
+    function configurarFormularioUsuarioAjax(formId, errorId) {
+        const form = document.getElementById(formId);
+        if (!form) return;
+
+        const errorBox = document.getElementById(errorId);
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            if (errorBox) {
+                errorBox.textContent = '';
+                errorBox.classList.add('hidden');
+            }
+
+            const submitButton = form.querySelector('button[type="submit"]');
+            const contenidoOriginal = submitButton ? submitButton.innerHTML : '';
+
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Guardando...';
+            }
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                    },
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (response.ok && data.success) {
+                    window.location.href = data.redirect || '/usuarios?success=1';
+                    return;
+                }
+
+                const mensaje = data.message || 'No fue posible guardar los cambios. Intente de nuevo.';
+
+                if (errorBox) {
+                    errorBox.textContent = mensaje;
+                    errorBox.classList.remove('hidden');
+                    errorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else if (typeof window.appAlert === 'function') {
+                    window.appAlert({ title: 'No fue posible guardar', text: mensaje, icon: 'error' });
+                }
+            } catch (error) {
+                const mensaje = 'No fue posible conectar con el servidor. Intente de nuevo.';
+
+                if (errorBox) {
+                    errorBox.textContent = mensaje;
+                    errorBox.classList.remove('hidden');
+                } else if (typeof window.appAlert === 'function') {
+                    window.appAlert({ title: 'Error de conexión', text: mensaje, icon: 'error' });
+                }
+            } finally {
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = contenidoOriginal;
+                }
+            }
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
+        configurarFormularioUsuarioAjax('formNuevoUsuario', 'modalNuevoUsuarioError');
+        configurarFormularioUsuarioAjax('formEditarUsuario', 'modalEditarUsuarioError');
+
         const localSearch = document.getElementById('local-search');
         if (localSearch) {
             localSearch.addEventListener('input', (e) => {

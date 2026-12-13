@@ -10,7 +10,11 @@
             <h2 class="text-2xl font-black text-denim mb-1">Editar Colaborador</h2>
             <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Actualizar datos, rol o credenciales</p>
 
-            <form action="/usuarios/actualizar" method="POST" class="space-y-6">
+            <div id="modalEditarUsuarioError"
+                class="hidden rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-bold text-red-700 mb-6"
+                role="alert"></div>
+
+            <form id="formEditarUsuario" action="/usuarios/actualizar" method="POST" class="space-y-6">
                 <?= \App\Security\Csrf::field() ?>
 
                 <div>
