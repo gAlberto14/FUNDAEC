@@ -95,8 +95,7 @@ class UsuarioController
             );
 
             $db->commit();
-            header('Location: /usuarios?success=1');
-            exit;
+            $this->respuestaExito('Usuario creado correctamente.', '/usuarios?success=1');
         } catch (PDOException $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();
@@ -106,15 +105,13 @@ class UsuarioController
                 ? 'Ya existe un usuario con la misma cédula, correo o nombre de usuario.'
                 : 'No fue posible guardar el usuario.';
 
-            header('Location: /usuarios?error=' . urlencode($mensaje));
-            exit;
+            $this->respuestaError($mensaje);
         } catch (Exception $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
 
-            header('Location: /usuarios?error=' . urlencode($e->getMessage()));
-            exit;
+            $this->respuestaError($e->getMessage());
         }
     }
 
@@ -169,8 +166,7 @@ class UsuarioController
             );
 
             $db->commit();
-            header('Location: /usuarios?update=1');
-            exit;
+            $this->respuestaExito('Usuario actualizado correctamente.', '/usuarios?update=1');
         } catch (PDOException $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();
@@ -180,15 +176,13 @@ class UsuarioController
                 ? 'Ya existe un usuario con el mismo correo o nombre de usuario.'
                 : 'No fue posible actualizar el usuario.';
 
-            header('Location: /usuarios?error=' . urlencode($mensaje));
-            exit;
+            $this->respuestaError($mensaje);
         } catch (Exception $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
 
-            header('Location: /usuarios?error=' . urlencode($e->getMessage()));
-            exit;
+            $this->respuestaError($e->getMessage());
         }
     }
 
@@ -250,6 +244,43 @@ class UsuarioController
             header('Location: /usuarios?error=' . urlencode($e->getMessage()));
             exit;
         }
+    }
+
+    private function esAjax(): bool
+    {
+        return strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+            || stripos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+    }
+
+    private function respuestaExito(string $mensaje, string $redirigir): void
+    {
+        if ($this->esAjax()) {
+            $this->responderJson(true, $mensaje, ['redirect' => $redirigir]);
+        }
+
+        header('Location: ' . $redirigir);
+        exit;
+    }
+
+    private function respuestaError(string $mensaje): void
+    {
+        if ($this->esAjax()) {
+            http_response_code(422);
+            $this->responderJson(false, $mensaje);
+        }
+
+        header('Location: /usuarios?error=' . urlencode($mensaje));
+        exit;
+    }
+
+    private function responderJson(bool $success, string $message, array $extra = []): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(array_merge([
+            'success' => $success,
+            'message' => $message,
+        ], $extra), JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     /**

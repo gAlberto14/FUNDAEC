@@ -10,7 +10,11 @@
         <h2 class="text-2xl font-black text-denim mb-1">Registrar Colaborador</h2>
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Información completa del perfil</p>
 
-        <form action="/usuarios/guardar" method="POST" class="space-y-6">
+        <div id="modalNuevoUsuarioError"
+            class="hidden rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-bold text-red-700 mb-6"
+            role="alert"></div>
+
+        <form id="formNuevoUsuario" action="/usuarios/guardar" method="POST" class="space-y-6">
             <?= \App\Security\Csrf::field() ?>
             
             <div>
@@ -52,6 +56,7 @@
     <div>
         <label class="text-[10px] font-black text-denim/60 uppercase ml-1">Contraseña Provisional *</label>
         <input type="password" name="password" required minlength="8" class="w-full bg-eggshell/50 border-none rounded-2xl px-5 py-3 text-sm font-bold text-denim">
+        <p class="text-[9px] font-bold text-denim/40 mt-1 ml-1">Mínimo 8 caracteres, con letras y números.</p>
     </div>
 </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
