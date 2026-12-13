@@ -12,7 +12,24 @@ cualquier entorno donde ya exista `db_data`, deben ejecutarse a mano.
    mysqldump -u root -p inventario_db > respaldo_pre_despliegue.sql
    ```
 
-2. Ejecutar las migraciones en este orden:
+2. Revisar que migraciones ya estan aplicadas:
+
+   ```sql
+   SELECT version, applied_at FROM schema_migrations ORDER BY applied_at;
+   ```
+
+   Las migraciones de esta revision son, en orden:
+
+   ```text
+   docker/migrations/20261129_p1_02_modelos_atributos.sql
+   docker/migrations/20261129_p1_03_login.sql
+   docker/migrations/20261203_inventario_formularios_categorias.sql
+   docker/migrations/20261206_p1_04_roles_traslados.sql
+   docker/migrations/20261207_p2_04_traslados_zona_roles.sql
+   docker/migrations/20261213_p1_04_unicidad_usuarios.sql
+   ```
+
+   Ejecutar solo las pendientes, en ese orden. Ejemplo con un cliente MySQL:
 
    ```bash
    mysql -u root -p inventario_db < docker/migrations/20261206_p1_04_roles_traslados.sql
@@ -20,14 +37,19 @@ cualquier entorno donde ya exista `db_data`, deben ejecutarse a mano.
    mysql -u root -p inventario_db < docker/migrations/20261213_p1_04_unicidad_usuarios.sql
    ```
 
+   En TiDB Cloud usar el host, puerto `4000`, usuario y certificado TLS del
+   cluster. Las migraciones son compatibles con TiDB Cloud: no usan
+   procedimientos almacenados ni `DELIMITER`. Es preferible ejecutarlas con el
+   cliente `mysql` que desde el SQL Editor, porque usan variables de sesion.
+
    La migracion `20261206_p1_04_roles_traslados.sql` conserva internamente el
    marcador de version `20261206_p1_04_p2_04`; no cambiarlo para no reaplicar
    sobre bases donde ya se ejecuto.
 
    La migracion `20261213_p1_04_unicidad_usuarios.sql` agrega los indices
    unicos de correo, nombre de usuario y una credencial por usuario. Si
-   encuentra datos duplicados, se detiene con un mensaje claro; depure esos
-   registros y vuelva a ejecutarla. Para diagnosticar:
+   encuentra datos duplicados, el `INSERT` falla y el nombre de la tabla
+   `p104_error_*` indica el tipo de duplicado. Para diagnosticar:
 
    ```sql
    SELECT correo, COUNT(*) FROM usuarios GROUP BY correo HAVING COUNT(*) > 1;

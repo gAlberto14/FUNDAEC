@@ -1,9 +1,15 @@
 -- ============================================================================
 -- P1-04: unicidad de correo electronico y nombre de usuario.
 --
--- La aplicacion valida estos campos antes de guardar, pero la base tambien
--- debe impedir duplicados. Si existen datos duplicados, la migracion se
--- detiene con un mensaje claro para depurarlos antes de continuar.
+-- Compatible con MySQL 8 y TiDB Cloud. No usa procedimientos almacenados,
+-- DELIMITER ni SIGNAL, porque TiDB Cloud no soporta stored procedures.
+--
+-- Estrategia:
+--   1. Normaliza espacios.
+--   2. Valida duplicados insertandolos en tablas con indices unicos. Si hay
+--      duplicados, el INSERT falla y el nombre de la tabla indica el problema.
+--   3. Crea los indices unicos solo si no existen (PREPARE dinamico).
+--
 -- Idempotente: se puede ejecutar varias veces.
 -- ============================================================================
 
@@ -15,69 +21,52 @@ CREATE TABLE IF NOT EXISTS `schema_migrations` (
   PRIMARY KEY (`version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Normalizar espacios antes de validar. El indice unico no ignora espacios.
+-- ---------------------------------------------------------------------------
+-- 1. Normalizar espacios antes de validar.
+-- ---------------------------------------------------------------------------
 UPDATE `usuarios` SET `correo` = TRIM(`correo`);
 UPDATE `credenciales_ingreso` SET `nombre_usuario` = TRIM(`nombre_usuario`);
 
-DROP PROCEDURE IF EXISTS `p104_validar_unicidad_usuarios`;
+-- ---------------------------------------------------------------------------
+-- 2. Validar duplicados. Si algun INSERT falla con "Duplicate entry",
+--    revisar la tabla p104_error_* que aparece en el mensaje.
+-- ---------------------------------------------------------------------------
+DROP TABLE IF EXISTS `p104_error_correos_duplicados`;
+CREATE TABLE `p104_error_correos_duplicados` (
+  `correo` varchar(250) NOT NULL,
+  UNIQUE KEY `uq_p104_correo_duplicado` (`correo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DELIMITER $$
-CREATE PROCEDURE `p104_validar_unicidad_usuarios`()
-BEGIN
-  DECLARE v_correo_vacios INT DEFAULT 0;
-  DECLARE v_usuario_vacios INT DEFAULT 0;
-  DECLARE v_correo_dup INT DEFAULT 0;
-  DECLARE v_usuario_dup INT DEFAULT 0;
-  DECLARE v_credencial_dup INT DEFAULT 0;
+INSERT INTO `p104_error_correos_duplicados` (`correo`)
+SELECT `correo` FROM `usuarios`;
 
-  SELECT COUNT(*) INTO v_correo_vacios
-  FROM `usuarios` WHERE `correo` = '';
+DROP TABLE `p104_error_correos_duplicados`;
 
-  SELECT COUNT(*) INTO v_usuario_vacios
-  FROM `credenciales_ingreso` WHERE `nombre_usuario` = '';
+DROP TABLE IF EXISTS `p104_error_usuarios_duplicados`;
+CREATE TABLE `p104_error_usuarios_duplicados` (
+  `nombre_usuario` varchar(100) NOT NULL,
+  UNIQUE KEY `uq_p104_usuario_duplicado` (`nombre_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-  SELECT COUNT(*) INTO v_correo_dup
-  FROM (
-    SELECT `correo` FROM `usuarios`
-    GROUP BY `correo` HAVING COUNT(*) > 1
-  ) d;
+INSERT INTO `p104_error_usuarios_duplicados` (`nombre_usuario`)
+SELECT `nombre_usuario` FROM `credenciales_ingreso`;
 
-  SELECT COUNT(*) INTO v_usuario_dup
-  FROM (
-    SELECT `nombre_usuario` FROM `credenciales_ingreso`
-    GROUP BY `nombre_usuario` HAVING COUNT(*) > 1
-  ) d;
+DROP TABLE `p104_error_usuarios_duplicados`;
 
-  SELECT COUNT(*) INTO v_credencial_dup
-  FROM (
-    SELECT `usuario_cedula` FROM `credenciales_ingreso`
-    GROUP BY `usuario_cedula` HAVING COUNT(*) > 1
-  ) d;
+DROP TABLE IF EXISTS `p104_error_credenciales_duplicadas`;
+CREATE TABLE `p104_error_credenciales_duplicadas` (
+  `usuario_cedula` int NOT NULL,
+  UNIQUE KEY `uq_p104_credencial_duplicada` (`usuario_cedula`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-  IF v_correo_vacios > 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'P1-04: hay usuarios sin correo. Depure antes de aplicar la migracion.';
-  ELSEIF v_usuario_vacios > 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'P1-04: hay credenciales sin nombre de usuario. Depure antes.';
-  ELSEIF v_correo_dup > 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'P1-04: hay correos duplicados en usuarios. Depure antes.';
-  ELSEIF v_usuario_dup > 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'P1-04: hay nombres de usuario duplicados. Depure antes.';
-  ELSEIF v_credencial_dup > 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'P1-04: hay usuarios con mas de una credencial. Depure antes.';
-  END IF;
-END$$
-DELIMITER ;
+INSERT INTO `p104_error_credenciales_duplicadas` (`usuario_cedula`)
+SELECT `usuario_cedula` FROM `credenciales_ingreso`;
 
-CALL `p104_validar_unicidad_usuarios`();
-DROP PROCEDURE IF EXISTS `p104_validar_unicidad_usuarios`;
+DROP TABLE `p104_error_credenciales_duplicadas`;
 
 -- ---------------------------------------------------------------------------
--- Indices unicos (se crean solo si no existen).
+-- 3. Crear indices unicos solo si no existen.
+--    TiDB y MySQL aceptan PREPARE/EXECUTE para estas sentencias.
 -- ---------------------------------------------------------------------------
 SET @idx_correo = (
   SELECT COUNT(*) FROM information_schema.STATISTICS
