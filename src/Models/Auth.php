@@ -21,6 +21,7 @@ class Auth
                   LEFT JOIN roles r ON u.rol = r.rol_id
                   WHERE (c.nombre_usuario = :usuario OR u.correo = :correo)
                     AND u.estado = 1
+                  ORDER BY c.id
                   LIMIT 1";
 
         $stmt = $this->conn->prepare($query);
@@ -47,6 +48,32 @@ class Auth
         return $row;
     }
 
+    /**
+     * Estado actual de la cuenta y nombre del rol.
+     *
+     * P1-04: la sesion guarda el rol al iniciar sesion. Consultar este estado
+     * en cada peticion permite revocar privilegios o desactivar una cuenta
+     * sin esperar a que la sesion expire por inactividad.
+     *
+     * @return array{estado:int, rol_nombre:?string}|false
+     */
+    public function estadoCuenta(int $cedula): array|false
+    {
+        $stmt = $this->conn->prepare(
+            'SELECT u.estado, r.rol_nombre
+             FROM usuarios u
+             LEFT JOIN roles r ON u.rol = r.rol_id
+             WHERE u.usuario_cedula = :cedula
+             LIMIT 1'
+        );
+        $stmt->bindValue(':cedula', $cedula, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: false;
+    }
+
     public function claveIntento(string $identifier): string
     {
         $normalizado = $this->normalizar($identifier);
@@ -56,6 +83,7 @@ class Auth
              FROM credenciales_ingreso c
              JOIN usuarios u ON c.usuario_cedula = u.usuario_cedula
              WHERE c.nombre_usuario = :usuario OR u.correo = :correo
+             ORDER BY c.id
              LIMIT 1"
         );
         $stmt->execute([

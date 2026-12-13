@@ -17,16 +17,31 @@ cualquier entorno donde ya exista `db_data`, deben ejecutarse a mano.
    ```bash
    mysql -u root -p inventario_db < docker/migrations/20261206_p1_04_roles_traslados.sql
    mysql -u root -p inventario_db < docker/migrations/20261207_p2_04_traslados_zona_roles.sql
+   mysql -u root -p inventario_db < docker/migrations/20261213_p1_04_unicidad_usuarios.sql
    ```
 
    La migracion `20261206_p1_04_roles_traslados.sql` conserva internamente el
    marcador de version `20261206_p1_04_p2_04`; no cambiarlo para no reaplicar
    sobre bases donde ya se ejecuto.
 
+   La migracion `20261213_p1_04_unicidad_usuarios.sql` agrega los indices
+   unicos de correo, nombre de usuario y una credencial por usuario. Si
+   encuentra datos duplicados, se detiene con un mensaje claro; depure esos
+   registros y vuelva a ejecutarla. Para diagnosticar:
+
+   ```sql
+   SELECT correo, COUNT(*) FROM usuarios GROUP BY correo HAVING COUNT(*) > 1;
+   SELECT nombre_usuario, COUNT(*) FROM credenciales_ingreso
+   GROUP BY nombre_usuario HAVING COUNT(*) > 1;
+   SELECT usuario_cedula, COUNT(*) FROM credenciales_ingreso
+   GROUP BY usuario_cedula HAVING COUNT(*) > 1;
+   ```
+
 3. Desplegar el codigo nuevo.
 
-4. Cerrar las sesiones abiertas. El rol guardado en sesion puede conservar el
-   nombre anterior (`OPERADOR LOGISTICO`) hasta que el usuario vuelva a entrar.
+4. Las sesiones abiertas ya no necesitan cerrarse: en cada peticion se
+   revalida el rol y el estado de la cuenta. Un cambio de rol o una
+   desactivacion se aplican de inmediato.
 
 5. Configurar el cron externo:
 
