@@ -9,7 +9,9 @@ namespace App\Security;
  *  - OPERARIO/DIGITADOR:    lee y escribe en inventario, prestamos, alquileres,
  *                           calendario y traslados. No ve auditoria, reportes,
  *                           economico, usuarios ni configuracion.
- *  - AUDITOR INSTITUCIONAL: solo lectura (inventario, auditoria, reportes, economico).
+ *  - AUDITOR INSTITUCIONAL: solo lectura de inventario, operaciones
+ *                           (alquileres, prestamos, calendario y traslados),
+ *                           auditoria, reportes y economico.
  *  - RECURSOS HUMANOS (heredado): solo bandeja PQRS y modulos de lectura.
  *
  * Cualquier rol desconocido queda con el minimo privilegio: solo lectura

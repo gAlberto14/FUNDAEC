@@ -24,8 +24,14 @@ class RolController
                     throw new Exception('El nombre del rol no puede superar 255 caracteres.');
                 }
 
-                $protegidos = ['ADMINISTRADOR', 'OPERARIO/DIGITADOR', 'AUDITOR INSTITUCIONAL', 'RECURSOS HUMANOS'];
-                if (in_array(mb_strtoupper($rol_nombre, 'UTF-8'), $protegidos, true)) {
+                // OPERADOR LOGISTICO es el nombre legado de OPERARIO/DIGITADOR.
+                // No debe poder crearse de nuevo porque Permisos lo trata como
+                // el perfil operativo y otorgaria escritura sin ser evidente.
+                $protegidos = [
+                    'ADMINISTRADOR', 'OPERARIO/DIGITADOR', 'AUDITOR INSTITUCIONAL',
+                    'RECURSOS HUMANOS', 'OPERADOR LOGISTICO',
+                ];
+                if (in_array(mb_strtoupper(trim($rol_nombre), 'UTF-8'), $protegidos, true)) {
                     throw new Exception('Ya existe un rol institucional con ese nombre.');
                 }
 
@@ -105,10 +111,20 @@ class RolController
                 // Los tres perfiles institucionales (y RRHH) dependen de su nombre
                 // para el control de acceso central: solo se editan sus permisos.
                 $protegidos = ['ADMINISTRADOR', 'OPERARIO/DIGITADOR', 'AUDITOR INSTITUCIONAL', 'RECURSOS HUMANOS'];
-                if (in_array(mb_strtoupper(trim($rolActual), 'UTF-8'), $protegidos, true)
-                    && mb_strtoupper(trim($rol_nombre), 'UTF-8') !== mb_strtoupper(trim($rolActual), 'UTF-8')
+                $reservados = array_merge($protegidos, ['OPERADOR LOGISTICO']);
+                $nombreActualNormalizado = mb_strtoupper(trim($rolActual), 'UTF-8');
+                $nombreNuevoNormalizado = mb_strtoupper(trim($rol_nombre), 'UTF-8');
+
+                if (in_array($nombreActualNormalizado, $protegidos, true)
+                    && $nombreNuevoNormalizado !== $nombreActualNormalizado
                 ) {
                     throw new Exception('El nombre de los roles institucionales no se puede cambiar.');
+                }
+
+                if (in_array($nombreNuevoNormalizado, $reservados, true)
+                    && $nombreNuevoNormalizado !== $nombreActualNormalizado
+                ) {
+                    throw new Exception('Ese nombre está reservado para un perfil institucional.');
                 }
 
                 if (mb_strlen($rol_nombre) > 255) {

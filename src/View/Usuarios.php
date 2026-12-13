@@ -95,6 +95,22 @@ $modulo = "Administración de Seguridad";
                         </div>
                     </div>
                     <div class="flex items-center space-x-3 mt-6">
+                        <button type="button"
+                            onclick='abrirModalEditarUsuario(<?= json_encode([
+                                'cedula' => (int) $user['usuario_cedula'],
+                                'primer_nombre' => $user['primer_nombre'],
+                                'segundo_nombre' => $user['segundo_nombre'],
+                                'primer_apellido' => $user['primer_apellido'],
+                                'segundo_apellido' => $user['segundo_apellido'],
+                                'correo' => $user['correo'],
+                                'rol' => (int) $user['rol'],
+                                'sede' => (int) $user['sede'],
+                                'nombre_usuario' => $user['nombre_usuario'] ?? '',
+                            ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>)'
+                            class="w-12 h-12 shrink-0 rounded-2xl bg-cerulean/10 text-cerulean border border-cerulean/20 flex items-center justify-center hover:bg-cerulean hover:text-white transition-all"
+                            title="Editar usuario">
+                            <i class="fas fa-pen"></i>
+                        </button>
                         <form action="/usuarios/cambiarEstado" method="POST" class="flex-1">
                             <?= \App\Security\Csrf::field() ?>
                             <input type="hidden" name="cedula" value="<?= $user['usuario_cedula'] ?>">
@@ -215,6 +231,7 @@ $modulo = "Administración de Seguridad";
 </div>
 
 <?php include __DIR__ . '/Modals/ModalUsuario.php'; ?>
+<?php include __DIR__ . '/Modals/ModalEditarUsuario.php'; ?>
 <?php include __DIR__ . '/Modals/ModalRol.php'; ?>
 <?php include __DIR__ . '/Modals/ModalEditarRol.php'; ?>
 <?php include __DIR__ . '/Modals/ModalPermisos.php'; ?>
@@ -227,6 +244,28 @@ $modulo = "Administración de Seguridad";
 
     function cerrarModalUsuario() {
         document.getElementById('modalNuevoUsuario').classList.add('hidden');
+    }
+
+    function abrirModalEditarUsuario(data) {
+        const modal = document.getElementById('modalEditarUsuario');
+        if (!modal || !data) return;
+
+        document.getElementById('edit_usuario_cedula').value = data.cedula ?? '';
+        document.getElementById('edit_primer_nombre').value = data.primer_nombre ?? '';
+        document.getElementById('edit_segundo_nombre').value = data.segundo_nombre ?? '';
+        document.getElementById('edit_primer_apellido').value = data.primer_apellido ?? '';
+        document.getElementById('edit_segundo_apellido').value = data.segundo_apellido ?? '';
+        document.getElementById('edit_correo').value = data.correo ?? '';
+        document.getElementById('edit_nombre_usuario').value = data.nombre_usuario ?? '';
+        document.getElementById('edit_rol').value = data.rol ?? '';
+        document.getElementById('edit_sede').value = data.sede ?? '';
+        document.getElementById('edit_password').value = '';
+
+        modal.classList.remove('hidden');
+    }
+
+    function cerrarModalEditarUsuario() {
+        document.getElementById('modalEditarUsuario').classList.add('hidden');
     }
 
     function abrirModalRol() {

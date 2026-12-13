@@ -189,6 +189,51 @@ if (isset($_SESSION['last_activity'])
 }
 $_SESSION['last_activity'] = time();
 
+try {
+    $dbSesion = (new \App\Models\Database())->getConnection();
+    $cuentaActual = (new \App\Models\Auth($dbSesion))->estadoCuenta((int) $_SESSION['user_id']);
+} catch (\Throwable $e) {
+    error_log('[SESION] ' . $e->getMessage());
+    http_response_code(503);
+
+    if ($esAjaxRequest) {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode([
+            'success' => false,
+            'message' => 'No fue posible validar la sesión. Intente de nuevo.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Servicio no disponible</title></head>'
+        . '<body style="font-family: sans-serif; padding: 2rem;"><h1>Servicio no disponible</h1>'
+        . '<p>No fue posible validar la sesión. Intente de nuevo en unos minutos.</p>'
+        . '<p><a href="/">Volver al inicio</a></p></body></html>';
+    exit;
+}
+
+$rolActualizado = $cuentaActual
+    ? mb_strtoupper(trim((string) ($cuentaActual['rol_nombre'] ?? '')), 'UTF-8')
+    : '';
+
+if (!$cuentaActual || (int) ($cuentaActual['estado'] ?? 0) !== 1 || $rolActualizado === '') {
+    $cerrarSesion();
+
+    if ($esAjaxRequest) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['success' => false, 'message' => 'La sesión no está activa.']);
+        exit;
+    }
+
+    header("Location: /?error=sesion");
+    exit;
+}
+
+$_SESSION['user_role'] = $rolActualizado;
+$rolVistaActualizado = mb_convert_case(mb_strtolower($rolActualizado, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+$_SESSION['user_role_view'] = str_replace(' Y ', ' y ', $rolVistaActualizado);
+
 $rolAcceso = mb_strtoupper(trim((string) ($_SESSION['user_role'] ?? '')), 'UTF-8');
 $accesoPqrsRutas = \App\Security\Permisos::permite($rolAcceso, '/pqrs', 'GET');
 $accesoUsuariosRutas = \App\Security\Permisos::permite($rolAcceso, '/usuarios', 'GET');
@@ -349,6 +394,17 @@ elseif ($route === '/usuarios/guardar') {
     $controller = new \App\Controller\UsuarioController();
     $controller->guardar();
     exit; 
+}
+
+elseif ($route === '/usuarios/actualizar') {
+    if (!$accesoUsuariosRutas) {
+        http_response_code(403);
+        header("Location: /");
+        exit;
+    }
+    $controller = new \App\Controller\UsuarioController();
+    $controller->actualizar();
+    exit;
 }
 
 elseif ($route === '/usuarios/cambiarEstado') {
