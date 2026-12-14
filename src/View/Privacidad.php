@@ -5,25 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Aviso de Hábeas Data — SGI FUNDAEC</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        denim: '#1e293b',
-                        cerulean: '#0369a1',
-                        keylime: '#d9f99d',
-                        eggshell: '#f8fafc',
-                        'app-bg': '#f5f5f0',
-                    }
-                }
-            }
-        }
-    </script>
+    <?php include __DIR__ . '/Layout/ThemeHead.php'; ?>
 </head>
 
 <body class="bg-app-bg min-h-screen text-denim">
+    <button type="button" data-theme-toggle onclick="toggleFundaecTheme()" aria-pressed="false"
+        title="Cambiar a tema oscuro"
+        class="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-denim shadow-lg backdrop-blur transition hover:bg-white">
+        <i data-theme-icon class="far fa-moon"></i>
+        <span data-theme-label>Tema oscuro</span>
+    </button>
+
     <main class="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
         <a href="/" class="inline-flex items-center text-[10px] font-black uppercase tracking-[0.2em] text-cerulean hover:underline mb-8">
             <span class="mr-2">&larr;</span> Volver al inicio

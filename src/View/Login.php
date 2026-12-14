@@ -4,30 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        denim: '#1e293b',
-                        cerulean: '#0369a1',
-                        keylime: '#d9f99d',
-                        eggshell: '#f8fafc',
-                        'app-bg': '#f5f5f0',
-                    }
-                }
-            }
-        }
-    </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <?php include __DIR__ . '/Layout/ThemeHead.php'; ?>
 </head>
 
-<body class="bg-eggshell min-h-screen flex items-center justify-center p-4">
+<body class="bg-app-bg min-h-screen flex items-center justify-center p-4">
+    <button type="button" data-theme-toggle onclick="toggleFundaecTheme()" aria-pressed="false"
+        title="Cambiar a tema oscuro"
+        class="fixed top-4 right-4 z-50 flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-denim shadow-lg backdrop-blur transition hover:bg-white">
+        <i data-theme-icon class="far fa-moon"></i>
+        <span data-theme-label>Tema oscuro</span>
+    </button>
+
     <div class="bg-white w-full max-w-[950px] flex flex-col md:flex-row rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100">
 
         <div class="md:w-5/12 bg-denim relative p-12 text-white flex flex-col">
-            <div class="absolute inset-0 bg-gradient-to-br from-denim via-cerulean to-denim opacity-90"></div>
+            <div class="absolute inset-0 login-hero opacity-90"></div>
             <div class="relative z-10">
                 <div class="flex items-center space-x-3 mb-24">
                     <i class="fas fa-layer-group text-keylime text-2xl"></i>
