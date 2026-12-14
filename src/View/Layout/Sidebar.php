@@ -12,6 +12,10 @@
     <div class="flex-1 overflow-y-auto custom-scrollbar py-6 space-y-6">
         <?php
         $rolSidebar = mb_strtoupper(trim((string) ($rolUsuarioActual ?? '')), 'UTF-8');
+        $rutaSidebar = trim((string) parse_url((string) ($route ?? '/'), PHP_URL_PATH), '/');
+        if ($rutaSidebar === 'index.php') {
+            $rutaSidebar = '';
+        }
 
         $menuGroups = [
             'Principal' => [
@@ -60,7 +64,10 @@
                 </p>
                 <div class="flex flex-col space-y-1.5">
 <?php foreach ($itemsFiltrados as $item):
-    $isActive = (str_replace('/', '', $route) === $item['id']);
+    $itemId = (string) ($item['id'] ?? '');
+    $isActive = $itemId === ''
+        ? $rutaSidebar === ''
+        : ($rutaSidebar === $itemId || str_starts_with($rutaSidebar, $itemId . '/'));
 ?>
     <div class="relative group/tooltip flex justify-center lg:justify-start w-full">
         <a href="/<?= $item['id'] ?>"
