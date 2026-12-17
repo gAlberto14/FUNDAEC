@@ -217,11 +217,29 @@ document.addEventListener('DOMContentLoaded', function() {
         window.history.replaceState({}, document.title, '/notificaciones');
     }
 
+    if (urlParams.get('marked') === 'one') {
+        appAlert({
+            icon: 'success',
+            title: 'Notificacion marcada como leida',
+            text: 'La notificacion se marco como leida correctamente.'
+        });
+        window.history.replaceState({}, document.title, '/notificaciones');
+    }
+
     if (urlParams.get('deleted') === '1') {
         appAlert({
             icon: 'success',
             title: 'Notificacion eliminada',
             text: 'La notificacion fue eliminada correctamente.'
+        });
+        window.history.replaceState({}, document.title, '/notificaciones');
+    }
+
+    if (urlParams.get('error')) {
+        appAlert({
+            icon: 'error',
+            title: 'No fue posible completar la accion',
+            text: urlParams.get('error')
         });
         window.history.replaceState({}, document.title, '/notificaciones');
     }

@@ -234,7 +234,7 @@ class UsuarioController
                 'USUARIOS'
             );
 
-            header('Location: /usuarios');
+            header('Location: /usuarios?estado=' . $nuevoEstado);
             exit;
         } catch (PDOException $e) {
             error_log('[USUARIOS] ' . $e->getMessage());

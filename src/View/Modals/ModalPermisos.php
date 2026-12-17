@@ -8,7 +8,11 @@
         <h2 class="text-2xl font-black text-denim mb-1">Nuevo Permiso</h2>
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Define una nueva capacidad del sistema</p>
 
-        <form action="/permisos/guardar" method="POST" class="space-y-8">
+        <div id="modalNuevoPermisoError"
+            class="hidden rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-bold text-red-700 mb-6"
+            role="alert"></div>
+
+        <form id="formNuevoPermiso" action="/permisos/guardar" method="POST" class="space-y-8">
             <?= \App\Security\Csrf::field() ?>
             <div>
                 <label class="text-[10px] font-black text-denim/60 uppercase ml-1">Nombre del Permiso *</label>

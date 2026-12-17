@@ -28,6 +28,20 @@ class InventarioDigitalController {
         $db = (new Database())->getConnection();
 
         try {
+            $nombreInventario = trim((string) ($_POST['nombre_inventario'] ?? ''));
+            $nombreDigital = trim((string) ($_POST['nombre_act_digital'] ?? ''));
+            $tipoServicio = (int) ($_POST['tipo_servicio'] ?? 0);
+
+            if ($nombreInventario === '') {
+                throw new Exception('El nombre del inventario es obligatorio.');
+            }
+            if ($nombreDigital === '') {
+                throw new Exception('El nombre del software o servicio es obligatorio.');
+            }
+            if ($tipoServicio <= 0) {
+                throw new Exception('Debe seleccionar un tipo de servicio.');
+            }
+
             $db->beginTransaction();
 
             // 1. Insertar en tabla inventario
@@ -36,7 +50,7 @@ class InventarioDigitalController {
             
             $stmtInventario = $db->prepare($sqlInventario);
             $stmtInventario->execute([
-                $_POST['nombre_inventario'],
+                $nombreInventario,
             ]);
 
             $id_inventario = $db->lastInsertId();
@@ -48,28 +62,65 @@ class InventarioDigitalController {
             
             $stmtDigital = $db->prepare($sqlDigital);
             $stmtDigital->execute([
-                $_POST['nombre_act_digital'],
+                $nombreDigital,
                 $_POST['limite_equipos'] ?: 0,
                 $id_inventario,
                 $_POST['fecha_vencimiento'] ?: null,
-                $_POST['tipo_servicio']
+                $tipoServicio
             ]);
             $bitacora = new \App\Models\Auditoria($db);
             $bitacora->crear(
                 'CREAR', 
-                "Nuevo activo digital creado: {$_POST['nombre_act_digital']} (ID: $id_inventario)",
+                "Nuevo activo digital creado: {$nombreDigital} (ID: $id_inventario)",
                 'INVENTARIO_DIGITAL'
             );
             $db->commit();
-            header("Location: /inventario/digital?success=1");
-            exit;
+            $this->responderExito('Licencia registrada correctamente.', '/inventario/digital?success=1');
 
         } catch (Exception $e) {
-            $db->rollBack();
-            header("Location: /inventario/digital?error=" . urlencode($e->getMessage()));
-            exit;
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $this->responderError($e->getMessage());
         }
     }
-}
+    }
+
+    private function esAjax(): bool
+    {
+        return strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+            || stripos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+    }
+
+    private function responderJson(bool $success, string $message, array $extra = []): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(array_merge([
+            'success' => $success,
+            'message' => $message,
+        ], $extra), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    private function responderExito(string $mensaje, string $redirigir): void
+    {
+        if ($this->esAjax()) {
+            $this->responderJson(true, $mensaje, ['redirect' => $redirigir]);
+        }
+
+        header('Location: ' . $redirigir);
+        exit;
+    }
+
+    private function responderError(string $mensaje): void
+    {
+        if ($this->esAjax()) {
+            http_response_code(422);
+            $this->responderJson(false, $mensaje);
+        }
+
+        header('Location: /inventario/digital?error=' . urlencode($mensaje));
+        exit;
+    }
 }
 ?>

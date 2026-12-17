@@ -92,21 +92,35 @@ class NotificacionController
 
     public function marcarLeida()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        try {
+            $idNotificacion = (int) ($_POST['id_notificacion'] ?? 0);
+            if ($idNotificacion <= 0) {
+                throw new \Exception('Notificacion invalida.');
+            }
+
             $db = (new Database())->getConnection();
             $notificacionModel = new Notificacion($db);
-
-            $idNotificacion = $_POST['id_notificacion'];
             $notificacionModel->marcarComoLeida($idNotificacion);
 
-            header("Location: /notificaciones");
+            header("Location: /notificaciones?marked=one");
+            exit;
+        } catch (\Throwable $e) {
+            header("Location: /notificaciones?error=" . urlencode('No fue posible marcar la notificacion como leida.'));
             exit;
         }
     }
 
     public function marcarTodasLeidas()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        try {
             $db = (new Database())->getConnection();
             $notificacionModel = new Notificacion($db);
 
@@ -115,19 +129,32 @@ class NotificacionController
 
             header("Location: /notificaciones?marked=all");
             exit;
+        } catch (\Throwable $e) {
+            header("Location: /notificaciones?error=" . urlencode('No fue posible actualizar las notificaciones.'));
+            exit;
         }
     }
 
     public function eliminar()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        try {
+            $idNotificacion = (int) ($_POST['id_notificacion'] ?? 0);
+            if ($idNotificacion <= 0) {
+                throw new \Exception('Notificacion invalida.');
+            }
+
             $db = (new Database())->getConnection();
             $notificacionModel = new Notificacion($db);
-
-            $idNotificacion = $_POST['id_notificacion'];
             $notificacionModel->eliminar($idNotificacion);
 
             header("Location: /notificaciones?deleted=1");
+            exit;
+        } catch (\Throwable $e) {
+            header("Location: /notificaciones?error=" . urlencode('No fue posible eliminar la notificacion.'));
             exit;
         }
     }

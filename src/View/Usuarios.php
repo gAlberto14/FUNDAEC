@@ -8,9 +8,25 @@ $mensajeError = isset($_GET['error']) && is_string($_GET['error'])
     : '';
 $mensajeExito = '';
 if (isset($_GET['success'])) {
-    $mensajeExito = 'Usuario creado correctamente.';
+    if ($activeTab === 'roles') {
+        $mensajeExito = 'Rol creado correctamente.';
+    } elseif ($activeTab === 'permisos') {
+        $mensajeExito = 'Permiso creado correctamente.';
+    } else {
+        $mensajeExito = 'Usuario creado correctamente.';
+    }
 } elseif (isset($_GET['update'])) {
-    $mensajeExito = 'Cambios guardados correctamente.';
+    if ($activeTab === 'roles') {
+        $mensajeExito = 'Rol actualizado correctamente.';
+    } elseif ($activeTab === 'permisos') {
+        $mensajeExito = 'Permiso actualizado correctamente.';
+    } else {
+        $mensajeExito = 'Usuario actualizado correctamente.';
+    }
+} elseif (isset($_GET['estado'])) {
+    $mensajeExito = ((string) $_GET['estado'] === '1')
+        ? 'Usuario activado correctamente.'
+        : 'Usuario desactivado correctamente.';
 }
 ?>
 
@@ -304,6 +320,11 @@ if (isset($_GET['success'])) {
     }
 
     function abrirModalRol() {
+        const errorBox = document.getElementById('modalNuevoRolError');
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+        }
         document.getElementById('modalNuevoRol').classList.remove('hidden');
     }
 
@@ -317,6 +338,12 @@ if (isset($_GET['success'])) {
         const inputNombre = document.getElementById('edit_rol_nombre');
 
         if (!modal || !inputId || !inputNombre) return;
+
+        const errorBox = document.getElementById('modalEditarRolError');
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+        }
 
         inputId.value = id;
         inputNombre.value = nombre;
@@ -348,6 +375,11 @@ if (isset($_GET['success'])) {
         document.getElementById('modalEditarRol').classList.add('hidden');
     }
     function abrirModalPermiso() {
+        const errorBox = document.getElementById('modalNuevoPermisoError');
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+        }
         document.getElementById('modalNuevoPermiso').classList.remove('hidden');
     }
 
@@ -362,6 +394,12 @@ if (isset($_GET['success'])) {
 
         if (!modal || !inputId || !inputNombre) return;
 
+        const errorBox = document.getElementById('modalEditarPermisoError');
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+        }
+
         inputId.value = id;
         inputNombre.value = nombre;
 
@@ -372,7 +410,7 @@ if (isset($_GET['success'])) {
         document.getElementById('modalEditarPermiso').classList.add('hidden');
     }
 
-    function configurarFormularioUsuarioAjax(formId, errorId) {
+    function configurarFormularioAjax(formId, errorId) {
         const form = document.getElementById(formId);
         if (!form) return;
 
@@ -439,8 +477,12 @@ if (isset($_GET['success'])) {
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        configurarFormularioUsuarioAjax('formNuevoUsuario', 'modalNuevoUsuarioError');
-        configurarFormularioUsuarioAjax('formEditarUsuario', 'modalEditarUsuarioError');
+        configurarFormularioAjax('formNuevoUsuario', 'modalNuevoUsuarioError');
+        configurarFormularioAjax('formEditarUsuario', 'modalEditarUsuarioError');
+        configurarFormularioAjax('formNuevoRol', 'modalNuevoRolError');
+        configurarFormularioAjax('formEditarRol', 'modalEditarRolError');
+        configurarFormularioAjax('formNuevoPermiso', 'modalNuevoPermisoError');
+        configurarFormularioAjax('formEditarPermiso', 'modalEditarPermisoError');
 
         const localSearch = document.getElementById('local-search');
         if (localSearch) {
