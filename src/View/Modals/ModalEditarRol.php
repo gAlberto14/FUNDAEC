@@ -8,7 +8,11 @@
         <h2 class="text-2xl font-black text-denim mb-1">Modificar Rol</h2>
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Edita el nombre y privilegios del sistema</p>
 
-        <form action="/roles/actualizar" method="POST" class="space-y-8">
+        <div id="modalEditarRolError"
+            class="hidden rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-bold text-red-700 mb-6"
+            role="alert"></div>
+
+        <form id="formEditarRol" action="/roles/actualizar" method="POST" class="space-y-8">
             <?= \App\Security\Csrf::field() ?>
             <input type="hidden" name="rol_id" id="edit_rol_id">
             

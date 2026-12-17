@@ -119,10 +119,101 @@ $modulo = "Software & Licencias";
 
 <script>
 function abrirModalActivoDigital() {
+    const errorBox = document.getElementById('modalNuevoActivoDigitalError');
+    if (errorBox) {
+        errorBox.textContent = '';
+        errorBox.classList.add('hidden');
+    }
     document.getElementById('modalNuevoActivoDigital').classList.remove('hidden');
 }
 
 function cerrarModalActivoDigital() {
     document.getElementById('modalNuevoActivoDigital').classList.add('hidden');
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get('success') === '1') {
+        appAlert({
+            icon: 'success',
+            title: 'Licencia registrada',
+            text: 'El activo digital se registró correctamente.'
+        });
+        window.history.replaceState({}, document.title, '/inventario/digital');
+    }
+
+    if (params.get('error')) {
+        appAlert({
+            icon: 'error',
+            title: 'No fue posible guardar',
+            text: params.get('error')
+        });
+        window.history.replaceState({}, document.title, '/inventario/digital');
+    }
+
+    const form = document.getElementById('formNuevoActivoDigital');
+    if (!form) return;
+
+    const errorBox = document.getElementById('modalNuevoActivoDigitalError');
+
+    form.addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+        }
+
+        const submitButton = form.querySelector('button[type="submit"]');
+        const contenidoOriginal = submitButton ? submitButton.innerHTML : '';
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Guardando...';
+        }
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                },
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (response.ok && data.success) {
+                window.location.href = data.redirect || '/inventario/digital?success=1';
+                return;
+            }
+
+            const mensaje = data.message || 'No fue posible guardar la licencia. Intente de nuevo.';
+
+            if (errorBox) {
+                errorBox.textContent = mensaje;
+                errorBox.classList.remove('hidden');
+                errorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else if (typeof window.appAlert === 'function') {
+                window.appAlert({ title: 'No fue posible guardar', text: mensaje, icon: 'error' });
+            }
+        } catch (error) {
+            const mensaje = 'No fue posible conectar con el servidor. Intente de nuevo.';
+
+            if (errorBox) {
+                errorBox.textContent = mensaje;
+                errorBox.classList.remove('hidden');
+            } else if (typeof window.appAlert === 'function') {
+                window.appAlert({ title: 'Error de conexión', text: mensaje, icon: 'error' });
+            }
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.innerHTML = contenidoOriginal;
+            }
+        }
+    });
+});
 </script>

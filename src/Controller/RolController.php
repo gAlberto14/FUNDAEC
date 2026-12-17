@@ -75,15 +75,13 @@ class RolController
                 );
                 
                 $db->commit();
-                header("Location: /usuarios?tab=roles&success=1");
-                exit;
+                $this->responderExito('Rol creado correctamente.', '/usuarios?tab=roles&success=1');
                 
             } catch (Exception $e) {
                 if ($db->inTransaction()) {
                     $db->rollBack();
                 }
-                header("Location: /usuarios?tab=roles&error=" . urlencode($e->getMessage()));
-                exit;
+                $this->responderError($e->getMessage());
             }
         }
     }
@@ -172,16 +170,50 @@ class RolController
                 );
                 
                 $db->commit();
-                header("Location: /usuarios?tab=roles&update=1");
-                exit;
-                
+                $this->responderExito('Rol actualizado correctamente.', '/usuarios?tab=roles&update=1');
             } catch (Exception $e) {
                 if ($db->inTransaction()) {
                     $db->rollBack();
                 }
-                header("Location: /usuarios?tab=roles&error=" . urlencode($e->getMessage()));
-                exit;
+                $this->responderError($e->getMessage());
             }
         }
+    }
+
+    private function esAjax(): bool
+    {
+        return strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+            || stripos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+    }
+
+    private function responderJson(bool $success, string $message, array $extra = []): void
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(array_merge([
+            'success' => $success,
+            'message' => $message,
+        ], $extra), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    private function responderExito(string $mensaje, string $redirigir): void
+    {
+        if ($this->esAjax()) {
+            $this->responderJson(true, $mensaje, ['redirect' => $redirigir]);
+        }
+
+        header('Location: ' . $redirigir);
+        exit;
+    }
+
+    private function responderError(string $mensaje): void
+    {
+        if ($this->esAjax()) {
+            http_response_code(422);
+            $this->responderJson(false, $mensaje);
+        }
+
+        header('Location: /usuarios?tab=roles&error=' . urlencode($mensaje));
+        exit;
     }
 }

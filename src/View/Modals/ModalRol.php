@@ -8,7 +8,11 @@
         <h2 class="text-2xl font-black text-denim mb-1">Definir Nuevo Rol Institucional</h2>
         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-8">Matriz de permisos y configuración de notificaciones</p>
 
-        <form action="/roles/guardar" method="POST" class="space-y-8">
+        <div id="modalNuevoRolError"
+            class="hidden rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-bold text-red-700 mb-6"
+            role="alert"></div>
+
+        <form id="formNuevoRol" action="/roles/guardar" method="POST" class="space-y-8">
             <?= \App\Security\Csrf::field() ?>
             
             <!-- Nombre del Rol -->

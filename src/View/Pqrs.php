@@ -200,14 +200,28 @@ function cerrarModalPqrs() {
 
 document.addEventListener('DOMContentLoaded', function() {
     const params = new URLSearchParams(window.location.search);
+    const erroresPqrs = {
+        '1': 'No fue posible actualizar la solicitud',
+        '2': 'Debe escribir una respuesta para cerrar o resolver la solicitud',
+        '3': 'No fue posible subir una de las imagenes',
+        '4': 'Formato de imagen no permitido',
+        '5': 'No fue posible preparar el almacenamiento de la imagen',
+        '6': 'Archivo de imagen no valido',
+        '7': 'No fue posible guardar una de las imagenes',
+        '8': 'Maximo 4 imagenes por solicitud',
+        '9': 'Cada imagen debe pesar maximo 5 MB',
+    };
+
     if (params.get('ok') === '1') {
         appAlert({ icon: 'success', title: 'PQRS actualizada', text: 'Solicitud actualizada correctamente' });
         window.history.replaceState({}, document.title, '/pqrs');
-    } else if (params.get('error') === '1') {
-        appAlert({ icon: 'error', title: 'Error', text: 'No fue posible actualizar la solicitud' });
-        window.history.replaceState({}, document.title, '/pqrs');
-    } else if (params.get('error') === '2') {
-        appAlert({ icon: 'warning', title: 'Respuesta requerida', text: 'Debe escribir una respuesta para cerrar o resolver la solicitud' });
+    } else if (params.get('error')) {
+        const codigo = params.get('error');
+        appAlert({
+            icon: codigo === '2' ? 'warning' : 'error',
+            title: codigo === '2' ? 'Respuesta requerida' : 'Error',
+            text: erroresPqrs[codigo] || 'No fue posible actualizar la solicitud'
+        });
         window.history.replaceState({}, document.title, '/pqrs');
     }
 });
