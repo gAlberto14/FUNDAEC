@@ -514,16 +514,16 @@ $renderEstado = function () use ($estados) {
                                             <input name="escaner_velocidad_ppm" type="number" step="0.1" min="0" placeholder="Ej: 20"
                                                    class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
                                         </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tamaño Máximo de Papel</label>
-                                            <select name="escaner_tamano_max_papel" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                                                <option value="">Seleccionar...</option>
-                                                <option value="A4">A4</option>
-                                                <option value="Carta">Carta</option>
-                                                <option value="Oficio">Oficio</option>
-                                                <option value="Legal">Legal</option>
-                                                <option value="Personalizado">Personalizado</option>
-                                            </select>
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tamaños Máximos de Papel</label>
+                                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                                <?php foreach (['A4', 'Carta', 'Oficio', 'Legal', 'Personalizado'] as $papel): ?>
+                                                    <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                                                        <input type="checkbox" name="escaner_tamano_max_papel[]" value="<?= $papel ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
+                                                        <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $papel ?></span>
+                                                    </label>
+                                                <?php endforeach; ?>
+                                            </div>
                                         </div>
                                         <div class="space-y-1.5 md:col-span-2">
                                             <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Conectividad</label>

@@ -8,10 +8,23 @@ $camposMapa = [
     'id', 'nombre_activo', 'codigo', 'serial', 'estado', 'valor_unitario', 'vida_util_anos',
     'observaciones', 'motivo_cambio', 'id_sede', 'id_municipio', 'id_piso', 'id_area', 'id_zona',
     'sede_nombre', 'municipio_nombre', 'piso_nombre', 'area_nombre', 'zona_nombre',
+    'id_categoria', 'id_subcategoria',
+    'material', 'color', 'dimensiones', 'tipo_alimentacion', 'potencia_voltaje',
+    'unidad_medida', 'accesorios', 'titulo_obra', 'isbn', 'edicion_anio',
+    'cantidad_stock', 'estanteria_pasillo',
 ];
 $mapaActivos = [];
 foreach ($inventario_fisico as $f) {
-    $mapaActivos[(int) $f['id']] = array_intersect_key($f, array_flip($camposMapa));
+    $activo = array_intersect_key($f, array_flip($camposMapa));
+    $activo['tecnicos'] = [];
+    foreach (($f['atributos'] ?? []) as $atributo) {
+        $slug = (string) ($atributo['slug'] ?? '');
+        if ($slug === '') {
+            continue;
+        }
+        $activo['tecnicos'][$slug] = $atributo['valor_editable'] ?? ($atributo['valores'][0] ?? '');
+    }
+    $mapaActivos[(int) $f['id']] = $activo;
 }
 $etiquetasEstadoEdicion = [1 => 'Stock', 6 => 'En Uso', 3 => 'En Mantenimiento', 7 => 'Dado de Baja'];
 $eh = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
@@ -76,6 +89,131 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                     <label class="<?= $claseLabel ?>">Observaciones</label>
                     <textarea name="observaciones" id="editar-observaciones" rows="3" class="<?= $claseCampo ?>"></textarea>
                 </div>
+
+                <section id="editar-seccion-tecnica" class="hidden space-y-4 border-t border-denim/10 pt-5">
+                    <div>
+                        <h3 class="text-sm font-black text-denim uppercase tracking-widest">Especificaciones técnicas</h3>
+                        <p class="text-[9px] text-denim/50 mt-1">Corrige la información técnica del activo sin cambiar su código.</p>
+                    </div>
+
+                    <!-- Muebles -->
+                    <div data-edit-categoria="7" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Material predominante</label>
+                                <select name="material" class="<?= $claseCampo ?>">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Madera">Madera</option>
+                                    <option value="Metal">Metal</option>
+                                    <option value="Polipropileno">Polipropileno</option>
+                                    <option value="Mixto">Mixto</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Color</label>
+                                <input name="color" type="text" maxlength="50" placeholder="Ej: Negro / Nogal" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5 md:col-span-2">
+                                <label class="<?= $claseLabel ?>">Dimensiones (cm)</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <input name="dim_alto" type="number" step="0.1" min="0" placeholder="Alto"
+                                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                    <input name="dim_ancho" type="number" step="0.1" min="0" placeholder="Ancho"
+                                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                    <input name="dim_fondo" type="number" step="0.1" min="0" placeholder="Fondo"
+                                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-3.5 text-xs font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                </div>
+                                <p class="text-[9px] text-denim/50 ml-1">Alto × Ancho × Fondo</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Herramientas -->
+                    <div data-edit-categoria="8" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Tipo de alimentación</label>
+                                <select name="tipo_alimentacion" class="<?= $claseCampo ?>">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Manual">Manual</option>
+                                    <option value="Eléctrica 110V">Eléctrica 110V</option>
+                                    <option value="Eléctrica 220V">Eléctrica 220V</option>
+                                    <option value="Batería">Batería</option>
+                                    <option value="Combustión">Combustión</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Potencia / Voltaje</label>
+                                <input name="potencia_voltaje" type="text" maxlength="50" placeholder="Ej: 800W / 110V" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5 md:col-span-2">
+                                <label class="<?= $claseLabel ?>">Unidad de medida</label>
+                                <select name="unidad_medida" class="<?= $claseCampo ?>">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Unidad">Unidad</option>
+                                    <option value="Kit">Kit</option>
+                                    <option value="Caja">Caja</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1.5 md:col-span-2">
+                                <label class="<?= $claseLabel ?>">Accesorios</label>
+                                <textarea name="accesorios" rows="2" placeholder="Describe los accesorios incluidos" class="<?= $claseCampo ?>"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Textos -->
+                    <div data-edit-categoria="9" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="space-y-1.5 md:col-span-2">
+                                <label class="<?= $claseLabel ?>">Título de la obra</label>
+                                <input name="titulo_obra" type="text" maxlength="255" placeholder="Ej: Cartilla de Matemáticas Nivel 1" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">ISBN o referencia editorial</label>
+                                <input name="isbn" type="text" maxlength="50" placeholder="Ej: 978-958-0000-00-0" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Edición / Año</label>
+                                <input name="edicion_anio" type="text" maxlength="50" placeholder="Ej: 3ra edición / 2024" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Cantidad en stock (bodega)</label>
+                                <input name="cantidad_stock" type="number" min="0" step="1" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Estantería / Pasillo</label>
+                                <input name="estanteria_pasillo" type="text" maxlength="100" placeholder="Ej: Estante A3 - Pasillo 2" class="<?= $claseCampo ?>">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Enseres -->
+                    <div data-edit-categoria="10" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Capacidad / Tamaño</label>
+                                <input name="capacidad" type="text" placeholder="Ej: 300 L / 18 pulgadas" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Voltaje / Potencia</label>
+                                <input name="voltaje" type="text" maxlength="50" placeholder="Ej: 110V / 1200W" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Color</label>
+                                <input name="color" type="text" maxlength="50" placeholder="Ej: Blanco / Acero" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="<?= $claseLabel ?>">Dimensiones</label>
+                                <input name="dimensiones" type="text" maxlength="100" placeholder="Ej: 70 x 70 x 180 cm" class="<?= $claseCampo ?>">
+                            </div>
+                            <div class="space-y-1.5 md:col-span-2">
+                                <label class="<?= $claseLabel ?>">Accesorios</label>
+                                <textarea name="accesorios" rows="2" placeholder="Describe los accesorios incluidos" class="<?= $claseCampo ?>"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
                 <div class="space-y-1.5">
                     <label class="<?= $claseLabel ?>">Reemplazar fotografía</label>
@@ -175,6 +313,66 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
 <script>
 const MAPA_ACTIVOS = <?= json_encode($mapaActivos, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 
+function valorTecnicoEdicion(activo, slug, campoDirecto) {
+    const tecnicos = activo.tecnicos || {};
+    const valorTecnico = tecnicos[slug];
+    if (valorTecnico !== undefined && valorTecnico !== null && valorTecnico !== '') {
+        return valorTecnico;
+    }
+    return activo[campoDirecto ?? slug] ?? '';
+}
+
+function cargarSeccionTecnicaEdicion(activo) {
+    const seccion = document.getElementById('editar-seccion-tecnica');
+    if (!seccion) return;
+
+    const categoria = String(activo.id_categoria || '');
+    const bloques = seccion.querySelectorAll('[data-edit-categoria]');
+    let bloqueVisible = null;
+
+    bloques.forEach(function (bloque) {
+        const coincide = bloque.dataset.editCategoria === categoria;
+        bloque.classList.toggle('hidden', !coincide);
+        bloque.querySelectorAll('input, select, textarea').forEach(function (campo) {
+            campo.disabled = !coincide;
+        });
+        if (coincide) bloqueVisible = bloque;
+    });
+
+    seccion.classList.toggle('hidden', !bloqueVisible);
+    if (!bloqueVisible) return;
+
+    const asignar = function (campo, valor) {
+        const input = bloqueVisible.querySelector('[name="' + campo + '"]');
+        if (input) input.value = valor ?? '';
+    };
+
+    if (categoria === '7') {
+        asignar('material', valorTecnicoEdicion(activo, 'material'));
+        asignar('color', valorTecnicoEdicion(activo, 'color'));
+        asignar('dim_alto', valorTecnicoEdicion(activo, 'dim_alto'));
+        asignar('dim_ancho', valorTecnicoEdicion(activo, 'dim_ancho'));
+        asignar('dim_fondo', valorTecnicoEdicion(activo, 'dim_fondo'));
+    } else if (categoria === '8') {
+        asignar('tipo_alimentacion', valorTecnicoEdicion(activo, 'tipo_alimentacion'));
+        asignar('potencia_voltaje', valorTecnicoEdicion(activo, 'potencia_voltaje'));
+        asignar('unidad_medida', valorTecnicoEdicion(activo, 'unidad_medida'));
+        asignar('accesorios', valorTecnicoEdicion(activo, 'accesorios'));
+    } else if (categoria === '9') {
+        asignar('titulo_obra', valorTecnicoEdicion(activo, 'titulo_obra'));
+        asignar('isbn', valorTecnicoEdicion(activo, 'isbn'));
+        asignar('edicion_anio', valorTecnicoEdicion(activo, 'edicion_anio'));
+        asignar('cantidad_stock', valorTecnicoEdicion(activo, 'cantidad_stock'));
+        asignar('estanteria_pasillo', valorTecnicoEdicion(activo, 'estanteria_pasillo'));
+    } else if (categoria === '10') {
+        asignar('capacidad', valorTecnicoEdicion(activo, 'capacidad'));
+        asignar('voltaje', valorTecnicoEdicion(activo, 'voltaje', 'potencia_voltaje'));
+        asignar('color', valorTecnicoEdicion(activo, 'color'));
+        asignar('dimensiones', valorTecnicoEdicion(activo, 'dimensiones'));
+        asignar('accesorios', valorTecnicoEdicion(activo, 'accesorios'));
+    }
+}
+
 function editarActivo(id) {
     const a = MAPA_ACTIVOS[id];
     if (!a) return;
@@ -201,6 +399,7 @@ function editarActivo(id) {
     estadoHidden.disabled = !bloqueado;
     document.getElementById('editar-estado-bloqueado').classList.toggle('hidden', !bloqueado);
     actualizarMotivoEdicion();
+    cargarSeccionTecnicaEdicion(a);
 
     document.getElementById('modalEditarActivo').classList.remove('hidden');
 }
