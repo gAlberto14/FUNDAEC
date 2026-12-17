@@ -71,7 +71,7 @@ class InventarioFisicoController
             $marcadores = implode(',', array_fill(0, count($idsActivos), '?'));
 
             $sqlAtributos = "SELECT ia.id_activo, ia.id_atributo, ia.valor_texto, ia.valor_numero,
-                                    a.nombre, a.tipo_dato, a.unidad,
+                                    a.nombre, a.slug, a.tipo_dato, a.unidad,
                                     o.valor AS opcion_valor
                              FROM inventario_atributos ia
                              JOIN atributos a ON a.id_atributo = ia.id_atributo
@@ -88,25 +88,33 @@ class InventarioFisicoController
 
                 if (!isset($atributosPorActivo[$idActivo][$idAtributo])) {
                     $atributosPorActivo[$idActivo][$idAtributo] = [
+                        'slug' => (string) $filaAtributo['slug'],
                         'nombre' => $filaAtributo['nombre'],
                         'tipo_dato' => $filaAtributo['tipo_dato'],
                         'valores' => [],
                     ];
                 }
 
+                $valorEditable = null;
                 if ($filaAtributo['opcion_valor'] !== null) {
                     $valor = (string) $filaAtributo['opcion_valor'];
+                    $valorEditable = $valor;
                 } elseif ($filaAtributo['valor_numero'] !== null) {
-                    $valor = rtrim(rtrim(number_format((float) $filaAtributo['valor_numero'], 2, '.', ''), '0'), '.');
+                    $valorEditable = rtrim(rtrim(number_format((float) $filaAtributo['valor_numero'], 2, '.', ''), '0'), '.');
+                    $valor = $valorEditable;
                     if (!empty($filaAtributo['unidad'])) {
                         $valor .= ' ' . $filaAtributo['unidad'];
                     }
                 } else {
                     $valor = trim((string) $filaAtributo['valor_texto']);
+                    $valorEditable = $valor;
                 }
 
                 if ($valor !== '' && !in_array($valor, $atributosPorActivo[$idActivo][$idAtributo]['valores'], true)) {
                     $atributosPorActivo[$idActivo][$idAtributo]['valores'][] = $valor;
+                    if (!array_key_exists('valor_editable', $atributosPorActivo[$idActivo][$idAtributo])) {
+                        $atributosPorActivo[$idActivo][$idAtributo]['valor_editable'] = $valorEditable;
+                    }
                 }
             }
         }
@@ -401,7 +409,7 @@ class InventarioFisicoController
                     $datos['tipo_escaner'] = trim((string)($_POST['escaner_tipo'] ?? '')) ?: null;
                     $datos['resolucion_dpi'] = trim((string)($_POST['escaner_resolucion_dpi'] ?? '')) ?: null;
                     $datos['velocidad_ppm'] = ($_POST['escaner_velocidad_ppm'] ?? '') !== '' ? $_POST['escaner_velocidad_ppm'] : null;
-                    $datos['tamano_max_papel'] = trim((string)($_POST['escaner_tamano_max_papel'] ?? '')) ?: null;
+                    $datos['tamano_max_papel'] = $this->jsonOpciones($_POST['escaner_tamano_max_papel'] ?? []);
                     $datos['conectividad'] = $this->jsonOpciones($_POST['escaner_conectividad'] ?? []);
                     break;
 
@@ -604,6 +612,22 @@ class InventarioFisicoController
                 ':id' => $idActivo,
             ];
 
+            $subcategoria = null;
+            if (!empty($activo['id_subcategoria'])) {
+                $stmtSub = $db->prepare(
+                    'SELECT id_subcategoria, id_categoria, slug
+                     FROM subcategorias_equipos
+                     WHERE id_subcategoria = ?'
+                );
+                $stmtSub->execute([(int) $activo['id_subcategoria']]);
+                $subcategoria = $stmtSub->fetch(PDO::FETCH_ASSOC) ?: null;
+                if ($subcategoria && (int) $subcategoria['id_categoria'] !== (int) $activo['id_categoria']) {
+                    $subcategoria = null;
+                }
+            }
+
+            $actualizarAtributos = $this->agregarDatosTecnicosEdicion($activo, $_POST, $sets, $params);
+
             if ($cambioEstado || $motivo !== '') {
                 $sets[] = 'motivo_cambio = :motivo';
                 $params[':motivo'] = $motivo !== '' ? $motivo : null;
@@ -622,6 +646,10 @@ class InventarioFisicoController
 
             if ($foto !== null) {
                 $this->eliminarFotoLocal($activo['foto'] ?? null);
+            }
+
+            if ($actualizarAtributos && $subcategoria) {
+                $this->guardarAtributos($db, $idActivo, $subcategoria, $_POST);
             }
 
             if ($cambioEstado) {
@@ -825,6 +853,135 @@ class InventarioFisicoController
         }
 
         return implode(' x ', $partes) . ' cm';
+    }
+
+    /**
+     * Agrega los campos tecnicos editables de Muebles, Herramientas, Textos y
+     * Enseres. Devuelve true cuando corresponde regenerar los atributos EAV.
+     */
+    private function agregarDatosTecnicosEdicion(array $activo, array $post, array &$sets, array &$params): bool
+    {
+        $idCategoria = (int) ($activo['id_categoria'] ?? 0);
+        $texto = static function (array $origen, string $campo): string {
+            $valor = $origen[$campo] ?? '';
+            return is_scalar($valor) ? trim((string) $valor) : '';
+        };
+
+        switch ($idCategoria) {
+            case 7: // Muebles
+                $material = $texto($post, 'material');
+                if ($material !== '' && !in_array($material, ['Madera', 'Metal', 'Polipropileno', 'Mixto'], true)) {
+                    throw new \InvalidArgumentException('El material seleccionado no es valido.');
+                }
+                $color = $texto($post, 'color');
+                if (mb_strlen($color) > 50) {
+                    throw new \InvalidArgumentException('El color no puede superar 50 caracteres.');
+                }
+                foreach (['dim_alto' => 'Alto', 'dim_ancho' => 'Ancho', 'dim_fondo' => 'Fondo'] as $campo => $etiqueta) {
+                    $valor = $texto($post, $campo);
+                    if ($valor !== '' && (!is_numeric($valor) || (float) $valor < 0 || (float) $valor > 99999)) {
+                        throw new \InvalidArgumentException("{$etiqueta} debe ser un numero positivo.");
+                    }
+                }
+
+                $sets[] = 'material = :material';
+                $sets[] = 'color = :color';
+                $sets[] = 'dimensiones = :dimensiones';
+                $params[':material'] = $material !== '' ? $material : null;
+                $params[':color'] = $color !== '' ? $color : null;
+                $params[':dimensiones'] = $this->formatearDimensiones($post);
+                return true;
+
+            case 8: // Herramientas
+                $tipoAlimentacion = $texto($post, 'tipo_alimentacion');
+                if ($tipoAlimentacion !== ''
+                    && !in_array($tipoAlimentacion, ['Manual', 'Eléctrica 110V', 'Eléctrica 220V', 'Batería', 'Combustión'], true)
+                ) {
+                    throw new \InvalidArgumentException('El tipo de alimentacion seleccionado no es valido.');
+                }
+                $potencia = $texto($post, 'potencia_voltaje');
+                if (mb_strlen($potencia) > 50) {
+                    throw new \InvalidArgumentException('La potencia o voltaje no puede superar 50 caracteres.');
+                }
+                $unidad = $texto($post, 'unidad_medida');
+                if ($unidad !== '' && !in_array($unidad, ['Unidad', 'Kit', 'Caja'], true)) {
+                    throw new \InvalidArgumentException('La unidad de medida seleccionada no es valida.');
+                }
+                $accesorios = $texto($post, 'accesorios');
+
+                $sets[] = 'tipo_alimentacion = :tipo_alimentacion';
+                $sets[] = 'potencia_voltaje = :potencia_voltaje';
+                $sets[] = 'unidad_medida = :unidad_medida';
+                $sets[] = 'accesorios = :accesorios';
+                $params[':tipo_alimentacion'] = $tipoAlimentacion !== '' ? $tipoAlimentacion : null;
+                $params[':potencia_voltaje'] = $potencia !== '' ? $potencia : null;
+                $params[':unidad_medida'] = $unidad !== '' ? $unidad : null;
+                $params[':accesorios'] = $accesorios !== '' ? $accesorios : null;
+                return true;
+
+            case 9: // Textos
+                $titulo = $texto($post, 'titulo_obra');
+                if (mb_strlen($titulo) > 255) {
+                    throw new \InvalidArgumentException('El titulo de la obra no puede superar 255 caracteres.');
+                }
+                $isbn = $texto($post, 'isbn');
+                if (mb_strlen($isbn) > 50) {
+                    throw new \InvalidArgumentException('El ISBN o referencia no puede superar 50 caracteres.');
+                }
+                $edicion = $texto($post, 'edicion_anio');
+                if (mb_strlen($edicion) > 50) {
+                    throw new \InvalidArgumentException('La edicion o anio no puede superar 50 caracteres.');
+                }
+                $cantidadRaw = $texto($post, 'cantidad_stock');
+                if ($cantidadRaw !== ''
+                    && (preg_match('/^\d+$/', $cantidadRaw) !== 1 || (int) $cantidadRaw > 2147483647)
+                ) {
+                    throw new \InvalidArgumentException('La cantidad en stock debe ser un numero entero positivo.');
+                }
+                $estanteria = $texto($post, 'estanteria_pasillo');
+                if (mb_strlen($estanteria) > 100) {
+                    throw new \InvalidArgumentException('La estanteria o pasillo no puede superar 100 caracteres.');
+                }
+
+                $sets[] = 'titulo_obra = :titulo_obra';
+                $sets[] = 'isbn = :isbn';
+                $sets[] = 'edicion_anio = :edicion_anio';
+                $sets[] = 'cantidad_stock = :cantidad_stock';
+                $sets[] = 'estanteria_pasillo = :estanteria_pasillo';
+                $params[':titulo_obra'] = $titulo !== '' ? $titulo : null;
+                $params[':isbn'] = $isbn !== '' ? $isbn : null;
+                $params[':edicion_anio'] = $edicion !== '' ? $edicion : null;
+                $params[':cantidad_stock'] = $cantidadRaw !== '' ? (int) $cantidadRaw : null;
+                $params[':estanteria_pasillo'] = $estanteria !== '' ? $estanteria : null;
+                return true;
+
+            case 10: // Enseres
+                $color = $texto($post, 'color');
+                if (mb_strlen($color) > 50) {
+                    throw new \InvalidArgumentException('El color no puede superar 50 caracteres.');
+                }
+                $dimensiones = $texto($post, 'dimensiones');
+                if (mb_strlen($dimensiones) > 100) {
+                    throw new \InvalidArgumentException('Las dimensiones no pueden superar 100 caracteres.');
+                }
+                $voltaje = $texto($post, 'voltaje');
+                if (mb_strlen($voltaje) > 50) {
+                    throw new \InvalidArgumentException('El voltaje o potencia no puede superar 50 caracteres.');
+                }
+                $accesorios = $texto($post, 'accesorios');
+
+                $sets[] = 'color = :color';
+                $sets[] = 'dimensiones = :dimensiones';
+                $sets[] = 'potencia_voltaje = :potencia_voltaje';
+                $sets[] = 'accesorios = :accesorios';
+                $params[':color'] = $color !== '' ? $color : null;
+                $params[':dimensiones'] = $dimensiones !== '' ? $dimensiones : null;
+                $params[':potencia_voltaje'] = $voltaje !== '' ? $voltaje : null;
+                $params[':accesorios'] = $accesorios !== '' ? $accesorios : null;
+                return true;
+        }
+
+        return false;
     }
 
     private function guardarFoto(): ?string
