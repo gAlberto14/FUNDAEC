@@ -19,24 +19,8 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= htmlspecialchars(\App\Security\Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
     <title>FUNDAEC - ERP</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <?php include __DIR__ . '/ThemeHead.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        denim: '#1e293b',
-                        cerulean: '#0369a1',
-                        keylime: '#d9f99d',
-                        eggshell: '#f8fafc',
-                        'app-bg': '#f5f5f0',
-                    }
-                }
-            }
-        }
-    </script>
     <style>
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
@@ -117,6 +101,7 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
             const title = opts.title || 'Notificacion';
             const text = opts.text || '';
             const icon = opts.icon || 'info';
+            const esOscuro = document.documentElement.classList.contains('dark');
             if (typeof Swal === 'undefined') {
                 console.warn('SweetAlert no disponible:', title, text);
                 return Promise.resolve();
@@ -126,8 +111,8 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
                 text,
                 icon,
                 confirmButtonText: opts.confirmText || 'Aceptar',
-                background: '#f8fafc',
-                color: '#1e293b',
+                background: esOscuro ? '#111827' : '#f8fafc',
+                color: esOscuro ? '#e2e8f0' : '#1e293b',
                 customClass: {
                     popup: 'rounded-[1.5rem] border border-slate-200',
                     title: 'font-black tracking-tight text-denim',
@@ -140,6 +125,7 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
         window.appConfirm = function (opts = {}) {
             const title = opts.title || 'Confirmar accion';
             const text = opts.text || '';
+            const esOscuro = document.documentElement.classList.contains('dark');
             if (typeof Swal === 'undefined') {
                 console.warn('SweetAlert no disponible para confirmacion:', title, text);
                 return Promise.resolve(false);
@@ -152,8 +138,8 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
                 confirmButtonText: opts.confirmText || 'Confirmar',
                 cancelButtonText: opts.cancelText || 'Cancelar',
                 reverseButtons: true,
-                background: '#f8fafc',
-                color: '#1e293b',
+                background: esOscuro ? '#111827' : '#f8fafc',
+                color: esOscuro ? '#e2e8f0' : '#1e293b',
                 customClass: {
                     popup: 'rounded-[1.5rem] border border-slate-200',
                     title: 'font-black tracking-tight text-denim',
