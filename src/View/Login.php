@@ -108,9 +108,9 @@
 
                     <div class="space-y-3">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Verificación de Identidad</p>
-                        <div id="slider-track" class="relative h-14 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden">
-                            <span id="slider-text" class="text-[10px] font-black text-slate-400 uppercase tracking-widest pointer-events-none">Desliza para verificar</span>
-                            <div id="slider-handle" role="slider" tabindex="0" aria-label="Desliza o presiona para verificar tu identidad" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="absolute left-1 w-12 h-12 bg-denim text-white rounded-xl flex items-center justify-center cursor-pointer shadow-lg transition-transform">
+                        <div id="slider-track" class="relative h-14 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden touch-none select-none">
+                            <span id="slider-text" class="text-[10px] font-black text-slate-400 uppercase tracking-widest pointer-events-none select-none">Desliza para verificar</span>
+                            <div id="slider-handle" role="slider" tabindex="0" aria-label="Desliza o presiona para verificar tu identidad" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="absolute left-1 w-12 h-12 bg-denim text-white rounded-xl flex items-center justify-center cursor-grab active:cursor-grabbing shadow-lg transition-transform touch-none select-none">
                                 <i class="fas fa-chevron-right" aria-hidden="true"></i>
                             </div>
                             <input type="hidden" name="is_verified" id="is_verified" value="0">
@@ -161,21 +161,20 @@
         const isVerifiedInput = document.getElementById('is_verified');
         const btnSubmit = document.getElementById('btn-submit');
         let isDragging = false;
-        let isTouch = false;
+        let activePointerId = null;
+        let dragOffsetX = 0;
 
-        const handleMousedown = () => isDragging = true;
-        const handleTouchstart = (e) => {
-            isTouch = true;
-            isDragging = true;
-            e.preventDefault();
-        };
+        function maxRecorridoHandle() {
+            const rect = track.getBoundingClientRect();
+            return Math.max(0, rect.width - 56);
+        }
 
         function verificarIdentidad() {
             if (isVerifiedInput.value === "1") return;
             isDragging = false;
-            isTouch = false;
-            const rect = track.getBoundingClientRect();
-            handle.style.transform = `translateX(${Math.max(4, rect.width - 56)}px)`;
+            activePointerId = null;
+            handle.style.transition = '';
+            handle.style.transform = `translateX(${maxRecorridoHandle()}px)`;
             handle.classList.replace('bg-denim', 'bg-keylime');
             handle.classList.replace('text-white', 'text-denim');
             handle.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>';
@@ -188,40 +187,65 @@
             btnSubmit.classList.replace('text-slate-400', 'text-white');
         }
 
-        handle.addEventListener('mousedown', handleMousedown);
-        handle.addEventListener('touchstart', handleTouchstart);
+        function moverHandle(clientX) {
+            const rect = track.getBoundingClientRect();
+            const maxX = maxRecorridoHandle();
+            const x = Math.max(0, Math.min(clientX - rect.left - 4 - dragOffsetX, maxX));
+            handle.style.transform = `translateX(${x}px)`;
+            handle.setAttribute('aria-valuenow', maxX > 0 ? String(Math.round((x / maxX) * 100)) : '0');
+            if (maxX > 0 && x >= maxX - 4) {
+                verificarIdentidad();
+            }
+        }
+
+        function iniciarArrastre(e) {
+            if (isVerifiedInput.value === "1") return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            e.preventDefault();
+            isDragging = true;
+            activePointerId = e.pointerId;
+            const rectHandle = handle.getBoundingClientRect();
+            dragOffsetX = Math.max(0, Math.min(e.clientX - rectHandle.left, rectHandle.width));
+            handle.style.transition = 'none';
+            try {
+                handle.setPointerCapture(e.pointerId);
+            } catch (error) {}
+            moverHandle(e.clientX);
+        }
+
+        function moverArrastre(e) {
+            if (!isDragging || activePointerId !== e.pointerId) return;
+            if (e.cancelable) e.preventDefault();
+            moverHandle(e.clientX);
+        }
+
+        function terminarArrastre(e) {
+            if (!isDragging || (e && activePointerId !== null && e.pointerId !== activePointerId)) return;
+            isDragging = false;
+            activePointerId = null;
+            handle.style.transition = '';
+            try {
+                if (e && handle.hasPointerCapture(e.pointerId)) {
+                    handle.releasePointerCapture(e.pointerId);
+                }
+            } catch (error) {}
+            if (isVerifiedInput.value !== "1") {
+                handle.style.transform = 'translateX(0px)';
+                handle.setAttribute('aria-valuenow', '0');
+            }
+        }
+
+        handle.addEventListener('pointerdown', iniciarArrastre);
+        handle.addEventListener('pointermove', moverArrastre);
+        handle.addEventListener('pointerup', terminarArrastre);
+        handle.addEventListener('pointercancel', terminarArrastre);
+        window.addEventListener('pointerup', terminarArrastre);
+        window.addEventListener('pointercancel', terminarArrastre);
         handle.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight' || e.key === 'End') {
                 e.preventDefault();
                 verificarIdentidad();
             }
-        });
-        window.addEventListener('mousemove', (e) => {
-            if (!isDragging && !isTouch) return;
-            const rect = track.getBoundingClientRect();
-            let x;
-            if (isTouch) {
-                const touch = e.touches[0];
-                x = touch.clientX - rect.left - 24;
-            } else {
-                x = e.clientX - rect.left - 24;
-            }
-            x = Math.max(4, Math.min(x, rect.width - 52));
-            handle.style.transform = `translateX(${x}px)`;
-
-            if (x > rect.width - 60) {
-                verificarIdentidad();
-            }
-        });
-        window.addEventListener('mouseup', () => {
-            if (!isDragging || isVerifiedInput.value === "1") return;
-            isDragging = false;
-            handle.style.transform = `translateX(0px)`;
-        });
-        window.addEventListener('touchend', () => {
-            if (!isDragging || isVerifiedInput.value === "1") return;
-            isDragging = false;
-            handle.style.transform = `translateX(0px)`;
         });
     </script>
 </body>
