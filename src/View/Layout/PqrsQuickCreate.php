@@ -11,13 +11,13 @@
 
 <div id="modalCrearPqrsOverlay" class="hidden fixed inset-0 z-[120] bg-denim/40 backdrop-blur-[2px]" onclick="cerrarModalCrearPqrs()"></div>
 <div id="modalCrearPqrs" class="hidden fixed inset-0 z-[130] flex items-center justify-center p-4">
-    <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[86vh] overflow-hidden border border-denim/10">
+    <div class="ui-modal bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[86vh] overflow-hidden border border-denim/10">
         <div class="bg-white border-b border-denim/10 px-8 py-6 flex items-center justify-between">
             <div>
                 <h3 class="text-xl font-black text-denim uppercase tracking-wider">Nueva Solicitud PQRS</h3>
                 <p class="text-[10px] font-black text-denim/40 uppercase tracking-widest mt-1">Registro rapido de peticiones</p>
             </div>
-            <button type="button" onclick="cerrarModalCrearPqrs()" class="text-denim hover:text-cerulean p-2">
+            <button type="button" onclick="cerrarModalCrearPqrs()" class="text-denim hover:text-cerulean p-2" aria-label="Cerrar ventana">
                 <i class="fas fa-times text-2xl"></i>
             </button>
         </div>
@@ -46,7 +46,7 @@
                 </div>
 
                 <div>
-                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Categoria</label>
+                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Categoría</label>
                     <select name="categoria" required class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 focus:ring-cerulean/30 outline-none">
                         <option value="">Seleccionar...</option>
                         <option value="Hardware">Hardware</option>
@@ -82,13 +82,13 @@
 
                 <div id="crear-pqrs-msg" class="hidden text-sm font-bold px-4 py-3 rounded-xl"></div>
 
-                <div class="flex justify-end gap-3 pt-4 border-t border-denim/10">
+                <div class="flex justify-end gap-3 pt-4 border-t border-denim/10 ui-modal-footer">
                     <button type="button" onclick="cerrarModalCrearPqrs()"
-                            class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-all">
+                            class="ui-btn ui-btn-secondary">
                         Cancelar
                     </button>
                     <button type="submit"
-                            class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                            class="ui-btn ui-btn-primary">
                         Crear PQRS
                     </button>
                 </div>

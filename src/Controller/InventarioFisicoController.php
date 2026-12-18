@@ -13,6 +13,68 @@ class InventarioFisicoController
     {
         $db = (new Database())->getConnection();
 
+        $filtros = [
+            'q' => trim((string) ($_GET['q'] ?? '')),
+            'categoria' => max(0, (int) ($_GET['categoria'] ?? 0)),
+            'estado' => max(0, (int) ($_GET['estado'] ?? 0)),
+            'sede' => max(0, (int) ($_GET['sede'] ?? 0)),
+            'orden' => (string) ($_GET['orden'] ?? 'recientes'),
+        ];
+        if (!in_array($filtros['orden'], ['recientes', 'nombre_asc', 'nombre_desc', 'codigo_asc'], true)) {
+            $filtros['orden'] = 'recientes';
+        }
+        $porPagina = 10;
+        $paginaActual = max(1, (int) ($_GET['pagina'] ?? 1));
+
+        $desdeSql = "FROM inventario_fisico f
+                     JOIN inventario i ON f.id_inventario = i.id_inventario
+                     LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
+                     LEFT JOIN subcategorias_equipos s ON f.id_subcategoria = s.id_subcategoria
+                     LEFT JOIN marca m ON f.marca = m.mar_id
+                     LEFT JOIN sedes se ON f.id_sede = se.id
+                     LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
+                     LEFT JOIN cat_pisos pi ON f.id_piso = pi.id_piso
+                     LEFT JOIN cat_areas ar ON f.id_area = ar.id_area
+                     LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
+                     LEFT JOIN estado_inventario ei ON f.estado = ei.id";
+
+        $condiciones = ['i.activo = 1', 'i.tipo_inventario = 1'];
+        $parametros = [];
+        if ($filtros['q'] !== '') {
+            $like = '%' . $filtros['q'] . '%';
+            $condiciones[] = "(f.nombre_activo LIKE :q1 OR f.codigo LIKE :q2 OR f.serial LIKE :q3 OR f.modelo LIKE :q4 OR m.mar_nombre LIKE :q5 OR c.nombre_categoria LIKE :q6 OR s.nombre_subcategoria LIKE :q7)";
+            foreach (range(1, 7) as $indiceQ) {
+                $parametros[':q' . $indiceQ] = $like;
+            }
+        }
+        if ($filtros['categoria'] > 0) {
+            $condiciones[] = 'f.id_categoria = :categoria';
+            $parametros[':categoria'] = $filtros['categoria'];
+        }
+        if ($filtros['estado'] > 0) {
+            $condiciones[] = 'f.estado = :estado';
+            $parametros[':estado'] = $filtros['estado'];
+        }
+        if ($filtros['sede'] > 0) {
+            $condiciones[] = 'f.id_sede = :sede';
+            $parametros[':sede'] = $filtros['sede'];
+        }
+        $whereSql = 'WHERE ' . implode(' AND ', $condiciones);
+
+        $stmtTotal = $db->prepare("SELECT COUNT(*) {$desdeSql} {$whereSql}");
+        $stmtTotal->execute($parametros);
+        $totalActivos = (int) $stmtTotal->fetchColumn();
+        $totalPaginas = max(1, (int) ceil($totalActivos / $porPagina));
+        $paginaActual = min($paginaActual, $totalPaginas);
+        $offset = ($paginaActual - 1) * $porPagina;
+
+        $ordenSql = match ($filtros['orden']) {
+            'nombre_asc' => 'f.nombre_activo ASC, f.id DESC',
+            'nombre_desc' => 'f.nombre_activo DESC, f.id DESC',
+            'codigo_asc' => 'f.codigo ASC, f.id DESC',
+            default => 'f.id DESC',
+        };
+
         $sqlFisicos = "SELECT
                             f.*,
                             c.nombre_categoria,
@@ -25,21 +87,13 @@ class InventarioFisicoController
                             ar.nombre AS area_nombre,
                             z.nombre AS zona_nombre,
                             ei.nombre AS estado_nombre
-                       FROM inventario_fisico f
-                       JOIN inventario i ON f.id_inventario = i.id_inventario
-                       LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
-                       LEFT JOIN subcategorias_equipos s ON f.id_subcategoria = s.id_subcategoria
-                       LEFT JOIN marca m ON f.marca = m.mar_id
-                       LEFT JOIN sedes se ON f.id_sede = se.id
-                       LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
-                       LEFT JOIN cat_pisos pi ON f.id_piso = pi.id_piso
-                       LEFT JOIN cat_areas ar ON f.id_area = ar.id_area
-                       LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
-                       LEFT JOIN estado_inventario ei ON f.estado = ei.id
-                       WHERE i.activo = 1 AND i.tipo_inventario = 1
-                       ORDER BY f.id DESC";
-
-        $inventario_fisico = $db->query($sqlFisicos)->fetchAll(PDO::FETCH_ASSOC);
+                       {$desdeSql}
+                       {$whereSql}
+                       ORDER BY {$ordenSql}
+                       LIMIT {$porPagina} OFFSET {$offset}";
+        $stmtFisicos = $db->prepare($sqlFisicos);
+        $stmtFisicos->execute($parametros);
+        $inventario_fisico = $stmtFisicos->fetchAll(PDO::FETCH_ASSOC);
 
         // Componentes dinamicos: discos, memorias y perifericos asociados.
         $discosPorActivo = [];
@@ -158,6 +212,7 @@ class InventarioFisicoController
                                WHERE id IN (1, 3, 6, 7)
                                ORDER BY FIELD(id, 1, 6, 3, 7)")->fetchAll(PDO::FETCH_ASSOC);
         $estadosEdicion = $db->query("SELECT * FROM estado_inventario ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+        $categoriasFiltro = $db->query("SELECT id_categoria, nombre_categoria FROM categorias_equipos ORDER BY nombre_categoria")->fetchAll(PDO::FETCH_ASSOC);
 
         $rolActual = (string) ($_SESSION['user_role'] ?? '');
         $puedeEscribir = \App\Security\Permisos::puedeEscribir($rolActual);

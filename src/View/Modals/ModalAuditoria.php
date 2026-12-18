@@ -1,5 +1,5 @@
 <div id="modalDetalleLog" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-300">
-    <div class="bg-white rounded-[3rem] max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in duration-300">
+    <div class="ui-modal bg-white rounded-[3rem] max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in duration-300">
         <div class="p-8 lg:p-12">
             <!-- Header -->
             <div class="flex items-center justify-between mb-8 pb-6 border-b border-denim/10">
@@ -12,7 +12,7 @@
                         <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mt-1">Detalle Inmutable de Auditoría</p>
                     </div>
                 </div>
-                <button onclick="cerrarDetalleLog()" class="w-10 h-10 rounded-xl bg-denim/5 hover:bg-denim/10 flex items-center justify-center text-denim/60 hover:text-denim transition-all">
+                <button type="button" onclick="cerrarDetalleLog()" class="w-10 h-10 rounded-xl bg-denim/5 hover:bg-denim/10 flex items-center justify-center text-denim/60 hover:text-denim transition-all" aria-label="Cerrar ventana">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -80,7 +80,7 @@
                 </div>
 
                 <!-- Footer -->
-                <div class="flex justify-between items-center pt-4 border-t border-denim/5">
+                <div class="flex justify-between items-center pt-4 border-t border-denim/5 ui-modal-footer">
                     <div class="flex items-center space-x-2 text-[9px] font-bold text-denim/30 uppercase tracking-widest">
                         <i class="fas fa-shield-alt text-xs"></i>
                         <span>Registro Verificado ISO/IEC 27001</span>

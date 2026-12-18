@@ -276,9 +276,9 @@ $renderEstado = function () use ($estados) {
 };
 ?>
 <div id="modalNuevoActivo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/30 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-6xl max-h-[94vh] overflow-hidden p-6 lg:p-10 relative animate-in zoom-in duration-300">
+    <div class="ui-modal bg-white rounded-[2rem] shadow-2xl w-full max-w-6xl max-h-[94vh] overflow-hidden p-6 lg:p-10 relative animate-in zoom-in duration-300">
 
-        <button onclick="cerrarModalNuevoActivo()" class="absolute top-6 right-6 text-denim/30 hover:text-denim transition-colors">
+        <button type="button" onclick="cerrarModalNuevoActivo()" class="absolute top-6 right-6 text-denim/30 hover:text-denim transition-colors" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
 
@@ -681,13 +681,13 @@ $renderEstado = function () use ($estados) {
                             <?php endif; ?>
                         </section>
 
-                        <div class="flex justify-end space-x-3 pt-6 border-t border-denim/10">
+                        <div class="flex justify-end space-x-3 pt-6 border-t border-denim/10 ui-modal-footer">
                             <button type="button" onclick="cerrarModalNuevoActivo()"
-                                    class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-all">
+                                    class="ui-btn ui-btn-secondary">
                                 Cancelar
                             </button>
                             <button type="submit"
-                                    class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                                    class="ui-btn ui-btn-primary">
                                 <i class="fas fa-save mr-2"></i>
                                 Guardar <?= htmlspecialchars($config['titulo']) ?>
                             </button>
@@ -888,7 +888,7 @@ $renderEstado = function () use ($estados) {
         chip.className = 'flex items-center space-x-2 bg-cerulean/10 border border-cerulean/30 rounded-lg px-3 py-2';
         chip.innerHTML = `
             <span class="text-[10px] font-black text-denim">${escapeHtmlActivo(periferico.nombre_activo)} <span class="text-denim/50">(${escapeHtmlActivo(periferico.codigo || periferico.serial || 'sin código')})</span></span>
-            <button type="button" class="text-red-500 hover:text-red-700" title="Quitar">
+            <button type="button" class="text-red-500 hover:text-red-700" title="Quitar" aria-label="Quitar periférico">
                 <i class="fas fa-times text-[10px]"></i>
             </button>
         `;
@@ -984,7 +984,7 @@ $renderEstado = function () use ($estados) {
                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
             </div>
             <div class="flex justify-end">
-                <button type="button" class="p-2.5 rounded-lg text-red-500 hover:bg-red-50 transition-all" title="Quitar disco">
+                <button type="button" class="p-2.5 rounded-lg text-red-500 hover:bg-red-50 transition-all" title="Quitar disco" aria-label="Quitar disco">
                     <i class="fas fa-trash-alt text-xs"></i>
                 </button>
             </div>
@@ -1024,7 +1024,7 @@ $renderEstado = function () use ($estados) {
                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
             </div>
             <div class="flex justify-end">
-                <button type="button" class="p-2.5 rounded-lg text-red-500 hover:bg-red-50 transition-all" title="Quitar memoria">
+                <button type="button" class="p-2.5 rounded-lg text-red-500 hover:bg-red-50 transition-all" title="Quitar memoria" aria-label="Quitar memoria">
                     <i class="fas fa-trash-alt text-xs"></i>
                 </button>
             </div>

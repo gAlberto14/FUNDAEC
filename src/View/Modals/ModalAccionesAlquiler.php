@@ -1,7 +1,7 @@
 <div id="modalAccionesAlquiler" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/20 backdrop-blur-[2px] p-4">
-    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-md p-8 lg:p-10 relative animate-in zoom-in duration-300">
+    <div class="ui-modal bg-white rounded-[3rem] shadow-2xl w-full max-w-md p-8 lg:p-10 relative animate-in zoom-in duration-300">
         
-        <button onclick="cerrarModalAcciones()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
+        <button type="button" onclick="cerrarModalAcciones()" class="absolute top-8 right-8 text-denim/20 hover:text-denim" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
 
@@ -43,13 +43,13 @@
 
             <!-- Botón Cancelar Alquiler -->
             <button type="submit" id="btn-cancelar"
-                    class="w-full py-4 bg-red-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl flex items-center justify-center space-x-2 hover:bg-red-700 transition-all">
+                    class="ui-btn ui-btn-danger w-full">
                 <i class="fas fa-times-circle"></i>
                 <span>Cancelar Alquiler</span>
             </button>
 
             <button type="button" onclick="cerrarModalAcciones()" 
-                    class="w-full py-3 bg-eggshell text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-denim/5 transition-all">
+                    class="ui-btn ui-btn-secondary w-full">
                 Volver
             </button>
         </form>
@@ -61,7 +61,7 @@ document.getElementById('btn-cancelar')?.addEventListener('click', async functio
     event.preventDefault();
     const confirmed = await appConfirm({
         title: 'Cancelar alquiler',
-        text: 'Esta accion cancelara el alquiler seleccionado.',
+        text: 'Esta acción cancelará el alquiler seleccionado.',
         icon: 'warning',
         confirmText: 'Cancelar alquiler',
         cancelText: 'Volver'

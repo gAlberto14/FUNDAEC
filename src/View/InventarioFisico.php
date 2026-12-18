@@ -2,6 +2,42 @@
 $modulo = "Inventario de Activos";
 $puedeEscribir = $puedeEscribir ?? false;
 $puedeEliminar = $puedeEliminar ?? false;
+$filtros = $filtros ?? ['q' => '', 'categoria' => 0, 'estado' => 0, 'sede' => 0, 'orden' => 'recientes'];
+$totalActivos = $totalActivos ?? count($inventario_fisico);
+$totalPaginas = $totalPaginas ?? 1;
+$paginaActual = $paginaActual ?? 1;
+$porPagina = $porPagina ?? max(1, count($inventario_fisico));
+$categoriasFiltro = $categoriasFiltro ?? [];
+$hayFiltros = $filtros['q'] !== '' || $filtros['categoria'] > 0 || $filtros['estado'] > 0 || $filtros['sede'] > 0 || $filtros['orden'] !== 'recientes';
+$filtrosAvanzadosActivos = ($filtros['categoria'] > 0 ? 1 : 0) + ($filtros['estado'] > 0 ? 1 : 0) + ($filtros['sede'] > 0 ? 1 : 0) + ($filtros['orden'] !== 'recientes' ? 1 : 0);
+$inicioMostrando = $totalActivos > 0 ? (($paginaActual - 1) * $porPagina) + 1 : 0;
+$finMostrando = min($totalActivos, $paginaActual * $porPagina);
+$urlInventario = function (int $pagina = 1) use ($filtros): string {
+    $query = [];
+    if ($filtros['q'] !== '') {
+        $query['q'] = $filtros['q'];
+    }
+    if ($filtros['categoria'] > 0) {
+        $query['categoria'] = $filtros['categoria'];
+    }
+    if ($filtros['estado'] > 0) {
+        $query['estado'] = $filtros['estado'];
+    }
+    if ($filtros['sede'] > 0) {
+        $query['sede'] = $filtros['sede'];
+    }
+    if ($filtros['orden'] !== 'recientes') {
+        $query['orden'] = $filtros['orden'];
+    }
+    if ($pagina > 1) {
+        $query['pagina'] = $pagina;
+    }
+    return '/inventario/fisico' . ($query ? '?' . http_build_query($query) : '');
+};
+$etiquetasEstadoFiltro = [
+    1 => 'Stock', 6 => 'En uso', 3 => 'En mantenimiento',
+    7 => 'Dado de baja', 4 => 'Alquiler', 5 => 'Préstamo', 2 => 'No disponible',
+];
 
 $estadoBadges = [
     1 => ['bg-green-100 text-green-800 border-green-200', 'fa-check-circle', 'Stock'],
@@ -36,47 +72,139 @@ $iconosSubcategoria = [
 <div class="space-y-6 animate-in fade-in duration-500">
 
     <!-- Page Header -->
-    <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div class="flex flex-col">
             <h1 class="text-3xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
             <p class="text-sm font-bold text-denim/90 uppercase tracking-widest mt-1">Trazabilidad de activos físicos</p>
         </div>
 
-        <div class="flex items-center space-x-3 w-full lg:w-auto">
-            <div class="relative flex-1 lg:w-72">
-                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-denim/60"></i>
-                <input
-                    type="text"
-                    id="search-activos"
-                    placeholder="Buscar por código, serial o nombre..."
-                    class="w-full bg-white border border-denim/20 rounded-xl pl-12 pr-4 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 shadow-sm"
-                />
-            </div>
-            <?php if ($puedeEscribir): ?>
+        <?php if ($puedeEscribir): ?>
                 <button
-                    onclick="abrirModalNuevoActivo()"
-                    class="flex items-center space-x-2 px-6 py-3 bg-denim text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:brightness-110 transition-all shadow-lg"
-                >
-                    <i class="fas fa-plus"></i>
-                    <span>Nuevo Activo</span>
-                </button>
-            <?php endif; ?>
-        </div>
+                onclick="abrirModalNuevoActivo()"
+                class="ui-btn ui-btn-primary w-full sm:w-auto"
+            >
+                <i class="fas fa-plus"></i>
+                <span>Nuevo Activo</span>
+            </button>
+        <?php endif; ?>
     </div>
 
-    <!-- Table Section -->
-    <div class="bg-white rounded-2xl border border-denim/20 shadow-xl overflow-hidden">
+    <!-- Filtros y búsqueda -->
+    <form id="filtros-inventario" method="GET" action="/inventario/fisico" class="ui-card bg-white p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3 items-end">
+            <div class="space-y-1.5 sm:col-span-2 xl:col-span-4">
+                <label for="search-activos" class="text-[9px] font-black uppercase tracking-wider text-denim/60 ml-1">Buscar</label>
+                <div class="flex gap-2">
+                    <div class="relative flex-1 min-w-0">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-denim/45 text-sm"></i>
+                        <input
+                            type="search"
+                            name="q"
+                            id="search-activos"
+                            value="<?= htmlspecialchars($filtros['q'], ENT_QUOTES, 'UTF-8') ?>"
+                            placeholder="Buscar activo..."
+                            class="w-full bg-eggshell/40 border border-denim/15 rounded-xl pl-11 pr-4 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 outline-none"
+                        />
+                    </div>
+                    <button type="button" id="toggle-filtros-movil"
+                        aria-controls="filtros-avanzados" aria-expanded="false"
+                        class="sm:hidden inline-flex items-center justify-center gap-2 shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-eggshell border border-denim/15 text-denim text-[10px] font-black uppercase tracking-wider hover:bg-slate-200 transition-all">
+                        <i class="fas fa-sliders"></i>
+                        <span>Filtros</span>
+                        <?php if ($filtrosAvanzadosActivos > 0): ?>
+                            <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-cerulean text-white text-[9px] font-black"><?= $filtrosAvanzadosActivos ?></span>
+                        <?php endif; ?>
+                    </button>
+                </div>
+            </div>
+            <div id="filtros-avanzados" class="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:col-span-2 xl:col-span-8">
+                <div class="space-y-1.5">
+                    <label for="filtro-categoria" class="text-[9px] font-black uppercase tracking-wider text-denim/60 ml-1">Categoría</label>
+                    <select name="categoria" id="filtro-categoria" class="w-full bg-eggshell/40 border border-denim/15 rounded-xl px-3 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 outline-none">
+                        <option value="">Todas</option>
+                        <?php foreach ($categoriasFiltro as $cat): ?>
+                            <option value="<?= (int) $cat['id_categoria'] ?>" <?= (int) $filtros['categoria'] === (int) $cat['id_categoria'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($cat['nombre_categoria']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="space-y-1.5">
+                    <label for="filtro-estado" class="text-[9px] font-black uppercase tracking-wider text-denim/60 ml-1">Estado</label>
+                    <select name="estado" id="filtro-estado" class="w-full bg-eggshell/40 border border-denim/15 rounded-xl px-3 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 outline-none">
+                        <option value="">Todos</option>
+                        <?php foreach (($estadosEdicion ?? []) as $est): ?>
+                            <option value="<?= (int) $est['id'] ?>" <?= (int) $filtros['estado'] === (int) $est['id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($etiquetasEstadoFiltro[(int) $est['id']] ?? $est['nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="space-y-1.5">
+                    <label for="filtro-sede" class="text-[9px] font-black uppercase tracking-wider text-denim/60 ml-1">Sede</label>
+                    <select name="sede" id="filtro-sede" class="w-full bg-eggshell/40 border border-denim/15 rounded-xl px-3 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 outline-none">
+                        <option value="">Todas</option>
+                        <?php foreach (($sedes ?? []) as $sede): ?>
+                            <option value="<?= (int) $sede['id'] ?>" <?= (int) $filtros['sede'] === (int) $sede['id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($sede['nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="space-y-1.5">
+                    <label for="filtro-orden" class="text-[9px] font-black uppercase tracking-wider text-denim/60 ml-1">Ordenar por</label>
+                    <select name="orden" id="filtro-orden" class="w-full bg-eggshell/40 border border-denim/15 rounded-xl px-3 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 outline-none">
+                        <option value="recientes" <?= $filtros['orden'] === 'recientes' ? 'selected' : '' ?>>Más recientes</option>
+                        <option value="nombre_asc" <?= $filtros['orden'] === 'nombre_asc' ? 'selected' : '' ?>>Nombre A–Z</option>
+                        <option value="nombre_desc" <?= $filtros['orden'] === 'nombre_desc' ? 'selected' : '' ?>>Nombre Z–A</option>
+                        <option value="codigo_asc" <?= $filtros['orden'] === 'codigo_asc' ? 'selected' : '' ?>>Código A–Z</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <p class="text-xs font-bold text-denim/65" aria-live="polite">
+                <?php if ($totalActivos > 0): ?>
+                    Mostrando <span class="text-denim"><?= $inicioMostrando ?>–<?= $finMostrando ?></span> de <span class="text-denim"><?= $totalActivos ?></span> activos
+                <?php else: ?>
+                    Sin resultados para los filtros aplicados
+                <?php endif; ?>
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+                <?php if ($hayFiltros): ?>
+                    <a href="/inventario/fisico" class="ui-btn ui-btn-secondary">
+                        <i class="fas fa-xmark"></i> Limpiar filtros
+                    </a>
+                <?php endif; ?>
+                <button type="submit" class="ui-btn ui-btn-primary">
+                    <i class="fas fa-filter"></i> Aplicar filtros
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Vista de tabla (escritorio amplio) -->
+    <div class="ui-card hidden min-[1400px]:block bg-white overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse" id="tabla-activos">
+            <table class="w-full table-fixed text-left border-collapse" id="tabla-activos">
+                <colgroup>
+                    <col style="width: 23%">
+                    <col style="width: 13%">
+                    <col style="width: 9%">
+                    <col style="width: 13%">
+                    <col style="width: 13%">
+                    <col style="width: 10%">
+                    <col style="width: 19%">
+                </colgroup>
                 <thead class="bg-eggshell/60 border-b border-denim/10">
                     <tr>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Activo / Código</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Categoría / Tipo</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Marca / Modelo</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Ubicación</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Estado</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Valor</th>
-                        <th class="px-6 py-4 text-center text-[10px] uppercase font-black text-denim tracking-widest">Acciones</th>
+                        <th scope="col" class="px-3 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Activo / Código</th>
+                        <th scope="col" class="px-3 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Categoría / Tipo</th>
+                        <th scope="col" class="px-3 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Marca / Modelo</th>
+                        <th scope="col" class="px-3 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Ubicación</th>
+                        <th scope="col" class="px-3 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Estado</th>
+                        <th scope="col" class="px-3 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Valor</th>
+                        <th scope="col" class="px-3 py-4 text-center text-[10px] uppercase font-black text-denim tracking-widest">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/10">
@@ -85,10 +213,10 @@ $iconosSubcategoria = [
                             <td colspan="7" class="px-6 py-16 text-center">
                                 <div class="flex flex-col items-center space-y-3">
                                     <div class="w-16 h-16 rounded-full bg-eggshell flex items-center justify-center text-denim/30">
-                                        <i class="fas fa-box-open text-2xl"></i>
+                                        <i class="fas <?= $hayFiltros ? 'fa-filter-circle-xmark' : 'fa-box-open' ?> text-2xl"></i>
                                     </div>
-                                    <p class="text-sm font-black text-denim">Aún no hay activos registrados</p>
-                                    <p class="text-[10px] font-bold text-denim/50 uppercase tracking-widest">Registra el primer activo físico del inventario</p>
+                                    <p class="text-sm font-black text-denim"><?= $hayFiltros ? 'No hay activos con esos filtros' : 'Aún no hay activos registrados' ?></p>
+                                    <p class="text-[10px] font-bold text-denim/50 uppercase tracking-widest"><?= $hayFiltros ? 'Prueba con otros criterios o limpia los filtros' : 'Registra el primer activo físico del inventario' ?></p>
                                 </div>
                             </td>
                         </tr>
@@ -105,75 +233,89 @@ $iconosSubcategoria = [
                             $fisico['piso_nombre'] ?? null,
                             $fisico['area_nombre'] ?? null,
                         ]);
+                        $ubicacionResumen = implode(' · ', array_filter([
+                            $fisico['sede_nombre'] ?? null,
+                            implode(' · ', $ubicacionPartes) ?: null,
+                            $fisico['municipio_nombre'] ?? null,
+                        ]));
                         ?>
-                        <tr class="hover:bg-eggshell/30 transition-all group text-denim">
-                            <td class="px-6 py-5">
-                                <div class="flex items-center space-x-4">
-                                    <div class="w-10 h-10 rounded-lg bg-denim/10 flex items-center justify-center text-denim border border-denim/20">
+                        <tr class="hover:bg-eggshell/30 transition-all group text-denim" data-activo-item>
+                            <td class="px-3 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 shrink-0 rounded-xl bg-denim/10 flex items-center justify-center text-denim border border-denim/20">
                                         <i class="fas <?= $icono ?>"></i>
                                     </div>
-                                    <div>
-                                        <p class="text-sm font-black"><?= htmlspecialchars($fisico['nombre_activo']) ?></p>
-                                        <p class="text-[10px] text-denim/70 font-bold uppercase tracking-wider">
-                                            <?= htmlspecialchars($fisico['codigo'] ?: 'Sin código') ?> • <?= htmlspecialchars($fisico['serial']) ?>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-black text-denim leading-tight truncate" title="<?= htmlspecialchars($fisico['nombre_activo']) ?>">
+                                            <?= htmlspecialchars($fisico['nombre_activo']) ?>
                                         </p>
+                                        <div class="mt-1">
+                                            <code class="inline-block text-[10px] font-bold text-denim/80 bg-eggshell border border-denim/10 rounded-md px-1.5 py-0.5 whitespace-nowrap"><?= htmlspecialchars($fisico['codigo'] ?: 'Sin código') ?></code>
+                                        </div>
+                                        <?php if (!empty($fisico['serial'])): ?>
+                                            <div class="mt-0.5 flex items-center gap-1 min-w-0">
+                                                <span class="truncate text-[9px] font-mono font-bold text-denim/60" title="Serial: <?= htmlspecialchars($fisico['serial']) ?>"><?= htmlspecialchars($fisico['serial']) ?></span>
+                                                <button type="button" class="js-copiar shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-md text-denim/50 hover:text-denim hover:bg-eggshell transition-colors" data-copy="<?= htmlspecialchars($fisico['serial']) ?>" title="Copiar serial" aria-label="Copiar serial">
+                                                    <i class="far fa-copy text-[10px]"></i>
+                                                </button>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-5">
-                                <p class="text-xs font-black text-denim"><?= htmlspecialchars($fisico['nombre_categoria'] ?? 'Sin categoría') ?></p>
-                                <p class="text-[10px] font-bold text-denim/60 uppercase tracking-wider"><?= htmlspecialchars($fisico['nombre_subcategoria'] ?? 'Sin subcategoría') ?></p>
+                            <td class="px-3 py-4">
+                                <p class="text-xs font-black text-denim truncate" title="<?= htmlspecialchars($fisico['nombre_categoria'] ?? 'Sin categoría') ?>"><?= htmlspecialchars($fisico['nombre_categoria'] ?? 'Sin categoría') ?></p>
+                                <p class="text-[10px] font-bold text-denim/60 uppercase tracking-wider truncate" title="<?= htmlspecialchars($fisico['nombre_subcategoria'] ?? 'Sin subcategoría') ?>"><?= htmlspecialchars($fisico['nombre_subcategoria'] ?? 'Sin subcategoría') ?></p>
                             </td>
-                            <td class="px-6 py-5">
-                                <p class="text-xs font-black text-denim"><?= htmlspecialchars($fisico['mar_nombre'] ?? '—') ?></p>
-                                <p class="text-[10px] font-bold text-denim/60 uppercase tracking-wider"><?= htmlspecialchars($fisico['modelo'] ?? '—') ?></p>
+                            <td class="px-3 py-4">
+                                <p class="text-xs font-black text-denim truncate" title="<?= htmlspecialchars($fisico['mar_nombre'] ?? '—') ?>"><?= htmlspecialchars($fisico['mar_nombre'] ?? '—') ?></p>
+                                <p class="text-[10px] font-bold text-denim/60 uppercase tracking-wider truncate" title="<?= htmlspecialchars($fisico['modelo'] ?? '—') ?>"><?= htmlspecialchars($fisico['modelo'] ?? '—') ?></p>
                             </td>
-                            <td class="px-6 py-5 text-xs font-bold">
-                                <div class="flex items-start space-x-2">
-                                    <i class="fas fa-map-marker-alt text-[10px] text-denim/40 mt-1"></i>
-                                    <div>
-                                        <p class="text-denim"><?= htmlspecialchars($fisico['sede_nombre'] ?? 'Sin sede') ?></p>
-                                        <p class="text-[10px] text-denim/60"><?= htmlspecialchars(implode(' · ', $ubicacionPartes) ?: 'Sin piso/área') ?></p>
-                                        <p class="text-[10px] text-denim/50"><?= htmlspecialchars($fisico['municipio_nombre'] ?? '') ?></p>
+                            <td class="px-3 py-4 text-xs font-bold">
+                                <div class="flex items-start gap-2 min-w-0" title="<?= htmlspecialchars($ubicacionResumen) ?>">
+                                    <i class="fas fa-map-marker-alt text-[10px] text-denim/40 mt-1 shrink-0"></i>
+                                    <div class="min-w-0">
+                                        <p class="text-denim truncate"><?= htmlspecialchars(implode(' · ', array_filter([$fisico['sede_nombre'] ?? null, $fisico['municipio_nombre'] ?? null])) ?: 'Sin sede') ?></p>
+                                        <p class="text-[10px] text-denim/60 truncate"><?= htmlspecialchars(implode(' · ', $ubicacionPartes) ?: 'Sin piso/área') ?></p>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-5">
-                                <span class="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest border <?= $badge[0] ?>">
+                            <td class="px-3 py-4">
+                                <span class="inline-flex max-w-full items-center gap-1.5 px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wide border <?= $badge[0] ?>">
                                     <i class="fas <?= $badge[1] ?>"></i>
-                                    <span><?= htmlspecialchars($fisico['estado_nombre'] ?? $badge[2]) ?></span>
+                                    <span class="truncate"><?= htmlspecialchars($fisico['estado_nombre'] ?? $badge[2]) ?></span>
                                 </span>
                             </td>
-                            <td class="px-6 py-5">
-                                <p class="text-sm font-black text-denim">
-                                    $<?= number_format((float)($fisico['valor_unitario'] ?? 0), 0, ',', '.') ?>
-                                </p>
-                                <p class="text-[9px] font-bold text-denim/50 uppercase tracking-wider">Vida útil: <?= htmlspecialchars((string)($fisico['vida_util_anos'] ?? '—')) ?> años</p>
+                            <td class="px-3 py-4">
+                                <p class="text-sm font-black text-denim whitespace-nowrap">$<?= number_format((float)($fisico['valor_unitario'] ?? 0), 0, ',', '.') ?></p>
+                                <p class="text-[9px] font-bold text-denim/50 uppercase tracking-wide">Vida útil: <?= htmlspecialchars((string)($fisico['vida_util_anos'] ?? '—')) ?> años</p>
                             </td>
-                            <td class="px-6 py-5 text-center whitespace-nowrap">
-                                <button onclick='verDetalleActivo(<?= json_encode($fisico, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'
-                                    class="p-2 rounded-lg text-denim/40 hover:text-denim hover:bg-eggshell transition-all" title="Ver detalle">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <?php if ($puedeEscribir): ?>
-                                    <button onclick="editarActivo(<?= (int) $fisico['id'] ?>)"
-                                        class="p-2 rounded-lg text-denim/40 hover:text-cerulean hover:bg-eggshell transition-all" title="Editar activo">
-                                        <i class="fas fa-edit"></i>
+                            <td class="px-3 py-4 text-center">
+                                <div class="inline-flex items-center justify-center gap-1">
+                                    <button type="button" onclick='verDetalleActivo(<?= json_encode($fisico, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-denim/10 bg-eggshell text-denim/70 hover:bg-slate-200 hover:text-denim transition-all" title="Ver detalle" aria-label="Ver detalle del activo">
+                                        <i class="fas fa-eye text-xs"></i>
                                     </button>
-                                    <button onclick="trasladarActivo(<?= (int) $fisico['id'] ?>)"
-                                        class="p-2 rounded-lg text-denim/40 hover:text-amber-600 hover:bg-amber-50 transition-all" title="Trasladar activo">
-                                        <i class="fas fa-truck-moving"></i>
-                                    </button>
-                                <?php endif; ?>
-                                <?php if ($puedeEliminar): ?>
-                                    <form action="/inventario/fisico/eliminar" method="POST" class="inline js-eliminar-activo">
-                                        <?= \App\Security\Csrf::field() ?>
-                                        <input type="hidden" name="id_activo" value="<?= (int) $fisico['id'] ?>">
-                                        <button type="submit" class="p-2 rounded-lg text-denim/30 hover:text-red-600 hover:bg-red-50 transition-all" title="Eliminar activo">
-                                            <i class="fas fa-trash"></i>
+                                    <?php if ($puedeEscribir): ?>
+                                        <button type="button" onclick="editarActivo(<?= (int) $fisico['id'] ?>)"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-denim/10 bg-eggshell text-cerulean hover:bg-cerulean hover:text-white transition-all" title="Editar activo" aria-label="Editar activo">
+                                            <i class="fas fa-edit text-xs"></i>
                                         </button>
-                                    </form>
-                                <?php endif; ?>
+                                        <button type="button" onclick="trasladarActivo(<?= (int) $fisico['id'] ?>)"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-denim/10 bg-eggshell text-amber-600 hover:bg-amber-50 transition-all" title="Trasladar activo" aria-label="Trasladar activo">
+                                            <i class="fas fa-truck-moving text-xs"></i>
+                                        </button>
+                                    <?php endif; ?>
+                                    <?php if ($puedeEliminar): ?>
+                                        <form action="/inventario/fisico/eliminar" method="POST" class="inline-flex js-eliminar-activo">
+                                            <?= \App\Security\Csrf::field() ?>
+                                            <input type="hidden" name="id_activo" value="<?= (int) $fisico['id'] ?>">
+                                            <button type="submit" class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-denim/10 bg-eggshell text-red-600 hover:bg-red-50 transition-all" title="Eliminar activo" aria-label="Eliminar activo">
+                                                <i class="fas fa-trash text-xs"></i>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -181,6 +323,164 @@ $iconosSubcategoria = [
             </table>
         </div>
     </div>
+
+    <!-- Vista de tarjetas (móvil, tablet y escritorio compacto) -->
+    <div class="min-[1400px]:hidden space-y-4" id="lista-activos-movil">
+        <?php if (empty($inventario_fisico)): ?>
+            <div class="bg-white rounded-2xl border border-dashed border-denim/20 p-8 text-center">
+                <div class="w-14 h-14 mx-auto rounded-full bg-eggshell flex items-center justify-center text-denim/40 mb-3">
+                    <i class="fas <?= $hayFiltros ? 'fa-filter-circle-xmark' : 'fa-box-open' ?> text-xl"></i>
+                </div>
+                <p class="text-sm font-black text-denim"><?= $hayFiltros ? 'No hay activos con esos filtros' : 'Aún no hay activos registrados' ?></p>
+                <p class="text-xs font-bold text-denim/50 mt-1"><?= $hayFiltros ? 'Prueba con otros criterios o limpia los filtros.' : 'Registra el primer activo físico del inventario.' ?></p>
+                <?php if ($hayFiltros): ?>
+                    <a href="/inventario/fisico" class="ui-btn ui-btn-secondary mt-4">
+                        <i class="fas fa-xmark"></i> Limpiar filtros
+                    </a>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php foreach ($inventario_fisico as $fisico): ?>
+            <?php
+            $estadoId = (int) $fisico['estado'];
+            $badge = $estadoBadges[$estadoId] ?? $estadoBadges[2];
+            $slug = $fisico['subcategoria_slug'] ?? '';
+            $icono = $iconosSubcategoria[$slug] ?? 'fa-box';
+            $ubicacionPartes = array_filter([
+                $fisico['zona_nombre'] ?? null,
+                $fisico['piso_nombre'] ?? null,
+                $fisico['area_nombre'] ?? null,
+            ]);
+            $partesUbicacion = array_filter([
+                $fisico['sede_nombre'] ?? null,
+                implode(' · ', $ubicacionPartes) ?: null,
+                $fisico['municipio_nombre'] ?? null,
+            ]);
+            ?>
+            <article class="ui-card ui-card-hover activo-card bg-white p-4 space-y-4" data-activo-item>
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                        <div class="w-10 h-10 shrink-0 rounded-xl bg-denim/10 flex items-center justify-center text-denim border border-denim/20">
+                            <i class="fas <?= $icono ?>"></i>
+                        </div>
+                        <h3 class="text-sm font-black text-denim leading-tight truncate pt-1" title="<?= htmlspecialchars($fisico['nombre_activo']) ?>"><?= htmlspecialchars($fisico['nombre_activo']) ?></h3>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wide border <?= $badge[0] ?>">
+                        <i class="fas <?= $badge[1] ?>"></i>
+                        <?= htmlspecialchars($fisico['estado_nombre'] ?? $badge[2]) ?>
+                    </span>
+                </div>
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <code class="shrink-0 text-[10px] font-bold text-denim/80 bg-eggshell border border-denim/10 rounded-md px-1.5 py-0.5 whitespace-nowrap"><?= htmlspecialchars($fisico['codigo'] ?: 'Sin código') ?></code>
+                    <?php if (!empty($fisico['serial'])): ?>
+                        <span class="truncate text-[10px] font-mono font-bold text-denim/60" title="Serial: <?= htmlspecialchars($fisico['serial']) ?>"><?= htmlspecialchars($fisico['serial']) ?></span>
+                        <button type="button" class="js-copiar shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-denim/50 hover:text-denim hover:bg-eggshell transition-colors" data-copy="<?= htmlspecialchars($fisico['serial']) ?>" title="Copiar serial" aria-label="Copiar serial">
+                            <i class="far fa-copy text-[10px]"></i>
+                        </button>
+                    <?php endif; ?>
+                </div>
+
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                    <div>
+                        <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Categoría</dt>
+                        <dd class="font-bold text-denim mt-0.5"><?= htmlspecialchars($fisico['nombre_categoria'] ?? 'Sin categoría') ?></dd>
+                        <dd class="text-[10px] font-bold text-denim/60 uppercase"><?= htmlspecialchars($fisico['nombre_subcategoria'] ?? 'Sin subcategoría') ?></dd>
+                    </div>
+                    <div>
+                        <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Marca / Modelo</dt>
+                        <dd class="font-bold text-denim mt-0.5"><?= htmlspecialchars($fisico['mar_nombre'] ?? '—') ?></dd>
+                        <dd class="text-[10px] font-bold text-denim/60 uppercase"><?= htmlspecialchars($fisico['modelo'] ?? '—') ?></dd>
+                    </div>
+                    <div class="col-span-2">
+                        <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Ubicación</dt>
+                        <dd class="font-bold text-denim mt-0.5 flex items-start gap-2">
+                            <i class="fas fa-map-marker-alt text-[10px] text-denim/40 mt-1"></i>
+                            <span><?= htmlspecialchars(implode(' · ', $partesUbicacion) ?: 'Sin ubicación') ?></span>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Valor</dt>
+                        <dd class="font-black text-denim mt-0.5">$<?= number_format((float) ($fisico['valor_unitario'] ?? 0), 0, ',', '.') ?></dd>
+                    </div>
+                    <div>
+                        <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Vida útil</dt>
+                        <dd class="font-bold text-denim mt-0.5"><?= htmlspecialchars((string) ($fisico['vida_util_anos'] ?? '—')) ?> años</dd>
+                    </div>
+                </dl>
+
+                <div class="flex flex-wrap gap-2 pt-3 border-t border-denim/10">
+                    <button type="button"
+                        onclick='verDetalleActivo(<?= json_encode($fisico, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'
+                        class="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-eggshell text-denim text-[10px] font-black uppercase tracking-wider hover:bg-slate-200 transition-all">
+                        <i class="fas fa-eye"></i> Detalle
+                    </button>
+                    <?php if ($puedeEscribir): ?>
+                        <button type="button" onclick="editarActivo(<?= (int) $fisico['id'] ?>)"
+                            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-eggshell text-denim text-[10px] font-black uppercase tracking-wider hover:bg-slate-200 transition-all">
+                            <i class="fas fa-edit"></i> Editar
+                        </button>
+                        <button type="button" onclick="trasladarActivo(<?= (int) $fisico['id'] ?>)"
+                            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-amber-50 text-amber-700 text-[10px] font-black uppercase tracking-wider hover:bg-amber-100 transition-all">
+                            <i class="fas fa-truck-moving"></i> Trasladar
+                        </button>
+                    <?php endif; ?>
+                    <?php if ($puedeEliminar): ?>
+                        <form action="/inventario/fisico/eliminar" method="POST" class="inline js-eliminar-activo">
+                            <?= \App\Security\Csrf::field() ?>
+                            <input type="hidden" name="id_activo" value="<?= (int) $fisico['id'] ?>">
+                            <button type="submit"
+                                class="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-red-50 text-red-600 text-[10px] font-black uppercase tracking-wider hover:bg-red-100 transition-all">
+                                <i class="fas fa-trash"></i> Eliminar
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+
+    <?php if ($totalPaginas > 1): ?>
+        <nav class="ui-card flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-4 py-3" aria-label="Paginación de activos">
+            <p class="text-xs font-bold text-denim/60">Página <span class="text-denim"><?= $paginaActual ?></span> de <span class="text-denim"><?= $totalPaginas ?></span></p>
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <a href="<?= htmlspecialchars($urlInventario($paginaActual - 1)) ?>" class="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-lg border border-denim/10 bg-eggshell text-denim text-[10px] font-black uppercase tracking-wider hover:bg-slate-200 transition-all <?= $paginaActual <= 1 ? 'pointer-events-none opacity-40' : '' ?>" aria-label="Página anterior">
+                    <i class="fas fa-chevron-left text-[10px]"></i>
+                </a>
+                <?php
+                $paginasMostrar = [];
+                if ($totalPaginas <= 7) {
+                    $paginasMostrar = range(1, $totalPaginas);
+                } else {
+                    $paginasMostrar[] = 1;
+                    if ($paginaActual > 4) {
+                        $paginasMostrar[] = '...';
+                    }
+                    for ($p = max(2, $paginaActual - 1); $p <= min($totalPaginas - 1, $paginaActual + 1); $p++) {
+                        $paginasMostrar[] = $p;
+                    }
+                    if ($paginaActual < $totalPaginas - 3) {
+                        $paginasMostrar[] = '...';
+                    }
+                    $paginasMostrar[] = $totalPaginas;
+                }
+                foreach ($paginasMostrar as $p):
+                    if ($p === '...'):
+                ?>
+                    <span class="px-2 text-xs font-black text-denim/40">…</span>
+                <?php else: ?>
+                    <a href="<?= htmlspecialchars($urlInventario((int) $p)) ?>"
+                       class="inline-flex items-center justify-center min-w-[36px] min-h-[36px] px-2 py-1.5 rounded-lg border transition-all text-[10px] font-black <?= (int) $p === $paginaActual ? 'border-denim bg-denim text-white shadow-sm' : 'border-denim/10 bg-white text-denim/70 hover:bg-eggshell' ?>"
+                       <?= (int) $p === $paginaActual ? 'aria-current="page"' : '' ?>>
+                        <?= (int) $p ?>
+                    </a>
+                <?php endif; endforeach; ?>
+                <a href="<?= htmlspecialchars($urlInventario($paginaActual + 1)) ?>" class="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-lg border border-denim/10 bg-eggshell text-denim text-[10px] font-black uppercase tracking-wider hover:bg-slate-200 transition-all <?= $paginaActual >= $totalPaginas ? 'pointer-events-none opacity-40' : '' ?>" aria-label="Página siguiente">
+                    <i class="fas fa-chevron-right text-[10px]"></i>
+                </a>
+            </div>
+        </nav>
+    <?php endif; ?>
 </div>
 
 <?php include __DIR__ . '/Modals/ModalNuevoActivoFisico.php'; ?>
@@ -188,8 +488,8 @@ $iconosSubcategoria = [
 
 <!-- Modal de detalle del activo -->
 <div id="modalDetalleActivo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/30 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden p-6 lg:p-10 relative animate-in zoom-in duration-300">
-        <button onclick="cerrarDetalleActivo()" class="absolute top-6 right-6 text-denim/30 hover:text-denim transition-colors">
+    <div class="ui-modal bg-white rounded-[2rem] shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden p-6 lg:p-10 relative animate-in zoom-in duration-300">
+        <button type="button" onclick="cerrarDetalleActivo()" class="absolute top-6 right-6 text-denim/30 hover:text-denim transition-colors" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
         <div id="detalle-activo-contenido" class="overflow-y-auto max-h-[calc(92vh-4rem)] pr-2 mt-4"></div>
@@ -286,10 +586,10 @@ function verDetalleActivo(fisico) {
                 <table class="w-full text-left text-xs">
                     <thead class="bg-eggshell/50">
                         <tr>
-                            <th class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Capacidad</th>
-                            <th class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Unidad</th>
-                            <th class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Tipo</th>
-                            <th class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Serial</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Capacidad</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Unidad</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Tipo</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Serial</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-denim/10">
@@ -314,10 +614,10 @@ function verDetalleActivo(fisico) {
                 <table class="w-full text-left text-xs">
                     <thead class="bg-eggshell/50">
                         <tr>
-                            <th class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Capacidad</th>
-                            <th class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Tipo</th>
-                            <th class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Slot</th>
-                            <th class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Serial</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Capacidad</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Tipo</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Slot</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Serial</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-denim/10">
@@ -393,12 +693,65 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-// Búsqueda en tiempo real
-document.getElementById('search-activos')?.addEventListener('input', (e) => {
-    const term = e.target.value.toLowerCase();
-    document.querySelectorAll('#tabla-activos tbody tr').forEach(row => {
-        const text = row.textContent.toLowerCase();
-        row.style.display = text.includes(term) ? '' : 'none';
+// Filtros del inventario (formulario GET con paginacion en servidor)
+(function () {
+    const form = document.getElementById('filtros-inventario');
+    if (!form) return;
+    const toggleFiltros = document.getElementById('toggle-filtros-movil');
+    const panelFiltros = document.getElementById('filtros-avanzados');
+    if (toggleFiltros && panelFiltros) {
+        toggleFiltros.addEventListener('click', function () {
+            const abierto = !panelFiltros.classList.contains('hidden');
+            if (abierto) {
+                panelFiltros.classList.add('hidden');
+                panelFiltros.classList.remove('grid');
+            } else {
+                panelFiltros.classList.remove('hidden');
+                panelFiltros.classList.add('grid');
+            }
+            toggleFiltros.setAttribute('aria-expanded', String(!abierto));
+        });
+    }
+    form.querySelectorAll('select').forEach((select) => {
+        select.addEventListener('change', function () {
+            form.submit();
+        });
+    });
+    const inputBuscar = form.querySelector('input[name="q"]');
+    let temporizadorFiltro;
+    inputBuscar?.addEventListener('input', function () {
+        clearTimeout(temporizadorFiltro);
+        temporizadorFiltro = setTimeout(function () {
+            form.submit();
+        }, 500);
+    });
+    form.addEventListener('submit', function () {
+        clearTimeout(temporizadorFiltro);
+    });
+})();
+
+// Copiar serial al portapapeles
+document.querySelectorAll('.js-copiar').forEach((boton) => {
+    boton.addEventListener('click', async function () {
+        const texto = this.dataset.copy || '';
+        if (!texto) return;
+        try {
+            await navigator.clipboard.writeText(texto);
+            const icono = this.querySelector('i');
+            const claseOriginal = icono ? icono.className : '';
+            if (icono) icono.className = 'fas fa-check';
+            this.title = 'Copiado';
+            setTimeout(() => {
+                if (icono) icono.className = claseOriginal;
+                this.title = 'Copiar serial';
+            }, 1500);
+        } catch (error) {
+            appAlert({
+                icon: 'error',
+                title: 'No se pudo copiar',
+                text: 'Selecciona el serial y cópialo manualmente.'
+            });
+        }
     });
 });
 

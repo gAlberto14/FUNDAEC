@@ -267,11 +267,11 @@ $eventosJson = $eventosJson ?? '[]';
                         <div class="flex justify-between items-center mb-6">
                             <h3 id="mini-month-label" class="text-[10px] font-black uppercase tracking-widest text-keylime">Mes</h3>
                             <div class="flex space-x-2">
-                                <button type="button" id="mini-prev" class="p-1 hover:bg-white/10 rounded-lg">
-                                    <i class="fas fa-chevron-left text-xs"></i>
+                                <button type="button" id="mini-prev" aria-label="Mes anterior" class="p-1 hover:bg-white/10 rounded-lg">
+                                    <i class="fas fa-chevron-left text-xs" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" id="mini-next" class="p-1 hover:bg-white/10 rounded-lg">
-                                    <i class="fas fa-chevron-right text-xs"></i>
+                                <button type="button" id="mini-next" aria-label="Mes siguiente" class="p-1 hover:bg-white/10 rounded-lg">
+                                    <i class="fas fa-chevron-right text-xs" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
@@ -280,7 +280,7 @@ $eventosJson = $eventosJson ?? '[]';
                 </div>
 
                 <div class="bg-white p-6 rounded-2xl border border-denim/20 shadow-sm space-y-4">
-                    <h3 class="text-[10px] font-black uppercase tracking-widest text-denim">Proximas Acciones</h3>
+                    <h3 class="text-[10px] font-black uppercase tracking-widest text-denim">Próximas acciones</h3>
                     <div class="space-y-3">
                         <?php if (!empty($proximasAcciones)): ?>
                             <?php foreach ($proximasAcciones as $acc): ?>
@@ -295,7 +295,7 @@ $eventosJson = $eventosJson ?? '[]';
                                 </button>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <p class="text-[11px] font-bold text-denim/50">No hay acciones proximas.</p>
+                            <p class="text-[11px] font-bold text-denim/50">No hay acciones próximas.</p>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -332,7 +332,7 @@ $eventosJson = $eventosJson ?? '[]';
             </div>
             <h3 class="text-lg font-black text-denim tracking-tight">Detalle Operativo</h3>
         </div>
-        <button type="button" onclick="cerrarDrawerCalendario()" class="p-2 text-denim/50 hover:text-denim">
+        <button type="button" onclick="cerrarDrawerCalendario()" class="p-2 text-denim/50 hover:text-denim" aria-label="Cerrar ventana">
             <i class="fas fa-times text-lg"></i>
         </button>
     </div>
@@ -360,7 +360,7 @@ $eventosJson = $eventosJson ?? '[]';
                 <p id="drawer-item" class="text-xs font-bold text-denim">-</p>
             </div>
             <div class="p-4 bg-eggshell/50 rounded-xl border border-denim/10">
-                <p class="text-[9px] font-black text-denim/50 uppercase tracking-widest mb-1">Categoria</p>
+                <p class="text-[9px] font-black text-denim/50 uppercase tracking-widest mb-1">Categoría</p>
                 <p id="drawer-category" class="text-xs font-bold text-denim">-</p>
             </div>
         </div>
@@ -400,10 +400,10 @@ $eventosJson = $eventosJson ?? '[]';
 
 <div id="modal-operacion-overlay" class="hidden fixed inset-0 bg-denim/45 backdrop-blur-[2px] z-[110]"></div>
 <div id="modal-operacion" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4">
-    <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[88vh] overflow-hidden border border-denim/10">
+    <div class="ui-modal bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[88vh] overflow-hidden border border-denim/10">
         <div class="px-8 py-6 border-b border-denim/10 flex items-center justify-between">
             <h3 id="modal-operacion-title" class="text-xl font-black text-denim uppercase tracking-wider">Programar Operacion</h3>
-            <button type="button" onclick="cerrarModalNuevaOperacion()" class="text-denim hover:text-cerulean p-2">
+            <button type="button" onclick="cerrarModalNuevaOperacion()" class="text-denim hover:text-cerulean p-2" aria-label="Cerrar ventana">
                 <i class="fas fa-times text-2xl"></i>
             </button>
         </div>
@@ -413,7 +413,7 @@ $eventosJson = $eventosJson ?? '[]';
                 <input type="hidden" name="id_operacion" id="operacion-id-input" value="">
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Referencia de Activo *</label>
-                    <input type="text" name="title" required placeholder="Nombre o codigo del equipo"
+                    <input type="text" name="title" required placeholder="Nombre o código del equipo"
                         class="w-full bg-eggshell/50 border border-denim/20 rounded-lg px-4 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/25">
                 </div>
 
@@ -450,7 +450,7 @@ $eventosJson = $eventosJson ?? '[]';
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Accion *</label>
+                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Acción *</label>
                         <select name="type" required
                             class="w-full bg-eggshell/50 border border-denim/20 rounded-lg px-4 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/25">
                             <option value="maintenance">Mantenimiento</option>
@@ -458,7 +458,7 @@ $eventosJson = $eventosJson ?? '[]';
                         </select>
                     </div>
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Categoria</label>
+                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Categoría</label>
                         <input type="text" name="category" placeholder="General"
                             class="w-full bg-eggshell/50 border border-denim/20 rounded-lg px-4 py-4 text-sm font-bold text-denim outline-none focus:ring-2 focus:ring-cerulean/25">
                     </div>
@@ -471,7 +471,7 @@ $eventosJson = $eventosJson ?? '[]';
                         placeholder="Descripcion corta de la operacion"></textarea>
                 </div>
 
-                <div class="flex justify-end space-x-3 pt-6 border-t border-denim/10">
+                <div class="flex justify-end space-x-3 pt-6 border-t border-denim/10 ui-modal-footer">
                     <button type="button" onclick="cerrarModalNuevaOperacion()"
                         class="px-8 py-3.5 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest">
                         Cancelar
@@ -1032,7 +1032,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const confirmado = await appConfirm({
             title: 'Eliminar operacion',
-            text: 'Esta accion no se puede deshacer.',
+            text: 'Esta acción no se puede deshacer.',
             icon: 'warning',
             confirmText: 'Eliminar',
             cancelText: 'Cancelar'

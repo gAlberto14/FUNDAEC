@@ -1,7 +1,7 @@
 <div id="modalNuevaCotizacion" class="hidden fixed inset-0 z-[999] flex items-start pt-10 justify-center bg-denim/20 backdrop-blur-[2px] p-4">
-    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
+    <div class="ui-modal bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
 
-        <button onclick="cerrarModalCotizacion()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
+        <button type="button" onclick="cerrarModalCotizacion()" class="absolute top-8 right-8 text-denim/20 hover:text-denim" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
 
@@ -77,13 +77,13 @@
                 <input type="hidden" name="total" id="total-hidden-alquiler">
             </div>
 
-            <div class="flex space-x-4 pt-4">
+            <div class="flex space-x-4 pt-4 ui-modal-footer">
                 <button type="button" onclick="cerrarModalCotizacion()"
-                    class="px-8 py-4 bg-eggshell text-denim rounded-2xl text-[10px] font-black uppercase tracking-widest hover:brightness-95 transition-all">
+                    class="ui-btn ui-btn-secondary">
                     Cancelar
                 </button>
                 <button type="submit"
-                    class="flex-1 py-4 bg-denim text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl flex items-center justify-center space-x-2 hover:scale-[1.02] active:scale-95 transition-all">
+                    class="ui-btn ui-btn-primary flex-1">
                     <i class="far fa-file-alt"></i>
                     <span>Generar Cotización PDF</span>
                 </button>

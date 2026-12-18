@@ -1,7 +1,7 @@
 <div id="modalEditarUsuario" class="hidden fixed inset-0 z-[999] flex items-start pt-10 justify-center bg-denim/20 backdrop-blur-[2px] p-4">
-    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-hidden">
+    <div class="ui-modal bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-hidden">
 
-        <button onclick="cerrarModalEditarUsuario()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
+        <button type="button" onclick="cerrarModalEditarUsuario()" class="absolute top-8 right-8 text-denim/20 hover:text-denim" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
 
@@ -63,7 +63,7 @@
                     </div>
                     <div>
                         <label class="text-[10px] font-black text-denim/60 uppercase ml-1">Nueva Contraseña</label>
-                        <input type="password" name="password" id="edit_password" minlength="8"
+                        <input type="password" name="password" id="edit_password" minlength="8" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}" data-pattern-message="La contraseña debe tener al menos 8 caracteres, con letras y números."
                             placeholder="Dejar en blanco para conservar"
                             class="w-full bg-eggshell/50 border-none rounded-2xl px-5 py-3 text-sm font-bold text-denim">
                         <p class="text-[9px] font-bold text-denim/40 mt-1 ml-1">Opcional. Mínimo 8 caracteres, con letras y números.</p>
@@ -93,13 +93,13 @@
                     </div>
                 </div>
 
-                <div class="flex gap-4 pt-6">
+                <div class="flex gap-4 pt-6 ui-modal-footer">
                     <button type="button" onclick="cerrarModalEditarUsuario()"
-                        class="flex-1 py-4 bg-eggshell text-denim rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-colors">
+                        class="ui-btn ui-btn-secondary flex-1">
                         Cancelar
                     </button>
                     <button type="submit"
-                        class="flex-1 py-4 bg-denim text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-denim/20 hover:scale-[1.02] transition-transform">
+                        class="ui-btn ui-btn-primary flex-1">
                         Guardar Cambios
                     </button>
                 </div>

@@ -254,7 +254,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (urlParams.get('success') === '1') {
         appAlert({
             icon: 'success',
-            title: 'Configuracion actualizada',
+            title: 'Configuración actualizada',
             text: 'Los cambios se aplicaron a todo el sistema.'
         });
         window.history.replaceState({}, document.title, window.location.pathname + '?tab=<?= $tabActual ?>');

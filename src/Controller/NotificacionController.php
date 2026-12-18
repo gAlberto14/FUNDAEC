@@ -33,7 +33,10 @@ class NotificacionController
         $db = (new Database())->getConnection();
         $notificacionModel = new Notificacion($db);
 
-        $filtro = $_GET['filtro'] ?? 'all';
+        $filtro = (string) ($_GET['filtro'] ?? 'all');
+        if (!in_array($filtro, ['all', 'unread', 'alerts', 'pending_review', 'reviewed'], true)) {
+            $filtro = 'all';
+        }
         $usuarioCedula = $_SESSION['user_id'] ?? null;
         $rol = $this->obtenerRolUsuario();
 
@@ -45,7 +48,9 @@ class NotificacionController
         $sqlCategorias = "SELECT 
                             COUNT(*) as total,
                             SUM(CASE WHEN leida = 0 THEN 1 ELSE 0 END) as no_leidas,
-                            SUM(CASE WHEN prioridad = 'alta' THEN 1 ELSE 0 END) as alertas
+                            SUM(CASE WHEN prioridad = 'alta' THEN 1 ELSE 0 END) as alertas,
+                            SUM(CASE WHEN prioridad = 'alta' AND COALESCE(revisada, 0) = 0 THEN 1 ELSE 0 END) as pendientes_revision,
+                            SUM(CASE WHEN COALESCE(revisada, 0) = 1 THEN 1 ELSE 0 END) as revisadas
                           FROM notificacion
                           WHERE eliminada = 0";
 
@@ -109,7 +114,36 @@ class NotificacionController
             header("Location: /notificaciones?marked=one");
             exit;
         } catch (\Throwable $e) {
-            header("Location: /notificaciones?error=" . urlencode('No fue posible marcar la notificacion como leida.'));
+            header("Location: /notificaciones?error=" . urlencode('No fue posible marcar la notificación como leída.'));
+            exit;
+        }
+    }
+
+    public function marcarRevisada()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        try {
+            $idNotificacion = (int) ($_POST['id_notificacion'] ?? 0);
+            if ($idNotificacion <= 0) {
+                throw new \Exception('Notificación inválida.');
+            }
+
+            $db = (new Database())->getConnection();
+            $notificacionModel = new Notificacion($db);
+            $notificacion = $notificacionModel->obtenerPorId($idNotificacion);
+            if (!$notificacion) {
+                throw new \Exception('La notificación no existe.');
+            }
+
+            $notificacionModel->marcarComoRevisada($idNotificacion);
+
+            header("Location: /notificaciones?reviewed=one");
+            exit;
+        } catch (\Throwable $e) {
+            header("Location: /notificaciones?error=" . urlencode('No fue posible marcar la notificación como revisada.'));
             exit;
         }
     }
@@ -149,12 +183,21 @@ class NotificacionController
 
             $db = (new Database())->getConnection();
             $notificacionModel = new Notificacion($db);
+            $notificacion = $notificacionModel->obtenerPorId($idNotificacion);
+            if (!$notificacion) {
+                throw new \Exception('La notificación no existe.');
+            }
+            if (($notificacion['prioridad'] ?? '') === 'alta' && (int) ($notificacion['revisada'] ?? 0) === 0) {
+                throw new \Exception('Las alertas críticas deben marcarse como revisadas antes de eliminarse.');
+            }
+
             $notificacionModel->eliminar($idNotificacion);
 
             header("Location: /notificaciones?deleted=1");
             exit;
         } catch (\Throwable $e) {
-            header("Location: /notificaciones?error=" . urlencode('No fue posible eliminar la notificacion.'));
+            $mensaje = $e instanceof \Exception ? $e->getMessage() : 'No fue posible eliminar la notificación.';
+            header("Location: /notificaciones?error=" . urlencode($mensaje));
             exit;
         }
     }
