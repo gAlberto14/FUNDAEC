@@ -20,7 +20,7 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div class="bg-white p-8 rounded-2xl border border-denim/10 shadow-sm transition-all hover:-translate-y-1">
+            <div class="ui-card ui-card-hover bg-white p-8 transition-all hover:-translate-y-1">
                 <div class="flex items-center justify-between mb-6">
                     <div class="p-3.5 rounded-xl bg-cerulean/10 text-cerulean border border-black/5">
                         <i class="fas fa-box text-xl"></i>
@@ -31,7 +31,7 @@
                 <h3 class="text-3xl font-black text-denim mt-1.5"><?= $stats['totales'] ?></h3>
             </div>
 
-            <div class="bg-white p-8 rounded-2xl border border-denim/10 shadow-sm transition-all hover:-translate-y-1">
+            <div class="ui-card ui-card-hover bg-white p-8 transition-all hover:-translate-y-1">
                 <div class="flex items-center justify-between mb-6">
                     <div class="p-3.5 rounded-xl bg-green-100 text-green-800 border border-black/5">
                         <i class="fas fa-check-circle text-xl"></i>
@@ -41,7 +41,7 @@
                 <p class="text-[10px] font-black text-denim/90 uppercase tracking-widest">Disponibles</p>
                 <h3 class="text-3xl font-black text-denim mt-1.5"><?= $stats['disponibles'] ?></h3>
             </div>
-            <div class="bg-white p-8 rounded-2xl border border-denim/10 shadow-sm transition-all hover:-translate-y-1">
+            <div class="ui-card ui-card-hover bg-white p-8 transition-all hover:-translate-y-1">
                 <div class="flex items-center justify-between mb-6">
                     <div class="p-3.5 rounded-xl bg-blue-100 text-blue-300 border border-black/5">
                         <i class="fas fa-clock text-xl"></i>
@@ -51,7 +51,7 @@
                 <p class="text-[10px] font-black text-denim/90 uppercase tracking-widest">En Préstamo</p>
                 <h3 class="text-3xl font-black text-denim mt-1.5"><?= $stats['prestamos'] ?></h3>
             </div>
-            <div class="bg-white p-8 rounded-2xl border border-denim/10 shadow-sm transition-all hover:-translate-y-1">
+            <div class="ui-card ui-card-hover bg-white p-8 transition-all hover:-translate-y-1">
                 <div class="flex items-center justify-between mb-6">
                     <div class="p-3.5 rounded-xl bg-red-100 text-red-800 border border-black/5">
                         <i class="fas fa-tools text-xl"></i>
@@ -64,7 +64,7 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div class="lg:col-span-2 bg-white rounded-3xl border border-denim/10 shadow-xl overflow-hidden flex flex-col h-[550px]">
+            <div class="ui-card lg:col-span-2 bg-white overflow-hidden flex flex-col h-[550px]">
                 <div class="p-8 border-b border-denim/10 flex items-center justify-between bg-slate-50/50">
                     <div>
                         <h4 class="font-black text-denim uppercase tracking-tight text-lg">Monitor Operativo</h4>
@@ -75,9 +75,9 @@
                     <table class="w-full text-left">
                         <thead class="bg-slate-50 sticky top-0 border-b border-denim/10">
                             <tr>
-                                <th class="p-6 text-[10px] uppercase font-black text-denim/60 tracking-widest">Activo</th>
-                                <th class="p-6 text-[10px] uppercase font-black text-denim/60 tracking-widest">Categoría</th>
-                                <th class="p-6 text-[10px] uppercase font-black text-denim/60 tracking-widest">Estado</th>
+                                <th scope="col" class="p-6 text-[10px] uppercase font-black text-denim/60 tracking-widest">Activo</th>
+                                <th scope="col" class="p-6 text-[10px] uppercase font-black text-denim/60 tracking-widest">Categoría</th>
+                                <th scope="col" class="p-6 text-[10px] uppercase font-black text-denim/60 tracking-widest">Estado</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -97,7 +97,7 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-3xl border border-denim/10 shadow-xl p-8 flex flex-col h-[550px]">
+            <div class="ui-card bg-white p-8 flex flex-col h-[550px]">
                 <div class="flex items-center space-x-3 mb-8 border-b pb-5">
                     <div class="w-10 h-10 rounded-xl bg-cerulean/10 text-cerulean flex items-center justify-center border border-cerulean/20">
                         <i class="fas fa-shield-alt text-lg"></i>

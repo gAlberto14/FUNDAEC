@@ -147,10 +147,10 @@
                 <table class="w-full text-xs text-denim">
                     <thead>
                         <tr class="border-b border-denim/10">
-                            <th class="text-left py-2 font-black uppercase tracking-widest">Categoría</th>
-                            <th class="text-right py-2 font-black uppercase tracking-widest">Activos</th>
-                            <th class="text-right py-2 font-black uppercase tracking-widest">Stock</th>
-                            <th class="text-right py-2 font-black uppercase tracking-widest">Valor Total</th>
+                            <th scope="col" class="text-left py-2 font-black uppercase tracking-widest">Categoría</th>
+                            <th scope="col" class="text-right py-2 font-black uppercase tracking-widest">Activos</th>
+                            <th scope="col" class="text-right py-2 font-black uppercase tracking-widest">Stock</th>
+                            <th scope="col" class="text-right py-2 font-black uppercase tracking-widest">Valor Total</th>
                         </tr>
                     </thead>
                     <tbody>

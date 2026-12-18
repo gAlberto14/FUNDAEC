@@ -32,11 +32,11 @@ $modulo = "Software & Licencias";
             <table class="w-full text-left">
                 <thead>
                     <tr>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Software / Servicio</th>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Límite de Equipos</th>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Vencimiento</th>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Estado</th>
-                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Acción</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Software / Servicio</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Límite de Equipos</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Vencimiento</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Estado</th>
+                        <th scope="col" class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Acción</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/5">
@@ -103,8 +103,8 @@ $modulo = "Software & Licencias";
                             </span>
                         </td>
                         <td class="px-6 py-6 text-center">
-                            <button class="p-2 rounded-xl text-denim/30 hover:bg-white hover:text-cerulean hover:shadow-sm transition-all">
-                                <i class="fas fa-ellipsis-h"></i>
+                            <button type="button" aria-label="Acciones de la licencia" title="Acciones de la licencia" class="p-2 rounded-xl text-denim/30 hover:bg-white hover:text-cerulean hover:shadow-sm transition-all">
+                                <i class="fas fa-ellipsis-h" aria-hidden="true"></i>
                             </button>
                         </td>
                     </tr>
@@ -164,6 +164,9 @@ document.addEventListener('DOMContentLoaded', function() {
             errorBox.textContent = '';
             errorBox.classList.add('hidden');
         }
+        if (typeof window.uiLimpiarErroresFormulario === 'function') {
+            window.uiLimpiarErroresFormulario(form);
+        }
 
         const submitButton = form.querySelector('button[type="submit"]');
         const contenidoOriginal = submitButton ? submitButton.innerHTML : '';
@@ -192,6 +195,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const mensaje = data.message || 'No fue posible guardar la licencia. Intente de nuevo.';
 
+            if (typeof window.uiMarcarErrorServidor === 'function') {
+                window.uiMarcarErrorServidor(form, mensaje);
+            }
             if (errorBox) {
                 errorBox.textContent = mensaje;
                 errorBox.classList.remove('hidden');

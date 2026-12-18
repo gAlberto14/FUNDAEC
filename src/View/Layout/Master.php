@@ -77,7 +77,9 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
 </head>
 <body class="bg-app-bg flex h-screen overflow-hidden">
 
-    <div id="sidebar-overlay" class="fixed inset-0 bg-denim/50 z-40 hidden md:hidden" onclick="cerrarSidebarMovil()"></div>
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
+
+    <div id="sidebar-overlay" class="fixed inset-0 bg-denim/50 z-40 hidden md:hidden" onclick="cerrarSidebarMovil()" aria-hidden="true"></div>
 
     <?php include __DIR__ . '/Sidebar.php'; ?>
 
@@ -85,7 +87,7 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
         
         <?php include __DIR__ . '/Topbar.php'; ?>
 
-        <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
+        <main id="contenido-principal" tabindex="-1" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
             <?= $content ?>
         </main>
     </div>
@@ -154,6 +156,7 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
         const btnToggle = document.getElementById('toggle-sidebar');
         const sidebar = document.getElementById('sidebar');
         const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const btnMenuMovil = document.getElementById('btn-menu-movil');
         const texts = document.querySelectorAll('.sidebar-text');
 
         window.abrirSidebarMovil = function () {
@@ -164,20 +167,41 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
             sidebar.classList.add('w-64');
             texts.forEach(t => t.classList.remove('hidden'));
             sidebarOverlay?.classList.remove('hidden');
+            sidebarOverlay?.setAttribute('aria-hidden', 'false');
+            btnMenuMovil?.setAttribute('aria-expanded', 'true');
+            btnMenuMovil?.setAttribute('aria-label', 'Cerrar menú');
+            const primerEnlace = sidebar.querySelector('a, button');
+            if (window.innerWidth < 768 && primerEnlace) {
+                primerEnlace.focus({ preventScroll: true });
+            }
         };
 
         window.cerrarSidebarMovil = function () {
             if (!sidebar) return;
 
+            const focoDentroSidebar = sidebar.contains(document.activeElement);
             sidebar.classList.add('-translate-x-full');
             sidebarOverlay?.classList.add('hidden');
+            sidebarOverlay?.setAttribute('aria-hidden', 'true');
+            btnMenuMovil?.setAttribute('aria-expanded', 'false');
+            btnMenuMovil?.setAttribute('aria-label', 'Abrir menú');
+            if (focoDentroSidebar && btnMenuMovil) {
+                btnMenuMovil.focus({ preventScroll: true });
+            }
         };
 
         btnToggle?.addEventListener('click', () => {
             sidebar.classList.toggle('w-64');
             sidebar.classList.toggle('w-20');
             texts.forEach(t => t.classList.toggle('hidden'));
+            const expandido = sidebar.classList.contains('w-64');
+            btnToggle.setAttribute('aria-expanded', String(expandido));
+            btnToggle.setAttribute('aria-label', expandido ? 'Minimizar panel lateral' : 'Expandir panel lateral');
         });
+
+        if (btnToggle && sidebar) {
+            btnToggle.setAttribute('aria-expanded', String(sidebar.classList.contains('w-64')));
+        }
 
         sidebar?.querySelectorAll('a').forEach((enlace) => {
             enlace.addEventListener('click', () => {

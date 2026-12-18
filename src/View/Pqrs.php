@@ -48,33 +48,33 @@ function pqrNombreSolicitante($item)
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
-        <div class="bg-white rounded-2xl border border-denim/5 p-4">
+        <div class="ui-card bg-white p-4">
             <p class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Total</p>
             <p class="text-2xl font-black text-denim mt-1"><?= (int) ($stats['total'] ?? 0) ?></p>
         </div>
-        <div class="bg-white rounded-2xl border border-denim/5 p-4">
+        <div class="ui-card bg-white p-4">
             <p class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Pendientes</p>
             <p class="text-2xl font-black text-denim mt-1"><?= (int) ($stats['pendientes'] ?? 0) ?></p>
         </div>
-        <div class="bg-white rounded-2xl border border-denim/5 p-4">
+        <div class="ui-card bg-white p-4">
             <p class="text-[9px] font-black text-denim/40 uppercase tracking-widest">En proceso</p>
             <p class="text-2xl font-black text-denim mt-1"><?= (int) ($stats['en_proceso'] ?? 0) ?></p>
         </div>
-        <div class="bg-white rounded-2xl border border-denim/5 p-4">
+        <div class="ui-card bg-white p-4">
             <p class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Urgentes</p>
             <p class="text-2xl font-black text-red-500 mt-1"><?= (int) ($stats['urgentes'] ?? 0) ?></p>
         </div>
-        <div class="bg-white rounded-2xl border border-denim/5 p-4">
+        <div class="ui-card bg-white p-4">
             <p class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Resueltas</p>
             <p class="text-2xl font-black text-denim mt-1"><?= (int) ($stats['resueltas'] ?? 0) ?></p>
         </div>
-        <div class="bg-white rounded-2xl border border-denim/5 p-4">
+        <div class="ui-card bg-white p-4">
             <p class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Cerradas</p>
             <p class="text-2xl font-black text-denim mt-1"><?= (int) ($stats['cerradas'] ?? 0) ?></p>
         </div>
     </div>
 
-    <div class="bg-white rounded-[2.5rem] border border-denim/5 shadow-sm p-6 lg:p-8 space-y-6">
+    <div class="ui-card bg-white p-6 lg:p-8 space-y-6">
         <div class="flex flex-wrap gap-2">
             <?php
             $filtros = [
@@ -139,13 +139,13 @@ function pqrNombreSolicitante($item)
 </div>
 
 <div id="modalPqrs" class="hidden fixed inset-0 z-[999] flex items-start pt-10 justify-center bg-denim/20 backdrop-blur-[2px] p-4">
-    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-3xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
-        <button onclick="cerrarModalPqrs()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
+    <div class="ui-modal bg-white rounded-[3rem] shadow-2xl w-full max-w-3xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
+        <button type="button" onclick="cerrarModalPqrs()" class="absolute top-8 right-8 text-denim/20 hover:text-denim" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
 
         <div class="space-y-1 mb-6">
-            <h2 class="text-2xl font-black text-denim">Gestion de Solicitud (PQR)</h2>
+            <h2 class="text-2xl font-black text-denim">Gestión de Solicitud (PQR)</h2>
             <p id="pqr-subtitle" class="text-[10px] font-bold text-denim/40 uppercase tracking-widest"></p>
         </div>
 
@@ -165,17 +165,17 @@ function pqrNombreSolicitante($item)
                           placeholder="Escriba la respuesta institucional..."></textarea>
             </div>
 
-            <div class="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-denim/10">
+            <div class="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-denim/10 ui-modal-footer">
                 <button type="button" onclick="cerrarModalPqrs()"
-                        class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-all">
+                        class="ui-btn ui-btn-secondary">
                     Cancelar
                 </button>
                 <button type="submit" name="accion" value="guardar_proceso"
-                        class="px-8 py-3 bg-white border border-denim/10 text-denim rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-eggshell transition-all">
+                        class="ui-btn ui-btn-secondary">
                     Guardar en Proceso
                 </button>
                 <button type="submit" name="accion" value="responder_cerrar"
-                        class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                        class="ui-btn ui-btn-primary">
                     Responder y Cerrar
                 </button>
             </div>

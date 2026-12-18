@@ -1,7 +1,7 @@
 <div id="modalEditarPerfil" class="hidden fixed inset-0 z-[999] flex items-start pt-10 justify-center bg-denim/20 backdrop-blur-[2px] p-4">
-    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
+    <div class="ui-modal bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
         
-        <button onclick="cerrarModalEditarPerfil()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
+        <button type="button" onclick="cerrarModalEditarPerfil()" class="absolute top-8 right-8 text-denim/20 hover:text-denim" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
 
@@ -57,13 +57,13 @@
 
             <div id="perfil-msg" class="hidden text-sm font-bold px-4 py-2 rounded-xl"></div>
 
-            <div class="flex justify-end space-x-3 pt-6 border-t border-denim/10">
+            <div class="flex justify-end space-x-3 pt-6 border-t border-denim/10 ui-modal-footer">
                 <button type="button" onclick="cerrarModalEditarPerfil()" 
-                        class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-all">
+                        class="ui-btn ui-btn-secondary">
                     Cancelar
                 </button>
                 <button type="submit" 
-                        class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                        class="ui-btn ui-btn-primary">
                     Guardar Cambios
                 </button>
             </div>
@@ -83,14 +83,26 @@ document.getElementById('form-editar-perfil')?.addEventListener('submit', async 
     e.preventDefault();
     const form = e.target;
     const msg = document.getElementById('perfil-msg');
-    const data = new FormData(form);
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (typeof window.uiLimpiarErroresFormulario === 'function') {
+        window.uiLimpiarErroresFormulario(form);
+    }
 
-    const res = await fetch('/perfil/datos', {
-        method: 'POST',
-        body: data,
-        headers: { 'Accept': 'application/json' }
-    });
-    const json = await res.json();
+    window.uiCargandoBoton?.(submitButton, true, 'Guardando...');
+    let json = {};
+    try {
+        const data = new FormData(form);
+        const res = await fetch('/perfil/datos', {
+            method: 'POST',
+            body: data,
+            headers: { 'Accept': 'application/json' }
+        });
+        json = await res.json();
+    } catch (error) {
+        json = { success: false, message: 'No fue posible conectar con el servidor. Intente de nuevo.' };
+    } finally {
+        window.uiCargandoBoton?.(submitButton, false);
+    }
 
     if (json.success) {
         msg.className = 'text-sm font-bold px-4 py-2 rounded-xl bg-green-50 text-green-600 border border-green-200';
@@ -99,8 +111,11 @@ document.getElementById('form-editar-perfil')?.addEventListener('submit', async 
         setTimeout(() => location.reload(), 1000);
     } else {
         msg.className = 'text-sm font-bold px-4 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200';
-        msg.textContent = json.message;
+        msg.textContent = json.message || 'No fue posible guardar los cambios.';
         msg.classList.remove('hidden');
+        if (typeof window.uiMarcarErrorServidor === 'function') {
+            window.uiMarcarErrorServidor(form, msg.textContent);
+        }
     }
 });
 </script>

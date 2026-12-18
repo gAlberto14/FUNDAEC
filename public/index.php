@@ -291,7 +291,7 @@ elseif($route === '/inventario/digital') {
 else if($route === '/inventario/fisico') {
     $controller = new \App\Controller\InventarioFisicoController();
     $controller->index();
-    $modulo = "Gestion de Inventario";
+    $modulo = "Gestión de Inventario";
 }
 elseif ($route === '/catalogos') {
     $controller = new \App\Controller\CatalogoController();
@@ -552,6 +552,12 @@ elseif ($route === '/prestamos/finalizar') {
 elseif ($route === '/notificaciones/marcarLeida') {
     $controller = new \App\Controller\NotificacionController();
     $controller->marcarLeida();
+    exit;
+}
+
+elseif ($route === '/notificaciones/marcarRevisada') {
+    $controller = new \App\Controller\NotificacionController();
+    $controller->marcarRevisada();
     exit;
 }
 

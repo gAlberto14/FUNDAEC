@@ -15,7 +15,7 @@ class CatalogoController
 {
     private const DEF = [
         'sedes' => [
-            'titulo' => 'Sedes', 'tabla' => 'sedes', 'pk' => 'id', 'orden' => 'nombre',
+            'titulo' => 'Sedes', 'nuevo' => 'Nueva sede', 'tabla' => 'sedes', 'pk' => 'id', 'orden' => 'nombre',
             'campos' => [
                 'nombre' => ['label' => 'Nombre', 'tipo' => 'text', 'req' => true, 'max' => 100],
                 'direccion' => ['label' => 'Dirección', 'tipo' => 'text', 'req' => false, 'max' => 255],
@@ -27,7 +27,7 @@ class CatalogoController
                 ['traslados', 'id_sede_origen'], ['traslados', 'id_sede_destino']],
         ],
         'municipios' => [
-            'titulo' => 'Municipios', 'tabla' => 'cat_municipios', 'pk' => 'id_municipio', 'orden' => 'nombre',
+            'titulo' => 'Municipios', 'nuevo' => 'Nuevo municipio', 'tabla' => 'cat_municipios', 'pk' => 'id_municipio', 'orden' => 'nombre',
             'campos' => [
                 'nombre' => ['label' => 'Municipio', 'tipo' => 'text', 'req' => true, 'max' => 100],
                 'departamento' => ['label' => 'Departamento', 'tipo' => 'text', 'req' => false, 'max' => 100],
@@ -36,7 +36,7 @@ class CatalogoController
                 ['traslados', 'id_municipio_origen'], ['traslados', 'id_municipio_destino']],
         ],
         'pisos' => [
-            'titulo' => 'Pisos', 'tabla' => 'cat_pisos', 'pk' => 'id_piso', 'orden' => 'id_piso',
+            'titulo' => 'Pisos', 'nuevo' => 'Nuevo piso', 'tabla' => 'cat_pisos', 'pk' => 'id_piso', 'orden' => 'id_piso',
             'campos' => [
                 'nombre' => ['label' => 'Piso', 'tipo' => 'text', 'req' => true, 'max' => 50],
             ],
@@ -44,7 +44,7 @@ class CatalogoController
                 ['traslados', 'id_piso_origen'], ['traslados', 'id_piso_destino']],
         ],
         'areas' => [
-            'titulo' => 'Áreas', 'tabla' => 'cat_areas', 'pk' => 'id_area', 'orden' => 'nombre',
+            'titulo' => 'Áreas', 'nuevo' => 'Nueva área', 'tabla' => 'cat_areas', 'pk' => 'id_area', 'orden' => 'nombre',
             'campos' => [
                 'nombre' => ['label' => 'Área / Dependencia', 'tipo' => 'text', 'req' => true, 'max' => 100],
             ],
@@ -52,14 +52,14 @@ class CatalogoController
                 ['traslados', 'id_area_origen'], ['traslados', 'id_area_destino']],
         ],
         'marcas' => [
-            'titulo' => 'Marcas', 'tabla' => 'marca', 'pk' => 'mar_id', 'orden' => 'mar_nombre',
+            'titulo' => 'Marcas', 'nuevo' => 'Nueva marca', 'tabla' => 'marca', 'pk' => 'mar_id', 'orden' => 'mar_nombre',
             'campos' => [
                 'mar_nombre' => ['label' => 'Marca', 'tipo' => 'text', 'req' => true, 'max' => 255],
             ],
             'usos' => [['inventario_fisico', 'marca'], ['modelos', 'id_marca']],
         ],
         'modelos' => [
-            'titulo' => 'Modelos', 'tabla' => 'modelos', 'pk' => 'id_modelo', 'orden' => 'nombre',
+            'titulo' => 'Modelos', 'nuevo' => 'Nuevo modelo', 'tabla' => 'modelos', 'pk' => 'id_modelo', 'orden' => 'nombre',
             'campos' => [
                 'id_marca' => ['label' => 'Marca', 'tipo' => 'select', 'req' => true,
                     'fk' => ['tabla' => 'marca', 'pk' => 'mar_id', 'texto' => 'mar_nombre']],

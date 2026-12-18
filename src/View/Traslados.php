@@ -28,7 +28,7 @@ $ubicacion = static function ($sede, $municipio, $zona, $piso, $area) use ($e) {
                 <thead>
                     <tr>
                         <?php foreach (['Fecha', 'Activo', 'Origen', 'Destino', 'Motivo', 'Responsable'] as $th): ?>
-                            <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5"><?= $th ?></th>
+                            <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5"><?= $th ?></th>
                         <?php endforeach; ?>
                     </tr>
                 </thead>

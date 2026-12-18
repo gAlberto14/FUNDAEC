@@ -18,9 +18,9 @@ if (!empty($usuario['fecha_cambio_password'])) {
         }
     }
 }
-$texto_cambio_password = 'Sin registro de cambios de contrasena.';
+$texto_cambio_password = 'Sin registro de cambios de contraseña.';
 if ($dias_desde_cambio_password !== null) {
-    $texto_cambio_password = 'Ultimo cambio hace ' . $dias_desde_cambio_password . ' dia' . ($dias_desde_cambio_password === 1 ? '' : 's') . '. Mantenga su clave actualizada para evitar accesos no autorizados.';
+    $texto_cambio_password = 'Último cambio hace ' . $dias_desde_cambio_password . ' día' . ($dias_desde_cambio_password === 1 ? '' : 's') . '. Mantenga su clave actualizada para evitar accesos no autorizados.';
 }
 $fecha_vinculacion = 'Sin registro';
 if (!empty($usuario['fecha_vinculacion'])) {
@@ -93,7 +93,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
             </div>
 
             <div class="bg-white rounded-3xl p-10 shadow-lg border border-denim/5 space-y-8">
-                <h3 class="text-xs font-black uppercase tracking-[0.25em] text-denim border-b border-denim/5 pb-5">Información  de Contacto</h3>
+                <h3 class="text-xs font-black uppercase tracking-[0.25em] text-denim border-b border-denim/5 pb-5">Información de contacto</h3>
 
                 <div class="space-y-6">
                     <div class="flex items-start space-x-4 group cursor-pointer">
@@ -183,14 +183,14 @@ if (!empty($usuario['fecha_vinculacion'])) {
                         </div>
                         <div>
                             <h4 class="text-xl font-black text-denim tracking-tight">Privacidad y Seguridad</h4>
-                            <p class="text-[10px] text-denim/30 font-black uppercase tracking-widest">Gestion de cuenta corporativa</p>
+                            <p class="text-[10px] text-denim/30 font-black uppercase tracking-widest">Gestión de cuenta corporativa</p>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div class="bg-eggshell/30 p-8 rounded-3xl border border-denim/5 hover:shadow-lg transition-all duration-700">
                             <div class="flex items-center space-x-3 mb-5">
                                 <i class="fas fa-key text-denim/40"></i>
-                                <h5 class="text-[10px] font-black text-denim uppercase tracking-widest">Contrasena de Acceso</h5>
+                                <h5 class="text-[10px] font-black text-denim uppercase tracking-widest">Contraseña de acceso</h5>
                             </div>
                             <p id="password-last-change" class="text-xs font-bold text-denim/50 leading-relaxed mb-6"><?= htmlspecialchars($texto_cambio_password) ?></p>
                             <button type="button" onclick="abrirModalEditarPassword()"
@@ -216,7 +216,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
             <div class="bg-denim p-10 rounded-3xl text-white flex flex-col md:flex-row items-center justify-between shadow-xl relative overflow-hidden group">
                 <div class="absolute inset-0 bg-gradient-to-r from-cerulean/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
                 <div class="relative z-10 space-y-1.5 text-center md:text-left">
-                    <p class="text-[10px] font-black text-keylime uppercase tracking-[0.3em]">Sesion Activa</p>
+                    <p class="text-[10px] font-black text-keylime uppercase tracking-[0.3em]">Sesión activa</p>
                     <h4 class="text-lg font-bold tracking-tight">Conectado como <span class="text-keylime font-black"><?= htmlspecialchars($nombre_corto) ?></span></h4>
                     <p class="text-[11px] text-white/40 font-bold"><?= date('d/m/Y') ?> | <?= date('h:i A') ?> | Zona horaria: America/Bogota</p>
                 </div>
@@ -224,7 +224,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
                     <?= \App\Security\Csrf::field() ?>
                     <button type="submit"
                        class="flex items-center space-x-3 px-7 py-3.5 bg-white/10 backdrop-blur-md rounded-2xl text-[10px] font-black uppercase tracking-widest border border-white/10 hover:bg-white hover:text-denim transition-all duration-500 group/btn">
-                        <span>Cerrar Sesion</span>
+                        <span>Cerrar sesión</span>
                         <i class="fas fa-sign-out-alt group-hover/btn:translate-x-1 transition-transform"></i>
                     </button>
                 </form>

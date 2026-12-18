@@ -77,7 +77,7 @@ function pqrDrawerEstadoClass($estado, $prioridad)
                 <p class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mt-1">Bandeja PQR Institucional</p>
             </div>
         </div>
-        <button type="button" onclick="cerrarPqrsDrawer()" class="p-2.5 text-denim/30 hover:text-denim hover:bg-white transition-all rounded-xl shadow-sm">
+        <button type="button" onclick="cerrarPqrsDrawer()" class="p-2.5 text-denim/30 hover:text-denim hover:bg-white transition-all rounded-xl shadow-sm" aria-label="Cerrar ventana">
             <i class="fas fa-times text-lg"></i>
         </button>
     </div>
@@ -131,10 +131,10 @@ function pqrDrawerEstadoClass($estado, $prioridad)
 
 <div id="pqrs-detail-overlay" class="hidden fixed inset-0 bg-denim/50 backdrop-blur-[3px] z-[110]" onclick="cerrarModalDetallePqrs()"></div>
 <div id="pqrs-detail-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4">
-    <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-3xl max-h-[86vh] overflow-hidden border border-denim/10">
+    <div class="ui-modal bg-white rounded-[2rem] shadow-2xl w-full max-w-3xl max-h-[86vh] overflow-hidden border border-denim/10">
         <div class="bg-white border-b border-denim/10 px-8 py-6 flex items-center justify-between z-10">
-            <h3 class="text-xl font-black text-denim uppercase tracking-wider">Gestion de Solicitud (PQR)</h3>
-            <button type="button" onclick="cerrarModalDetallePqrs()" class="text-denim hover:text-cerulean p-2">
+            <h3 class="text-xl font-black text-denim uppercase tracking-wider">Gestión de Solicitud (PQR)</h3>
+            <button type="button" onclick="cerrarModalDetallePqrs()" class="text-denim hover:text-cerulean p-2" aria-label="Cerrar ventana">
                 <i class="fas fa-times text-2xl"></i>
             </button>
         </div>
@@ -169,7 +169,7 @@ function pqrDrawerEstadoClass($estado, $prioridad)
 
                 <div>
                     <h5 class="text-[9px] font-black uppercase tracking-[0.25em] text-cerulean mb-4">Panel de Respuesta Oficial</h5>
-                    <textarea name="respuesta" id="modal-pqrs-respuesta" rows="5" placeholder="Escriba su respuesta institucional aqui. Esta accion notificara al usuario y cambiara el estado del ticket..." class="w-full bg-white border border-denim/10 rounded-[1.5rem] px-5 py-4 text-sm font-medium text-denim outline-none focus:ring-2 focus:ring-cerulean/20 resize-none"></textarea>
+                    <textarea name="respuesta" id="modal-pqrs-respuesta" rows="5" placeholder="Escriba su respuesta institucional aquí. Esta acción notificará al usuario y cambiará el estado del ticket..." class="w-full bg-white border border-denim/10 rounded-[1.5rem] px-5 py-4 text-sm font-medium text-denim outline-none focus:ring-2 focus:ring-cerulean/20 resize-none"></textarea>
                 </div>
 
                 <div>
@@ -184,10 +184,10 @@ function pqrDrawerEstadoClass($estado, $prioridad)
                             <p id="modal-pqrs-imagen-nombre" class="text-xs font-bold text-denim/50"></p>
                         </div>
                         <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-                            <button type="button" onclick="enviarGestionPqrs('guardar_proceso')" class="w-full sm:w-auto px-8 py-4 bg-eggshell text-denim rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] border border-denim/10 hover:brightness-95 transition-all">
+                            <button type="button" onclick="enviarGestionPqrs('guardar_proceso')" class="ui-btn ui-btn-secondary w-full sm:w-auto">
                                 Guardar en Proceso
                             </button>
-                            <button type="button" onclick="enviarGestionPqrs('responder_cerrar')" class="w-full sm:w-auto px-10 py-4 bg-denim text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] shadow-xl hover:scale-[1.01] transition-all">
+                            <button type="button" onclick="enviarGestionPqrs('responder_cerrar')" class="ui-btn ui-btn-primary w-full sm:w-auto">
                                 Responder y Cerrar
                             </button>
                         </div>
@@ -204,7 +204,7 @@ function pqrDrawerEstadoClass($estado, $prioridad)
 
 <div id="pqrs-image-zoom-overlay" class="hidden fixed inset-0 bg-denim/80 backdrop-blur-[2px] z-[130] flex items-center justify-center p-4" onclick="cerrarZoomImagenPqrs()">
     <div class="relative max-w-5xl max-h-[90vh] w-full flex items-center justify-center">
-        <button type="button" onclick="cerrarZoomImagenPqrs()" class="absolute top-2 right-2 w-10 h-10 rounded-full bg-white/90 text-denim shadow-lg">
+        <button type="button" onclick="cerrarZoomImagenPqrs()" class="absolute top-2 right-2 w-10 h-10 rounded-full bg-white/90 text-denim shadow-lg" aria-label="Cerrar imagen ampliada">
             <i class="fas fa-times"></i>
         </button>
         <img id="pqrs-image-zoom-img" src="" alt="Imagen ampliada" class="max-w-full max-h-[86vh] object-contain rounded-xl shadow-2xl border border-white/20">

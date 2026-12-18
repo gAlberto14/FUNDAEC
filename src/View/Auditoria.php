@@ -140,11 +140,11 @@ function getActionColor($accion) {
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Fecha y Hora</th>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Usuario / Autor</th>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Módulo y Acción</th>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Detalle Resumido</th>
-                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Inspeccionar</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Fecha y Hora</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Usuario / Autor</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Módulo y Acción</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Detalle Resumido</th>
+                        <th scope="col" class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Inspeccionar</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/5">
@@ -182,8 +182,8 @@ function getActionColor($accion) {
                             </p>
                         </td>
                         <td class="px-6 py-6 text-center">
-                            <button class="w-8 h-8 rounded-full bg-white border border-denim/10 flex items-center justify-center text-denim/40 hover:text-cerulean hover:scale-110 transition-all shadow-sm mx-auto">
-                                <i class="fas fa-arrow-right text-sm"></i>
+                            <button type="button" aria-label="Inspeccionar registro" title="Ver detalle del registro" class="w-8 h-8 rounded-full bg-white border border-denim/10 flex items-center justify-center text-denim/40 hover:text-cerulean hover:scale-110 transition-all shadow-sm mx-auto">
+                                <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i>
                             </button>
                         </td>
                     </tr>

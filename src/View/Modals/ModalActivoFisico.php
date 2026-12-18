@@ -34,8 +34,8 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
 
 <!-- ============ EDITAR ACTIVO ============ -->
 <div id="modalEditarActivo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/30 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden p-6 lg:p-10 relative">
-        <button type="button" onclick="cerrarModalEditarActivo()" class="absolute top-6 right-6 text-denim/30 hover:text-denim"><i class="fas fa-times text-xl"></i></button>
+    <div class="ui-modal bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden p-6 lg:p-10 relative">
+        <button type="button" onclick="cerrarModalEditarActivo()" class="absolute top-6 right-6 text-denim/30 hover:text-denim" aria-label="Cerrar ventana"><i class="fas fa-times text-xl"></i></button>
         <div class="modal-scrollbar overflow-y-auto max-h-[calc(92vh-4rem)] pr-2">
             <h2 class="text-2xl font-black text-denim mb-1">Editar Activo</h2>
             <p id="editar-activo-subtitulo" class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-6"></p>
@@ -224,9 +224,9 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                     La ubicación no se edita aquí: use <strong>Trasladar</strong> para dejar el motivo y el historial.
                 </p>
 
-                <div class="flex justify-end space-x-3 pt-4 border-t border-denim/10">
-                    <button type="button" onclick="cerrarModalEditarActivo()" class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest">Cancelar</button>
-                    <button type="submit" class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl">Guardar cambios</button>
+                <div class="flex justify-end space-x-3 pt-4 border-t border-denim/10 ui-modal-footer">
+                    <button type="button" onclick="cerrarModalEditarActivo()" class="ui-btn ui-btn-secondary">Cancelar</button>
+                    <button type="submit" class="ui-btn ui-btn-primary">Guardar cambios</button>
                 </div>
             </form>
         </div>
@@ -235,8 +235,8 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
 
 <!-- ============ TRASLADAR ACTIVO ============ -->
 <div id="modalTrasladarActivo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/30 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-xl max-h-[92vh] overflow-hidden p-6 lg:p-10 relative">
-        <button type="button" onclick="cerrarModalTrasladarActivo()" class="absolute top-6 right-6 text-denim/30 hover:text-denim"><i class="fas fa-times text-xl"></i></button>
+    <div class="ui-modal bg-white rounded-[2rem] shadow-2xl w-full max-w-xl max-h-[92vh] overflow-hidden p-6 lg:p-10 relative">
+        <button type="button" onclick="cerrarModalTrasladarActivo()" class="absolute top-6 right-6 text-denim/30 hover:text-denim" aria-label="Cerrar ventana"><i class="fas fa-times text-xl"></i></button>
         <div class="modal-scrollbar overflow-y-auto max-h-[calc(92vh-4rem)] pr-2">
             <h2 class="text-2xl font-black text-denim mb-1">Trasladar Activo</h2>
             <p id="trasladar-subtitulo" class="text-[10px] font-bold text-denim/40 uppercase tracking-widest mb-2"></p>
@@ -299,9 +299,9 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                     <textarea required name="motivo" rows="3" maxlength="255" placeholder="Justifique el movimiento del bien" class="<?= $claseCampo ?>"></textarea>
                 </div>
 
-                <div class="flex justify-end space-x-3 pt-4 border-t border-denim/10">
-                    <button type="button" onclick="cerrarModalTrasladarActivo()" class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest">Cancelar</button>
-                    <button type="submit" class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl">
+                <div class="flex justify-end space-x-3 pt-4 border-t border-denim/10 ui-modal-footer">
+                    <button type="button" onclick="cerrarModalTrasladarActivo()" class="ui-btn ui-btn-secondary">Cancelar</button>
+                    <button type="submit" class="ui-btn ui-btn-primary">
                         <i class="fas fa-truck-moving mr-2"></i>Registrar traslado
                     </button>
                 </div>

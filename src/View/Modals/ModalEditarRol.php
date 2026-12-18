@@ -1,7 +1,7 @@
 <div id="modalEditarRol" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/20 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300">
+    <div class="ui-modal bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl p-8 lg:p-12 relative animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
         
-        <button onclick="cerrarModalEditarRol()" class="absolute top-8 right-8 text-denim/20 hover:text-denim">
+        <button type="button" onclick="cerrarModalEditarRol()" class="absolute top-8 right-8 text-denim/20 hover:text-denim" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
 
@@ -48,9 +48,9 @@
                     <?php endforeach; ?>
                 </div>
 
-            <div class="flex gap-4 pt-4">
-                <button type="button" onclick="cerrarModalEditarRol()" class="flex-1 py-4 bg-eggshell text-denim rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-denim/5 transition-all">Cancelar</button>
-                <button type="submit" class="flex-1 py-4 bg-denim text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-denim/20 hover:scale-[1.02] active:scale-95 transition-all">Actualizar Rol</button>
+            <div class="flex gap-4 pt-4 ui-modal-footer">
+                <button type="button" onclick="cerrarModalEditarRol()" class="ui-btn ui-btn-secondary flex-1">Cancelar</button>
+                <button type="submit" class="ui-btn ui-btn-primary flex-1">Actualizar Rol</button>
             </div>
         </form>
     </div>

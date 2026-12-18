@@ -29,7 +29,7 @@
             </div>
             <div class="mt-auto relative z-10 pt-10 border-t border-white/10 flex items-center space-x-3">
                 <i class="fas fa-shield-halved text-keylime/50"></i>
-                <p class="text-[9px] font-black uppercase tracking-widest text-white/40">Cifrado de extremo a extremo</p>
+                <p class="text-[9px] font-black uppercase tracking-widest text-white/40">Conexión segura</p>
             </div>
         </div>
 
@@ -69,12 +69,12 @@
                 <form action="/auth/login" method="POST" class="space-y-6">
                     <?= \App\Security\Csrf::field() ?>
                     <div>
-                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                        <label for="login-email" class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
                             Usuario o Correo Electrónico
                         </label>
                         <div class="relative mt-2">
-                            <i class="far fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
-                            <input type="text" name="email" required
+                            <i class="far fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none"></i>
+                            <input type="text" name="email" id="login-email" required autocomplete="username"
                                 placeholder="admin o usuario@fundaec.org"
                                 class="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-12 py-4 text-sm focus:ring-2 focus:ring-cerulean/20 outline-none transition-all">
                         </div>
@@ -82,12 +82,16 @@
 
                     <div>
                         <div class="flex justify-between items-center">
-                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Contraseña</label>
+                            <label for="login-password" class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Contraseña</label>
                             <a href="#" class="text-[10px] font-black text-cerulean uppercase hover:underline">¿Olvidaste tu clave?</a>
                         </div>
                         <div class="relative mt-2">
-                            <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
-                            <input type="password" name="password" required placeholder="••••••••••••" class="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-12 py-4 text-sm focus:ring-2 focus:ring-cerulean/20 outline-none transition-all">
+                            <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none"></i>
+                            <input type="password" name="password" id="login-password" required autocomplete="current-password" placeholder="••••••••••••" class="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-12 pr-12 py-4 text-sm focus:ring-2 focus:ring-cerulean/20 outline-none transition-all">
+                            <button type="button" id="toggle-login-password" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-10 h-10 rounded-xl text-slate-400 hover:text-denim hover:bg-slate-100 transition-all">
+                                <i class="far fa-eye" id="toggle-login-password-icon" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </div>
 
@@ -106,14 +110,14 @@
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Verificación de Identidad</p>
                         <div id="slider-track" class="relative h-14 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden">
                             <span id="slider-text" class="text-[10px] font-black text-slate-400 uppercase tracking-widest pointer-events-none">Desliza para verificar</span>
-                            <div id="slider-handle" class="absolute left-1 w-12 h-12 bg-denim text-white rounded-xl flex items-center justify-center cursor-pointer shadow-lg transition-transform">
-                                <i class="fas fa-chevron-right"></i>
+                            <div id="slider-handle" role="slider" tabindex="0" aria-label="Desliza o presiona para verificar tu identidad" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="absolute left-1 w-12 h-12 bg-denim text-white rounded-xl flex items-center justify-center cursor-pointer shadow-lg transition-transform">
+                                <i class="fas fa-chevron-right" aria-hidden="true"></i>
                             </div>
                             <input type="hidden" name="is_verified" id="is_verified" value="0">
                         </div>
                     </div>
 
-                    <button type="submit" id="btn-submit" disabled class="w-full bg-slate-200 text-slate-400 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center space-x-2">
+                    <button type="submit" id="btn-submit" disabled data-loading-text="Ingresando..." class="w-full bg-slate-200 text-slate-400 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center space-x-2">
                         <span>Acceder al Sistema</span>
                         <i class="fas fa-arrow-right"></i>
                     </button>
@@ -134,6 +138,24 @@
     </div>
 
     <script>
+        (function () {
+            const inputPassword = document.getElementById('login-password');
+            const togglePassword = document.getElementById('toggle-login-password');
+            const togglePasswordIcon = document.getElementById('toggle-login-password-icon');
+            if (!inputPassword || !togglePassword || !togglePasswordIcon) return;
+
+            togglePassword.addEventListener('click', function () {
+                const visible = inputPassword.type === 'text';
+                inputPassword.type = visible ? 'password' : 'text';
+                togglePassword.setAttribute('aria-pressed', String(!visible));
+                togglePassword.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+                togglePassword.title = visible ? 'Mostrar contraseña' : 'Ocultar contraseña';
+                togglePasswordIcon.classList.toggle('fa-eye', visible);
+                togglePasswordIcon.classList.toggle('fa-eye-slash', !visible);
+                inputPassword.focus({ preventScroll: true });
+            });
+        })();
+
         const handle = document.getElementById('slider-handle');
         const track = document.getElementById('slider-track');
         const isVerifiedInput = document.getElementById('is_verified');
@@ -148,8 +170,32 @@
             e.preventDefault();
         };
 
+        function verificarIdentidad() {
+            if (isVerifiedInput.value === "1") return;
+            isDragging = false;
+            isTouch = false;
+            const rect = track.getBoundingClientRect();
+            handle.style.transform = `translateX(${Math.max(4, rect.width - 56)}px)`;
+            handle.classList.replace('bg-denim', 'bg-keylime');
+            handle.classList.replace('text-white', 'text-denim');
+            handle.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i>';
+            handle.setAttribute('aria-valuenow', '100');
+            handle.setAttribute('aria-label', 'Identidad verificada');
+            document.getElementById('slider-text').innerText = "Verificado";
+            isVerifiedInput.value = "1";
+            btnSubmit.disabled = false;
+            btnSubmit.classList.replace('bg-slate-200', 'bg-denim');
+            btnSubmit.classList.replace('text-slate-400', 'text-white');
+        }
+
         handle.addEventListener('mousedown', handleMousedown);
         handle.addEventListener('touchstart', handleTouchstart);
+        handle.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight' || e.key === 'End') {
+                e.preventDefault();
+                verificarIdentidad();
+            }
+        });
         window.addEventListener('mousemove', (e) => {
             if (!isDragging && !isTouch) return;
             const rect = track.getBoundingClientRect();
@@ -164,17 +210,7 @@
             handle.style.transform = `translateX(${x}px)`;
 
             if (x > rect.width - 60) {
-                isDragging = false;
-                isTouch = false;
-                handle.style.transform = `translateX(${rect.width - 56}px)`;
-                handle.classList.replace('bg-denim', 'bg-keylime');
-                handle.classList.replace('text-white', 'text-denim');
-                handle.innerHTML = '<i class="fas fa-check"></i>';
-                document.getElementById('slider-text').innerText = "Verificado";
-                isVerifiedInput.value = "1";
-                btnSubmit.disabled = false;
-                btnSubmit.classList.replace('bg-slate-200', 'bg-denim');
-                btnSubmit.classList.replace('text-slate-400', 'text-white');
+                verificarIdentidad();
             }
         });
         window.addEventListener('mouseup', () => {

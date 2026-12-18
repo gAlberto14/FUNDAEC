@@ -69,8 +69,8 @@ if (isset($_GET['success'])) {
             ?>
 
             <button onclick="<?= $currentBtn['function'] ?>"
-                class="flex w-full sm:w-auto items-center justify-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
-                <i class="fas fa-plus mr-2"></i>
+                class="ui-btn ui-btn-primary w-full sm:w-auto">
+                <i class="fas fa-plus"></i>
                 <span><?= $currentBtn['text'] ?></span>
             </button>
         </div>
@@ -91,7 +91,7 @@ if (isset($_GET['success'])) {
     <?php endif; ?>
 
     <?php if ($activeTab === 'users'): ?>
-        <div class="bg-white rounded-[2rem] p-3 pl-6 pr-6 shadow-sm border border-denim/5 flex items-center justify-between">
+        <div class="ui-card bg-white p-3 pl-6 pr-6 flex items-center justify-between">
             <div class="flex items-center space-x-3 w-full lg:w-1/2">
                 <i class="fas fa-search text-denim/30"></i>
                 <input type="text" id="local-search" placeholder="Filtrar usuarios por nombre o sede..."
@@ -104,7 +104,7 @@ if (isset($_GET['success'])) {
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <?php foreach ($usuarios as $user): ?>
-                <div class="bg-white rounded-[3.5rem] p-8 lg:p-10 shadow-xl border border-denim/5 flex flex-col relative group transition-all hover:shadow-2xl hover:-translate-y-1">
+                <div class="ui-card ui-card-hover bg-white p-8 lg:p-10 flex flex-col relative group transition-all hover:-translate-y-1">
                     <div class="flex items-start justify-between">
                         <div class="flex items-center space-x-5">
                             <div class="relative">
@@ -166,7 +166,7 @@ if (isset($_GET['success'])) {
         </div>
 
     <?php elseif ($activeTab === 'roles'): ?>
-        <div class="bg-white rounded-[3.5rem] border border-denim/5 shadow-2xl overflow-hidden p-8 lg:p-12 animate-in slide-in-from-bottom-4 duration-500">
+        <div class="ui-card bg-white overflow-hidden p-8 lg:p-12 animate-in slide-in-from-bottom-4 duration-500">
             <div class="flex items-center space-x-4 mb-8 border-b border-denim/5 pb-6">
                 <div class="w-12 h-12 rounded-2xl bg-cerulean/10 flex items-center justify-center text-cerulean border border-cerulean/20">
                     <i class="fas fa-shield-alt"></i>
@@ -179,9 +179,9 @@ if (isset($_GET['success'])) {
             <table class="w-full text-left">
                 <thead>
                     <tr>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Rol</th>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Permisos</th>
-                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Editar</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Rol</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Permisos</th>
+                        <th scope="col" class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Editar</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/5">
@@ -235,7 +235,7 @@ if (isset($_GET['success'])) {
         </div>
     <?php elseif ($activeTab === 'permisos'): ?>
 
-        <div class="bg-white rounded-[3.5rem] border border-denim/5 shadow-2xl overflow-hidden p-8 lg:p-12 animate-in slide-in-from-bottom-4 duration-500">
+        <div class="ui-card bg-white overflow-hidden p-8 lg:p-12 animate-in slide-in-from-bottom-4 duration-500">
             <div class="flex items-center space-x-4 mb-8 border-b border-denim/5 pb-6">
                 <div class="w-12 h-12 rounded-2xl bg-cerulean/10 flex items-center justify-center text-cerulean border border-cerulean/20">
                     <i class="fas fa-key"></i>
@@ -248,8 +248,8 @@ if (isset($_GET['success'])) {
             <table class="w-full text-left">
                 <thead>
                     <tr>
-                        <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Nombre</th>
-                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Editar</th>
+                        <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Nombre</th>
+                        <th scope="col" class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Editar</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/5">
@@ -423,6 +423,9 @@ if (isset($_GET['success'])) {
                 errorBox.textContent = '';
                 errorBox.classList.add('hidden');
             }
+            if (typeof window.uiLimpiarErroresFormulario === 'function') {
+                window.uiLimpiarErroresFormulario(form);
+            }
 
             const submitButton = form.querySelector('button[type="submit"]');
             const contenidoOriginal = submitButton ? submitButton.innerHTML : '';
@@ -451,6 +454,9 @@ if (isset($_GET['success'])) {
 
                 const mensaje = data.message || 'No fue posible guardar los cambios. Intente de nuevo.';
 
+                if (typeof window.uiMarcarErrorServidor === 'function') {
+                    window.uiMarcarErrorServidor(form, mensaje);
+                }
                 if (errorBox) {
                     errorBox.textContent = mensaje;
                     errorBox.classList.remove('hidden');

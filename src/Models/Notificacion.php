@@ -79,6 +79,29 @@ class Notificacion
         return $stmt->execute([$idNotificacion]);
     }
 
+    public function marcarComoRevisada($idNotificacion)
+    {
+        $sql = "UPDATE notificacion
+                SET revisada = 1,
+                    leida = 1
+                WHERE id_notificacion = ?
+                  AND eliminada = 0";
+        $stmt = $this->conn->prepare($sql);
+        return $stmt->execute([$idNotificacion]);
+    }
+
+    public function obtenerPorId($idNotificacion)
+    {
+        $sql = "SELECT *
+                FROM notificacion
+                WHERE id_notificacion = ?
+                  AND eliminada = 0
+                LIMIT 1";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute([$idNotificacion]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
     public function marcarTodasComoLeidas($usuarioCedula = null)
     {
         if ($usuarioCedula) {
@@ -154,6 +177,12 @@ class Notificacion
                 break;
             case 'alerts':
                 $sql .= " AND n.prioridad = 'alta'";
+                break;
+            case 'pending_review':
+                $sql .= " AND n.prioridad = 'alta' AND COALESCE(n.revisada, 0) = 0";
+                break;
+            case 'reviewed':
+                $sql .= " AND COALESCE(n.revisada, 0) = 1";
                 break;
         }
 

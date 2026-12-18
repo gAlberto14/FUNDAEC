@@ -9,9 +9,8 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
             <h1 class="text-4xl font-black text-denim tracking-tight">Catálogos Maestros</h1>
             <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Sedes, ubicaciones, marcas y modelos institucionales</p>
         </div>
-        <button onclick="abrirModalCatalogo(null)"
-            class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
-            <i class="fas fa-plus"></i><span>Nuevo en <?= $e($def['titulo']) ?></span>
+        <button onclick="abrirModalCatalogo(null)" class="ui-btn ui-btn-primary">
+            <i class="fas fa-plus"></i><span><?= $e($def['nuevo'] ?? 'Nuevo registro') ?></span>
         </button>
     </div>
 
@@ -24,15 +23,15 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         <?php endforeach; ?>
     </div>
 
-    <div class="bg-white rounded-[2.5rem] border border-denim/5 shadow-xl overflow-hidden p-6 lg:p-10">
+    <div class="ui-card bg-white overflow-hidden p-6 lg:p-10">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr>
                         <?php foreach ($def['campos'] as $campo): ?>
-                            <th class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5"><?= $e($campo['label']) ?></th>
+                            <th scope="col" class="px-6 py-4 text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5"><?= $e($campo['label']) ?></th>
                         <?php endforeach; ?>
-                        <th class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Acciones</th>
+                        <th scope="col" class="px-6 py-4 text-center text-[9px] uppercase font-black text-denim/40 tracking-[0.2em] border-b border-denim/5">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/5">
@@ -61,8 +60,8 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                                     <?= \App\Security\Csrf::field() ?>
                                     <input type="hidden" name="tipo" value="<?= $e($tipo) ?>">
                                     <input type="hidden" name="id" value="<?= (int) $fila['_id'] ?>">
-                                    <button type="submit" class="p-2 rounded-lg text-denim/30 hover:text-red-500 hover:bg-red-50 transition-all" title="Eliminar">
-                                        <i class="fas fa-trash"></i>
+                                    <button type="submit" class="p-2 rounded-lg text-denim/30 hover:text-red-500 hover:bg-red-50 transition-all" title="Eliminar" aria-label="Eliminar registro">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             </td>
@@ -78,8 +77,8 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 </div>
 
 <div id="modalCatalogo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/20 backdrop-blur-[2px] p-4">
-    <div class="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-lg p-8 lg:p-10 relative">
-        <button type="button" onclick="cerrarModalCatalogo()" class="absolute top-6 right-6 text-denim/20 hover:text-denim">
+    <div class="ui-modal bg-white rounded-[2.5rem] shadow-2xl w-full max-w-lg p-8 lg:p-10 relative max-h-[90vh] overflow-y-auto">
+        <button type="button" onclick="cerrarModalCatalogo()" class="absolute top-6 right-6 text-denim/20 hover:text-denim" aria-label="Cerrar ventana">
             <i class="fas fa-times text-xl"></i>
         </button>
         <h2 id="modalCatalogoTitulo" class="text-2xl font-black text-denim mb-1">Registro</h2>
@@ -118,9 +117,9 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                 </div>
             <?php endforeach; ?>
 
-            <div class="flex justify-end space-x-3 pt-4 border-t border-denim/10">
-                <button type="button" onclick="cerrarModalCatalogo()" class="px-6 py-3 bg-eggshell text-denim font-black rounded-lg text-[10px] uppercase tracking-widest">Cancelar</button>
-                <button type="submit" class="px-10 py-3 bg-denim text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-xl">Guardar</button>
+            <div class="flex justify-end space-x-3 pt-4 border-t border-denim/10 ui-modal-footer">
+                <button type="button" onclick="cerrarModalCatalogo()" class="ui-btn ui-btn-secondary">Cancelar</button>
+                <button type="submit" class="ui-btn ui-btn-primary">Guardar</button>
             </div>
         </form>
     </div>

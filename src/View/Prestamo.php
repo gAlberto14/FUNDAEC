@@ -54,11 +54,11 @@ function getEstadoTexto($estado, $diasRestantes = null) {
             <table class="w-full text-left">
                 <thead class="bg-eggshell/60 border-b border-denim/10">
                     <tr>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Activo Asignado</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Responsable</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Temporalidad</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Estado</th>
-                        <th class="px-6 py-4 text-center text-[10px] uppercase font-black text-denim tracking-widest">Gestión</th>
+                        <th scope="col" class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Activo Asignado</th>
+                        <th scope="col" class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Responsable</th>
+                        <th scope="col" class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Temporalidad</th>
+                        <th scope="col" class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Estado</th>
+                        <th scope="col" class="px-6 py-4 text-center text-[10px] uppercase font-black text-denim tracking-widest">Gestión</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/10">
@@ -121,10 +121,10 @@ function getEstadoTexto($estado, $diasRestantes = null) {
             <table class="w-full text-left">
                 <thead class="bg-eggshell/60 border-b border-denim/10">
                     <tr>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Activo</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Responsable</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Periodo</th>
-                        <th class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Estado</th>
+                        <th scope="col" class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Activo</th>
+                        <th scope="col" class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Responsable</th>
+                        <th scope="col" class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Periodo</th>
+                        <th scope="col" class="px-6 py-4 text-[10px] uppercase font-black text-denim tracking-widest">Estado</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-denim/10">
