@@ -1,6 +1,7 @@
 <?php
 /** @var array $catalogos @var string $tipo @var array $def @var array $registros @var array $opciones */
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+$puedeGestionarCatalogos = \App\Security\Permisos::puede('catalogos.gestionar', (string) ($_SESSION['user_role'] ?? ''));
 ?>
 <div class="space-y-8 animate-in fade-in duration-700 pb-10">
 
@@ -9,9 +10,11 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
             <h1 class="text-4xl font-black text-denim tracking-tight">Catálogos Maestros</h1>
             <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Sedes, ubicaciones, marcas y modelos institucionales</p>
         </div>
-        <button onclick="abrirModalCatalogo(null)" class="ui-btn ui-btn-primary">
-            <i class="fas fa-plus"></i><span><?= $e($def['nuevo'] ?? 'Nuevo registro') ?></span>
-        </button>
+        <?php if ($puedeGestionarCatalogos): ?>
+            <button onclick="abrirModalCatalogo(null)" class="ui-btn ui-btn-primary">
+                <i class="fas fa-plus"></i><span><?= $e($def['nuevo'] ?? 'Nuevo registro') ?></span>
+            </button>
+        <?php endif; ?>
     </div>
 
     <div class="flex flex-wrap gap-2 bg-white p-2 rounded-[2rem] border border-denim/5 shadow-sm w-fit">
@@ -51,19 +54,23 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                                 </td>
                             <?php endforeach; ?>
                             <td class="px-6 py-4 text-center whitespace-nowrap">
-                                <button type="button" data-row="<?= $e(json_encode($fila, JSON_UNESCAPED_UNICODE)) ?>"
-                                        onclick="abrirModalCatalogo(JSON.parse(this.dataset.row))"
-                                        class="p-2 rounded-lg text-denim/40 hover:text-cerulean hover:bg-eggshell transition-all" title="Editar">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <form action="/catalogos/eliminar" method="POST" class="inline js-eliminar-catalogo">
-                                    <?= \App\Security\Csrf::field() ?>
-                                    <input type="hidden" name="tipo" value="<?= $e($tipo) ?>">
-                                    <input type="hidden" name="id" value="<?= (int) $fila['_id'] ?>">
-                                    <button type="submit" class="p-2 rounded-lg text-denim/30 hover:text-red-500 hover:bg-red-50 transition-all" title="Eliminar" aria-label="Eliminar registro">
-                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                <?php if ($puedeGestionarCatalogos): ?>
+                                    <button type="button" data-row="<?= $e(json_encode($fila, JSON_UNESCAPED_UNICODE)) ?>"
+                                            onclick="abrirModalCatalogo(JSON.parse(this.dataset.row))"
+                                            class="p-2 rounded-lg text-denim/40 hover:text-cerulean hover:bg-eggshell transition-all" title="Editar">
+                                        <i class="fas fa-edit"></i>
                                     </button>
-                                </form>
+                                    <form action="/catalogos/eliminar" method="POST" class="inline js-eliminar-catalogo">
+                                        <?= \App\Security\Csrf::field() ?>
+                                        <input type="hidden" name="tipo" value="<?= $e($tipo) ?>">
+                                        <input type="hidden" name="id" value="<?= (int) $fila['_id'] ?>">
+                                        <button type="submit" class="p-2 rounded-lg text-denim/30 hover:text-red-500 hover:bg-red-50 transition-all" title="Eliminar" aria-label="Eliminar registro">
+                                            <i class="fas fa-trash" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                <?php else: ?>
+                                    <span class="text-[10px] font-bold text-denim/40 uppercase">Solo lectura</span>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

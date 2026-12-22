@@ -1,5 +1,7 @@
 <?php
 $modulo = "Préstamos y Movimientos";
+$puedeCrearPrestamo = \App\Security\Permisos::puede('prestamos.crear', (string) ($_SESSION['user_role'] ?? ''));
+$puedeFinalizarPrestamo = \App\Security\Permisos::puede('prestamos.finalizar', (string) ($_SESSION['user_role'] ?? ''));
 
 // Función para determinar clase de estado
 function getEstadoPrestamoClass($estado, $diasRestantes = null) {
@@ -28,11 +30,13 @@ function getEstadoTexto($estado, $diasRestantes = null) {
         </div>
         
         <div class="flex items-center space-x-3">
-            <button onclick="abrirModalPrestamo()"
-                class="flex items-center space-x-2 px-6 py-3.5 bg-denim text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:brightness-110 transition-all shadow-xl">
-                <i class="fas fa-arrow-right-arrow-left"></i>
-                <span>Registrar Salida</span>
-            </button>
+            <?php if ($puedeCrearPrestamo): ?>
+                <button onclick="abrirModalPrestamo()"
+                    class="flex items-center space-x-2 px-6 py-3.5 bg-denim text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:brightness-110 transition-all shadow-xl">
+                    <i class="fas fa-arrow-right-arrow-left"></i>
+                    <span>Registrar Salida</span>
+                </button>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -99,14 +103,18 @@ function getEstadoTexto($estado, $diasRestantes = null) {
                             </span>
                         </td>
                         <td class="px-6 py-5 text-center">
-                            <form action="/prestamos/finalizar" method="POST" style="display: inline;" class="js-form-finalizar-prestamo">
-                                <?= \App\Security\Csrf::field() ?>
-                                <input type="hidden" name="id_prestamo" value="<?= $prestamo['id_prestamo'] ?>">
-                                <button type="submit"
-                                    class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-cerulean transition-all">
-                                    Finalizar
-                                </button>
-                            </form>
+                            <?php if ($puedeFinalizarPrestamo): ?>
+                                <form action="/prestamos/finalizar" method="POST" style="display: inline;" class="js-form-finalizar-prestamo">
+                                    <?= \App\Security\Csrf::field() ?>
+                                    <input type="hidden" name="id_prestamo" value="<?= $prestamo['id_prestamo'] ?>">
+                                    <button type="submit"
+                                        class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-cerulean transition-all">
+                                        Finalizar
+                                    </button>
+                                </form>
+                            <?php else: ?>
+                                <span class="text-[10px] font-bold text-denim/35 uppercase">Solo lectura</span>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

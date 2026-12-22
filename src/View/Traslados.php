@@ -1,7 +1,7 @@
 <?php
 $modulo = 'Traslados de Activos';
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-$puedeTrasladar = \App\Security\Permisos::puedeEscribir((string) ($_SESSION['user_role'] ?? ''));
+$puedeTrasladar = \App\Security\Permisos::puede('traslados.registrar', (string) ($_SESSION['user_role'] ?? ''));
 $ubicacion = static function ($sede, $municipio, $zona, $piso, $area) use ($e) {
     $partes = array_filter([$sede, $municipio, $zona, $piso, $area], static fn($p) => $p !== null && $p !== '');
     return $e($partes ? implode(' · ', $partes) : '—');

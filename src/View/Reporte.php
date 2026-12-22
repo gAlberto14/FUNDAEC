@@ -1,4 +1,7 @@
-<?php $modulo = "Reportes Operativos"; ?>
+<?php
+$modulo = "Reportes Operativos";
+$puedeExportarReportes = \App\Security\Permisos::puede('reportes.exportar', (string) ($_SESSION['user_role'] ?? ''));
+?>
 
 <div class="space-y-6 animate-in fade-in duration-700">
 
@@ -8,6 +11,7 @@
             <h1 class="text-3xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
             <p class="text-sm font-bold text-denim/90 uppercase tracking-widest mt-1">Consolidado de movimientos y métricas</p>
         </div>
+        <?php if ($puedeExportarReportes): ?>
         <form action="/reportes/exportar" method="POST" style="display: inline;">
             <?= \App\Security\Csrf::field() ?>
             <input type="hidden" name="modulo" value="<?= htmlspecialchars($modulo_actual) ?>">
@@ -18,6 +22,7 @@
                 <span>Exportar a Excel</span>
             </button>
         </form>
+        <?php endif; ?>
     </div>
 
     <!-- Barra de Filtros -->
@@ -116,19 +121,19 @@
 
             <div class="bg-white rounded-2xl p-6 border border-denim/20 shadow-xl">
                 <div class="flex items-center space-x-3 mb-4">
-                    <i class="fas fa-flag text-red-400 text-2xl"></i>
+                    <i class="fas fa-flag text-red-600 text-2xl"></i>
                     <h3 class="text-xs font-black uppercase tracking-widest text-denim">Vencidos</h3>
                 </div>
-                <p class="text-4xl font-black text-red-400"><?= number_format($estadisticas['prestamos']['vencidos']) ?></p>
+                <p class="text-4xl font-black text-red-600"><?= number_format($estadisticas['prestamos']['vencidos']) ?></p>
                 <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">Préstamos vencidos</p>
             </div>
 
             <div class="bg-white rounded-2xl p-6 border border-denim/20 shadow-xl">
                 <div class="flex items-center space-x-3 mb-4">
-                    <i class="fas fa-check-double text-green-500 text-2xl"></i>
+                    <i class="fas fa-check-double text-green-600 text-2xl"></i>
                     <h3 class="text-xs font-black uppercase tracking-widest text-denim">Finalizados</h3>
                 </div>
-                <p class="text-4xl font-black text-green-500"><?= number_format($estadisticas['prestamos']['finalizados']) ?></p>
+                <p class="text-4xl font-black text-green-600"><?= number_format($estadisticas['prestamos']['finalizados']) ?></p>
                 <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">Préstamos completados</p>
             </div>
             <?php endif; ?>

@@ -6,6 +6,7 @@
  */
 $camposMapa = [
     'id', 'nombre_activo', 'codigo', 'serial', 'estado', 'valor_unitario', 'vida_util_anos',
+    'fecha_incorporacion', 'tiene_garantia', 'garantia_meses', 'garantia_fin',
     'observaciones', 'motivo_cambio', 'id_sede', 'id_municipio', 'id_piso', 'id_area', 'id_zona',
     'sede_nombre', 'municipio_nombre', 'piso_nombre', 'area_nombre', 'zona_nombre',
     'id_categoria', 'id_subcategoria', 'subcategoria_slug',
@@ -16,6 +17,7 @@ $camposMapa = [
 $mapaActivos = [];
 foreach ($inventario_fisico as $f) {
     $activo = array_intersect_key($f, array_flip($camposMapa));
+    $activo['perifericos'] = $f['perifericos'] ?? [];
     $activo['tecnicos'] = [];
     $activo['tecnicos_valores'] = [];
     foreach (($f['atributos'] ?? []) as $atributo) {
@@ -54,12 +56,12 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                 <div class="space-y-1.5">
                     <label class="<?= $claseLabel ?>">Serial (opcional)</label>
                     <input name="serial" id="editar-serial" type="text" maxlength="100" class="<?= $claseCampo ?>">
-                    <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                    <label id="editar-generar-serial-wrap" class="hidden items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
                         <input type="checkbox" name="generar_serial" value="1" id="editar-generar-serial"
                                class="rounded border-denim/30 text-denim focus:ring-cerulean/30">
                         <span class="text-[10px] font-black text-denim uppercase tracking-widest">El equipo no tiene serial (generar automáticamente)</span>
                     </label>
-                    <p class="text-[9px] text-denim/50 ml-1">Si se deja vacío se conserva el serial actual. El código del activo no cambia una vez creado.</p>
+                    <p id="editar-serial-ayuda" class="text-[9px] text-denim/50 ml-1">Si se deja vacío se conserva el serial actual. El código del activo no cambia una vez creado.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -70,6 +72,26 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                     <div class="space-y-1.5">
                         <label class="<?= $claseLabel ?>">Vida útil (años)</label>
                         <input name="vida_util_anos" id="editar-vida" type="number" min="1" max="50" class="<?= $claseCampo ?>">
+                    </div>
+                </div>
+
+                <div class="space-y-2 rounded-xl bg-eggshell/30 border border-denim/10 p-4">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" name="tiene_garantia" id="editar-tiene-garantia" value="1"
+                               class="w-4 h-4 rounded border-denim/30 text-denim focus:ring-cerulean/30">
+                        <span class="text-[10px] font-black text-denim uppercase tracking-widest">Tiene garantía</span>
+                    </label>
+                    <div id="editar-garantia-panel" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                        <div class="space-y-1.5">
+                            <label class="<?= $claseLabel ?>">Duración (meses) *</label>
+                            <input name="garantia_meses" id="editar-garantia-meses" type="number" min="1" max="240"
+                                   placeholder="Ej: 12" class="<?= $claseCampo ?>">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="<?= $claseLabel ?>">Vencimiento de garantía</label>
+                            <p id="editar-garantia-fin" class="w-full bg-eggshell/40 border border-dashed border-denim/20 rounded-lg px-4 py-3.5 text-sm font-black text-denim">—</p>
+                            <p class="text-[9px] text-denim/50 ml-1">Calculado desde la fecha de incorporación.</p>
+                        </div>
                     </div>
                 </div>
 
@@ -468,6 +490,21 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                     </div>
                 </section>
 
+                <section id="editar-seccion-perifericos" class="hidden space-y-4 border-t border-denim/10 pt-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-black text-denim uppercase tracking-widest">Periféricos</h3>
+                            <p class="text-[9px] text-denim/50 mt-1">Registra tipo, serial, modelo y marca. Para desvincular un periférico guardado se exige un motivo.</p>
+                        </div>
+                        <button type="button" onclick="agregarPerifericoEdicion()"
+                                class="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-denim text-white text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-all shrink-0">
+                            <i class="fas fa-plus"></i> Añadir periférico
+                        </button>
+                    </div>
+                    <div id="editar-perifericos-existentes" class="space-y-3"></div>
+                    <div id="editar-perifericos-nuevos" class="space-y-3"></div>
+                </section>
+
                 <div class="space-y-1.5">
                     <label class="<?= $claseLabel ?>">Reemplazar fotografía</label>
                     <input name="foto" type="file" accept="image/jpeg,image/png,image/webp" class="<?= $claseCampo ?>">
@@ -662,6 +699,233 @@ function cargarSeccionTecnicaEdicion(activo) {
     }
 }
 
+function calcularFechaGarantiaEdicion(fechaBase, meses) {
+    const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fechaBase || ''));
+    const duracion = parseInt(meses, 10);
+    if (!partes || !Number.isFinite(duracion) || duracion < 1) return '';
+    const fecha = new Date(Date.UTC(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3])));
+    fecha.setUTCMonth(fecha.getUTCMonth() + duracion);
+    const anio = fecha.getUTCFullYear();
+    const mes = String(fecha.getUTCMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getUTCDate()).padStart(2, '0');
+    return anio + '-' + mes + '-' + dia;
+}
+
+function actualizarGarantiaEdicion() {
+    const check = document.getElementById('editar-tiene-garantia');
+    const panel = document.getElementById('editar-garantia-panel');
+    const input = document.getElementById('editar-garantia-meses');
+    const fin = document.getElementById('editar-garantia-fin');
+    if (!check || !panel || !input || !fin) return;
+
+    const activa = check.checked;
+    panel.classList.toggle('hidden', !activa);
+    input.disabled = !activa;
+    input.required = activa;
+
+    if (!activa) {
+        fin.textContent = '—';
+        return;
+    }
+
+    const fechaBase = document.getElementById('modalEditarActivo')?.dataset.fechaIncorporacion || '';
+    const fechaCalculada = calcularFechaGarantiaEdicion(fechaBase, input.value);
+    fin.textContent = fechaCalculada || 'Ingresa la duración';
+}
+
+let perifericoEdicionIndex = 0;
+
+function escapeHtmlPeriferico(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, function (caracter) {
+        return {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        }[caracter];
+    });
+}
+
+function valorPerifericoEdicion(valor) {
+    const texto = String(valor ?? '').trim();
+    return texto !== '' ? escapeHtmlPeriferico(texto) : '—';
+}
+
+function crearFilaPerifericoNuevaEdicion() {
+    const index = perifericoEdicionIndex++;
+    const fila = document.createElement('div');
+    fila.className = 'fila-periferico-nuevo grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end bg-white border border-denim/10 rounded-xl p-3';
+    fila.innerHTML = `
+        <div class="space-y-1 lg:col-span-3">
+            <label class="text-[9px] font-black text-denim/70 uppercase tracking-widest ml-1">Tipo *</label>
+            <input name="perifericos[${index}][tipo]" type="text" maxlength="100" required placeholder="Ej: Teclado, Mouse, Monitor"
+                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
+        </div>
+        <div class="space-y-1 lg:col-span-2">
+            <label class="text-[9px] font-black text-denim/70 uppercase tracking-widest ml-1">Serial</label>
+            <input name="perifericos[${index}][serial]" type="text" maxlength="100" placeholder="Serial del periférico"
+                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
+        </div>
+        <div class="space-y-1 lg:col-span-3">
+            <label class="text-[9px] font-black text-denim/70 uppercase tracking-widest ml-1">Modelo</label>
+            <input name="perifericos[${index}][modelo]" type="text" maxlength="150" placeholder="Ej: K120"
+                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
+        </div>
+        <div class="space-y-1 lg:col-span-3">
+            <label class="text-[9px] font-black text-denim/70 uppercase tracking-widest ml-1">Marca</label>
+            <input name="perifericos[${index}][marca]" type="text" maxlength="100" placeholder="Ej: Logitech"
+                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
+        </div>
+        <div class="flex justify-end lg:col-span-1">
+            <button type="button" class="p-2.5 rounded-lg text-red-500 hover:bg-red-50 transition-all" title="Quitar periférico" aria-label="Quitar periférico">
+                <i class="fas fa-trash-alt text-xs"></i>
+            </button>
+        </div>
+    `;
+    fila.querySelector('button').addEventListener('click', function () {
+        fila.remove();
+    });
+    return fila;
+}
+
+window.agregarPerifericoEdicion = function () {
+    const contenedor = document.getElementById('editar-perifericos-nuevos');
+    if (!contenedor) return;
+    const fila = crearFilaPerifericoNuevaEdicion();
+    contenedor.appendChild(fila);
+    const primerCampo = fila.querySelector('input');
+    if (primerCampo) primerCampo.focus();
+};
+
+function crearFilaPerifericoExistente(periferico) {
+    const idEnlace = Number(periferico.id_enlace || 0);
+    const fila = document.createElement('div');
+    fila.className = 'fila-periferico-existente bg-eggshell/30 border border-denim/10 rounded-xl p-3 space-y-3';
+    fila.dataset.enlace = String(idEnlace);
+    fila.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <div class="sm:col-span-3">
+                <p class="text-[9px] font-black text-denim/50 uppercase tracking-widest">Tipo</p>
+                <p class="text-xs font-black text-denim mt-0.5 break-words">${valorPerifericoEdicion(periferico.tipo)}</p>
+            </div>
+            <div class="sm:col-span-3">
+                <p class="text-[9px] font-black text-denim/50 uppercase tracking-widest">Serial</p>
+                <p class="text-xs font-bold text-denim mt-0.5 break-words">${valorPerifericoEdicion(periferico.serial)}</p>
+            </div>
+            <div class="sm:col-span-2">
+                <p class="text-[9px] font-black text-denim/50 uppercase tracking-widest">Modelo</p>
+                <p class="text-xs font-bold text-denim mt-0.5 break-words">${valorPerifericoEdicion(periferico.modelo)}</p>
+            </div>
+            <div class="sm:col-span-2">
+                <p class="text-[9px] font-black text-denim/50 uppercase tracking-widest">Marca</p>
+                <p class="text-xs font-bold text-denim mt-0.5 break-words">${valorPerifericoEdicion(periferico.marca)}</p>
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+                ${idEnlace > 0 ? `
+                    <button type="button" class="js-perif-desvincular inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200 text-[9px] font-black uppercase tracking-widest hover:bg-red-100 transition-all">
+                        <i class="fas fa-unlink"></i> Desvincular
+                    </button>
+                ` : ''}
+            </div>
+        </div>
+        <div class="js-perif-motivo-panel hidden bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+            <label class="text-[9px] font-black text-amber-800 uppercase tracking-widest ml-1">Motivo de desvinculación *</label>
+            <input type="text" maxlength="255" aria-label="Motivo de desvinculación"
+                   class="js-perif-motivo-input w-full bg-white border border-amber-200 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-2 ring-amber-300 outline-none"
+                   placeholder="Explica por qué se desvincula este periférico" />
+            <p class="js-perif-motivo-error hidden text-[10px] font-bold text-red-600 ml-1">Debes indicar el motivo para desvincular el periférico.</p>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="js-perif-cancelar min-h-[36px] px-3 py-2 rounded-lg bg-white border border-denim/15 text-denim text-[9px] font-black uppercase tracking-widest hover:bg-eggshell transition-all">Cancelar</button>
+                <button type="button" class="js-perif-confirmar min-h-[36px] px-3 py-2 rounded-lg bg-red-600 text-white text-[9px] font-black uppercase tracking-widest hover:bg-red-700 transition-all">Confirmar desvinculación</button>
+            </div>
+        </div>
+        <div class="js-perif-pendiente hidden bg-red-50 border border-red-200 rounded-xl px-3 py-2.5"></div>
+    `;
+
+    if (idEnlace <= 0) {
+        return fila;
+    }
+
+    const botonDesvincular = fila.querySelector('.js-perif-desvincular');
+    const panel = fila.querySelector('.js-perif-motivo-panel');
+    const input = fila.querySelector('.js-perif-motivo-input');
+    const error = fila.querySelector('.js-perif-motivo-error');
+    const botonCancelar = fila.querySelector('.js-perif-cancelar');
+    const botonConfirmar = fila.querySelector('.js-perif-confirmar');
+    const pendiente = fila.querySelector('.js-perif-pendiente');
+
+    botonDesvincular.addEventListener('click', function () {
+        panel.classList.remove('hidden');
+        botonDesvincular.disabled = true;
+        botonDesvincular.classList.add('opacity-50');
+        input.value = '';
+        error.classList.add('hidden');
+        input.focus();
+    });
+
+    botonCancelar.addEventListener('click', function () {
+        panel.classList.add('hidden');
+        error.classList.add('hidden');
+        botonDesvincular.disabled = false;
+        botonDesvincular.classList.remove('opacity-50');
+    });
+
+    botonConfirmar.addEventListener('click', function () {
+        const motivo = input.value.trim();
+        if (motivo === '') {
+            error.classList.remove('hidden');
+            input.focus();
+            return;
+        }
+
+        const inputId = document.createElement('input');
+        inputId.type = 'hidden';
+        inputId.name = 'perifericos_eliminar[]';
+        inputId.value = String(idEnlace);
+
+        const inputMotivo = document.createElement('input');
+        inputMotivo.type = 'hidden';
+        inputMotivo.name = 'perifericos_motivo[' + idEnlace + ']';
+        inputMotivo.value = motivo;
+
+        fila.appendChild(inputId);
+        fila.appendChild(inputMotivo);
+        panel.classList.add('hidden');
+        botonDesvincular.classList.add('hidden');
+        pendiente.innerHTML = `
+            <p class="text-[10px] font-black text-red-700 uppercase tracking-wider">Se desvinculará al guardar los cambios</p>
+            <p class="text-[10px] font-bold text-denim/70 mt-1 break-words">Motivo: ${escapeHtmlPeriferico(motivo)}</p>
+        `;
+        pendiente.classList.remove('hidden');
+    });
+
+    return fila;
+}
+
+function cargarPerifericosEdicion(activo) {
+    const seccion = document.getElementById('editar-seccion-perifericos');
+    const existentes = document.getElementById('editar-perifericos-existentes');
+    const nuevos = document.getElementById('editar-perifericos-nuevos');
+    if (!seccion || !existentes || !nuevos) return;
+
+    existentes.innerHTML = '';
+    nuevos.innerHTML = '';
+
+    const perifericos = Array.isArray(activo.perifericos) ? activo.perifericos : [];
+    const categoria = String(activo.id_categoria || '');
+    const mostrar = categoria === '6'
+        || categoria === '1'
+        || String(activo.subcategoria_slug || '') === 'computador'
+        || perifericos.length > 0;
+    seccion.classList.toggle('hidden', !mostrar);
+    if (!mostrar) return;
+
+    perifericos.forEach(function (periferico) {
+        existentes.appendChild(crearFilaPerifericoExistente(periferico));
+    });
+}
+
 function editarActivo(id) {
     const a = MAPA_ACTIVOS[id];
     if (!a) return;
@@ -672,13 +936,32 @@ function editarActivo(id) {
     solicitudSerialEdicion++;
     const serialInput = document.getElementById('editar-serial');
     const generarSerialCheckbox = document.getElementById('editar-generar-serial');
+    const generarSerialWrap = document.getElementById('editar-generar-serial-wrap');
+    const serialAyuda = document.getElementById('editar-serial-ayuda');
+    const serialActual = String(a.serial || '').trim();
+    const puedeGenerarSerial = serialActual === '';
     serialInput.disabled = false;
-    serialInput.value = a.serial || '';
+    serialInput.value = serialActual;
     generarSerialCheckbox.checked = false;
+    generarSerialCheckbox.disabled = !puedeGenerarSerial;
+    if (generarSerialWrap) {
+        generarSerialWrap.classList.toggle('hidden', !puedeGenerarSerial);
+        generarSerialWrap.classList.toggle('flex', puedeGenerarSerial);
+    }
+    if (serialAyuda) {
+        serialAyuda.textContent = puedeGenerarSerial
+            ? 'El activo no tiene serial registrado. Puedes generarlo automáticamente.'
+            : 'El serial se conserva si se deja vacío. El código del activo no cambia una vez creado.';
+    }
     document.getElementById('editar-valor').value = a.valor_unitario ?? '';
     document.getElementById('editar-vida').value = a.vida_util_anos ?? '';
     document.getElementById('editar-observaciones').value = a.observaciones || '';
     document.getElementById('editar-motivo').value = '';
+    document.getElementById('modalEditarActivo').dataset.fechaIncorporacion = a.fecha_incorporacion || '';
+    const checkGarantia = document.getElementById('editar-tiene-garantia');
+    if (checkGarantia) checkGarantia.checked = String(a.tiene_garantia) === '1';
+    const mesesGarantia = document.getElementById('editar-garantia-meses');
+    if (mesesGarantia) mesesGarantia.value = a.garantia_meses ?? '';
 
     const estado = document.getElementById('editar-estado');
     const estadoHidden = document.getElementById('editar-estado-hidden');
@@ -694,6 +977,8 @@ function editarActivo(id) {
     document.getElementById('editar-estado-bloqueado').classList.toggle('hidden', !bloqueado);
     actualizarMotivoEdicion();
     cargarSeccionTecnicaEdicion(a);
+    actualizarGarantiaEdicion();
+    cargarPerifericosEdicion(a);
 
     document.getElementById('modalEditarActivo').classList.remove('hidden');
 }
@@ -779,6 +1064,13 @@ document.getElementById('editar-generar-serial')?.addEventListener('change', fun
         .then(function (datos) {
             if (solicitudActual !== solicitudSerialEdicion || !checkbox.checked) return;
             input.value = datos.serial || '';
+            if (datos.serial && window.appAlert) {
+                appAlert({
+                    icon: 'success',
+                    title: 'Serial automático generado',
+                    text: 'Se asignará el serial ' + datos.serial + ' al guardar los cambios.'
+                });
+            }
         })
         .catch(function () {
             if (solicitudActual !== solicitudSerialEdicion) return;
@@ -795,7 +1087,49 @@ document.getElementById('editar-generar-serial')?.addEventListener('change', fun
         });
 });
 
+document.querySelector('#modalEditarActivo form')?.addEventListener('submit', function (event) {
+    const form = event.currentTarget;
+    const input = document.getElementById('editar-serial');
+    const checkbox = document.getElementById('editar-generar-serial');
+    const wrap = document.getElementById('editar-generar-serial-wrap');
+    if (!input || !checkbox || !wrap || wrap.classList.contains('hidden')) return;
+    if (form.dataset.serialConfirmado === '1') {
+        delete form.dataset.serialConfirmado;
+        return;
+    }
+    if (checkbox.checked || input.value.trim() !== '') return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const continuar = function () {
+        checkbox.checked = true;
+        form.dataset.serialConfirmado = '1';
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            form.submit();
+        }
+    };
+
+    if (typeof window.appConfirm === 'function') {
+        window.appConfirm({
+            icon: 'question',
+            title: 'Serial vacío',
+            text: 'El activo no tiene serial. Se generará automáticamente un serial SN al guardar los cambios. ¿Deseas continuar?',
+            confirmText: 'Generar y guardar',
+            cancelText: 'Cancelar'
+        }).then(function (confirmado) {
+            if (confirmado) continuar();
+        });
+    } else if (window.confirm('El activo no tiene serial. Se generará automáticamente al guardar. ¿Continuar?')) {
+        continuar();
+    }
+}, true);
+
 document.getElementById('editar-estado')?.addEventListener('change', actualizarMotivoEdicion);
+document.getElementById('editar-tiene-garantia')?.addEventListener('change', actualizarGarantiaEdicion);
+document.getElementById('editar-garantia-meses')?.addEventListener('input', actualizarGarantiaEdicion);
 
 document.getElementById('trasladar-sede')?.addEventListener('change', function () {
     const opcion = this.selectedOptions[0];
@@ -812,6 +1146,8 @@ document.addEventListener('DOMContentLoaded', function () {
         trasladado: ['Traslado registrado', 'La nueva ubicación y el motivo quedaron en el historial.'],
         actualizado: ['Activo actualizado', 'Los cambios se guardaron correctamente.'],
         eliminado: ['Activo eliminado', 'El registro se retiró del inventario.'],
+        novedad: ['Novedad registrada', 'La novedad quedó guardada en el historial del activo.'],
+        novedad_revision: ['Novedad registrada', 'La novedad quedó guardada y se notificó a los administradores para revisión.'],
     };
     if (mensajes[p.get('msg')]) {
         appAlert({ icon: 'success', title: mensajes[p.get('msg')][0], text: mensajes[p.get('msg')][1] });

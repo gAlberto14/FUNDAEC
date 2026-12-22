@@ -29,7 +29,7 @@
             </div>
             <div class="mt-auto relative z-10 pt-10 border-t border-white/10 flex items-center space-x-3">
                 <i class="fas fa-shield-halved text-keylime/50"></i>
-                <p class="text-[9px] font-black uppercase tracking-widest text-white/40">Conexión segura</p>
+                <p class="text-[9px] font-black uppercase tracking-widest text-white/60">Conexión segura</p>
             </div>
         </div>
 
@@ -109,7 +109,7 @@
                     <div class="space-y-3">
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Verificación de Identidad</p>
                         <div id="slider-track" class="relative h-14 bg-slate-100 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden touch-none select-none">
-                            <span id="slider-text" class="text-[10px] font-black text-slate-400 uppercase tracking-widest pointer-events-none select-none">Desliza para verificar</span>
+                            <span id="slider-text" class="text-[10px] font-black text-slate-500 uppercase tracking-widest pointer-events-none select-none">Desliza para verificar</span>
                             <div id="slider-handle" role="slider" tabindex="0" aria-label="Desliza o presiona para verificar tu identidad" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" class="absolute left-1 w-12 h-12 bg-denim text-white rounded-xl flex items-center justify-center cursor-grab active:cursor-grabbing shadow-lg transition-transform touch-none select-none">
                                 <i class="fas fa-chevron-right" aria-hidden="true"></i>
                             </div>
@@ -117,21 +117,21 @@
                         </div>
                     </div>
 
-                    <button type="submit" id="btn-submit" disabled data-loading-text="Ingresando..." class="w-full bg-slate-200 text-slate-400 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center space-x-2">
+                    <button type="submit" id="btn-submit" disabled data-loading-text="Ingresando..." class="w-full bg-slate-200 text-slate-500 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center space-x-2">
                         <span>Acceder al Sistema</span>
                         <i class="fas fa-arrow-right"></i>
                     </button>
                 </form>
 
                 <div class="mt-12 text-center space-y-2">
-                    <p class="text-[9px] font-black text-slate-300 uppercase tracking-widest"><i class="fas fa-triangle-exclamation text-red-300/50 mr-1"></i> Solo personal autorizado FUNDAEC</p>
+                    <p class="text-[9px] font-black text-slate-500 uppercase tracking-widest"><i class="fas fa-triangle-exclamation text-red-300/50 mr-1"></i> Solo personal autorizado FUNDAEC</p>
                     <p>
                         <a href="/privacidad" target="_blank" rel="noopener"
-                            class="text-[9px] font-black text-slate-300 uppercase tracking-widest hover:text-cerulean transition-colors">
+                            class="text-[9px] font-black text-slate-500 uppercase tracking-widest hover:text-cerulean transition-colors">
                             Aviso de Hábeas Data — Ley 1581 de 2012
                         </a>
                     </p>
-                    <p class="text-[9px] font-black text-slate-200 uppercase tracking-[0.4em]">SISTEMA ERP © 2026</p>
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-[0.4em]">SISTEMA ERP © 2026</p>
                 </div>
             </div>
         </div>
@@ -184,7 +184,7 @@
             isVerifiedInput.value = "1";
             btnSubmit.disabled = false;
             btnSubmit.classList.replace('bg-slate-200', 'bg-denim');
-            btnSubmit.classList.replace('text-slate-400', 'text-white');
+            btnSubmit.classList.replace('text-slate-500', 'text-white');
         }
 
         function moverHandle(clientX) {

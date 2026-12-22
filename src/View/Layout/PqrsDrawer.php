@@ -7,7 +7,7 @@ $pqrDrawerStats = $pqrDrawerModel->estadisticas();
 function pqrDrawerEstadoClass($estado, $prioridad)
 {
     if ($prioridad === 'Urgente' && $estado !== 'Resuelto' && $estado !== 'Cerrado') {
-        return 'bg-red-500 text-white border-red-600';
+        return 'bg-red-600 text-white border-red-700';
     }
     if ($estado === 'Resuelto') {
         return 'bg-keylime text-denim border-keylime/80';
@@ -263,7 +263,7 @@ function renderImagenesPqrs() {
         card.className = 'relative group rounded-xl overflow-hidden border border-denim/10 bg-white';
         card.innerHTML = `
             <img src="${img}" alt="Imagen respuesta" class="w-full h-24 object-cover cursor-zoom-in">
-            <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500 text-white text-xs hidden group-hover:flex items-center justify-center" title="Eliminar imagen">✕</button>
+            <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs hidden group-hover:flex items-center justify-center" title="Eliminar imagen">✕</button>
         `;
         card.querySelector('img')?.addEventListener('click', () => abrirZoomImagenPqrs(img));
         card.querySelector('button')?.addEventListener('click', () => {
@@ -281,7 +281,7 @@ function renderImagenesPqrs() {
         card.className = 'relative group rounded-xl overflow-hidden border border-denim/10 bg-white';
         card.innerHTML = `
             <img src="${url}" alt="Nueva imagen" class="w-full h-24 object-cover cursor-zoom-in">
-            <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500 text-white text-xs hidden group-hover:flex items-center justify-center" title="Quitar imagen">✕</button>
+            <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs hidden group-hover:flex items-center justify-center" title="Quitar imagen">✕</button>
         `;
         card.querySelector('img')?.addEventListener('click', () => abrirZoomImagenPqrs(url));
         card.querySelector('button')?.addEventListener('click', () => {
@@ -396,7 +396,7 @@ function cerrarZoomImagenPqrs() {
 
 function claseEstadoModal(estado, prioridad) {
     if (prioridad === 'Urgente' && estado !== 'Resuelto' && estado !== 'Cerrado') {
-        return 'bg-red-500 text-white border-red-600';
+        return 'bg-red-600 text-white border-red-700';
     }
     if (estado === 'Resuelto') {
         return 'bg-keylime text-denim border-keylime/80';

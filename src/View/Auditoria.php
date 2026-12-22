@@ -3,6 +3,7 @@ $modulo = "Registro de Auditoría";
 $filtros = $filtros ?? [];
 $opcionesUsuarios = $opcionesUsuarios ?? [];
 $opcionesModulos = $opcionesModulos ?? [];
+$puedeExportarAuditoria = \App\Security\Permisos::puede('auditoria.exportar', (string) ($_SESSION['user_role'] ?? ''));
 
 // Función para determinar color de acción
 function getActionColor($accion) {
@@ -28,18 +29,20 @@ function getActionColor($accion) {
             <h1 class="text-4xl font-black text-denim tracking-tight"><?= $modulo ?></h1>
             <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Logs de sistema, trazabilidad inmutable y seguridad</p>
         </div>
-        <button onclick="exportarLogs()" 
-            class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-2xl shadow-denim/20">
-            <i class="fas fa-download"></i>
-            <span>Exportar CSV</span>
-        </button>
+        <?php if ($puedeExportarAuditoria): ?>
+            <button onclick="exportarLogs()"
+                class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-2xl shadow-denim/20">
+                <i class="fas fa-download"></i>
+                <span>Exportar CSV</span>
+            </button>
+        <?php endif; ?>
     </div>
 
     <!-- KPI Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="bg-white p-8 rounded-[2.5rem] border border-denim/5 shadow-xl transition-all hover:translate-y-[-4px]">
             <div class="flex items-center justify-between mb-8">
-                <div class="p-4 rounded-2xl bg-keylime/10 text-keylime border border-black/5">
+                <div class="p-4 rounded-2xl bg-green-50 text-green-700 border border-green-200">
                     <i class="fas fa-plus text-2xl"></i>
                 </div>
                 <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Hoy</span>

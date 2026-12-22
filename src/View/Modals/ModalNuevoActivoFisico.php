@@ -149,6 +149,20 @@ $renderDatosGenerales = function (string $clave, array $config) use ($subcategor
                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
             </div>
 
+            <div class="space-y-2 md:col-span-2 rounded-xl bg-eggshell/30 border border-denim/10 p-4">
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" name="tiene_garantia" value="1" data-role="tiene-garantia"
+                           class="w-4 h-4 rounded border-denim/30 text-denim focus:ring-cerulean/30" />
+                    <span class="text-[10px] font-black text-denim uppercase tracking-widest">Tiene garantía</span>
+                </label>
+                <div data-role="panel-garantia" class="hidden space-y-1.5">
+                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Duración de la garantía (meses) *</label>
+                    <input name="garantia_meses" data-role="garantia-meses" type="number" min="1" max="240" placeholder="Ej: 12"
+                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                    <p class="text-[9px] text-denim/50 ml-1">El vencimiento se calculará desde la fecha de incorporación.</p>
+                </div>
+            </div>
+
             <div class="space-y-1.5 md:col-span-2">
                 <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fotografía de Evidencia</label>
                 <input name="foto" type="file" accept="image/jpeg,image/png,image/webp"
@@ -400,17 +414,17 @@ $renderEstado = function () use ($estados) {
                                     </div>
 
                                     <div class="bg-eggshell/20 border border-denim/10 rounded-2xl p-4 space-y-3">
-                                        <div>
-                                            <h4 class="text-xs font-black text-denim uppercase tracking-widest">Periféricos Asociados</h4>
-                                            <p class="text-[9px] text-denim/50">Busca por tipo, activo fijo, serial o marca y agrega periféricos existentes.</p>
+                                        <div class="flex items-center justify-between gap-3">
+                                            <div>
+                                                <h4 class="text-xs font-black text-denim uppercase tracking-widest">Periféricos</h4>
+                                                <p class="text-[9px] text-denim/50">Registra tipo, serial, modelo y marca de cada periférico.</p>
+                                            </div>
+                                            <button type="button" onclick="agregarPerifericoNuevo()"
+                                                    class="px-4 py-2 bg-denim text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:brightness-110 transition-all shrink-0">
+                                                <i class="fas fa-plus mr-1"></i> Añadir periférico
+                                            </button>
                                         </div>
-                                        <div class="relative">
-                                            <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-denim/40 text-xs"></i>
-                                            <input id="buscar-periferico" type="text" placeholder="Buscar periférico..."
-                                                   class="w-full bg-white border border-denim/20 rounded-lg pl-10 pr-4 py-3 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                                            <div id="resultados-perifericos" class="hidden absolute z-20 left-0 right-0 mt-2 bg-white border border-denim/20 rounded-xl shadow-2xl max-h-56 overflow-y-auto"></div>
-                                        </div>
-                                        <div id="perifericos-seleccionados" class="flex flex-wrap gap-2"></div>
+                                        <div id="perifericos-container" class="space-y-3"></div>
                                     </div>
                                 </div>
 
@@ -994,8 +1008,7 @@ $renderEstado = function () use ($estados) {
 (function () {
     let discoIndex = 0;
     let memoriaIndex = 0;
-    let perifericosResultados = {};
-    let temporizadorPeriferico = null;
+    let perifericoIndex = 0;
 
     const modal = document.getElementById('modalNuevoActivo');
     const selectorCategoria = document.getElementById('selector-categoria-activo');
@@ -1078,6 +1091,13 @@ $renderEstado = function () use ($estados) {
                 .then(function (datos) {
                     if (solicitudActual !== solicitud || !checkbox.checked) return;
                     input.value = datos.serial || '';
+                    if (datos.serial && window.appAlert) {
+                        appAlert({
+                            icon: 'success',
+                            title: 'Serial automático generado',
+                            text: 'Se asignará el serial ' + datos.serial + ' al guardar el activo.'
+                        });
+                    }
                 })
                 .catch(function () {
                     if (solicitudActual !== solicitud) return;
@@ -1093,6 +1113,41 @@ $renderEstado = function () use ($estados) {
                     }
                 });
         });
+
+        form.addEventListener('submit', function (event) {
+            if (form.dataset.serialConfirmado === '1') {
+                delete form.dataset.serialConfirmado;
+                return;
+            }
+            if (checkbox.checked || input.value.trim() !== '') return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const continuar = function () {
+                checkbox.checked = true;
+                form.dataset.serialConfirmado = '1';
+                if (typeof form.requestSubmit === 'function') {
+                    form.requestSubmit();
+                } else {
+                    form.submit();
+                }
+            };
+
+            if (typeof window.appConfirm === 'function') {
+                window.appConfirm({
+                    icon: 'question',
+                    title: 'Serial vacío',
+                    text: 'El serial está vacío. Se generará automáticamente un serial SN al guardar el activo. ¿Deseas continuar?',
+                    confirmText: 'Generar y guardar',
+                    cancelText: 'Cancelar'
+                }).then(function (confirmado) {
+                    if (confirmado) continuar();
+                });
+            } else if (window.confirm('El serial está vacío. Se generará automáticamente al guardar. ¿Continuar?')) {
+                continuar();
+            }
+        }, true);
     }
 
     function actualizarMotivo(form) {
@@ -1105,6 +1160,21 @@ $renderEstado = function () use ($estados) {
         const requiere = selectEstado.value !== '1';
         inputMotivo.required = requiere;
         ayudaMotivo.classList.toggle('hidden', !requiere);
+    }
+
+    function actualizarGarantia(form) {
+        const checkGarantia = form.querySelector('[data-role="tiene-garantia"]');
+        const panelGarantia = form.querySelector('[data-role="panel-garantia"]');
+        const inputGarantiaMeses = form.querySelector('[data-role="garantia-meses"]');
+        if (!checkGarantia || !panelGarantia || !inputGarantiaMeses) return;
+
+        const activa = checkGarantia.checked;
+        panelGarantia.classList.toggle('hidden', !activa);
+        inputGarantiaMeses.disabled = !activa;
+        inputGarantiaMeses.required = activa;
+        if (!activa) {
+            inputGarantiaMeses.value = '';
+        }
     }
 
     function actualizarModeloNuevo(form) {
@@ -1214,83 +1284,51 @@ $renderEstado = function () use ($estados) {
         }
     }
 
-    function agregarPeriferico(periferico) {
-        if (!periferico) return;
-
-        const contenedor = document.getElementById('perifericos-seleccionados');
-        if (!contenedor) return;
-
-        const existente = contenedor.querySelector('input[value="' + periferico.id + '"]');
-        if (existente) return;
-
-        const chip = document.createElement('div');
-        chip.className = 'flex items-center space-x-2 bg-cerulean/10 border border-cerulean/30 rounded-lg px-3 py-2';
-        chip.innerHTML = `
-            <span class="text-[10px] font-black text-denim">${escapeHtmlActivo(periferico.nombre_activo)} <span class="text-denim/50">(${escapeHtmlActivo(periferico.codigo || periferico.serial || 'sin código')})</span></span>
-            <button type="button" class="text-red-500 hover:text-red-700" title="Quitar" aria-label="Quitar periférico">
-                <i class="fas fa-times text-[10px]"></i>
-            </button>
+    function crearFilaPeriferico() {
+        const index = perifericoIndex++;
+        const fila = document.createElement('div');
+        fila.className = 'fila-periferico grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end bg-white border border-denim/10 rounded-xl p-3';
+        fila.innerHTML = `
+            <div class="space-y-1 lg:col-span-3">
+                <label class="text-[9px] font-black text-denim/70 uppercase tracking-widest ml-1">Tipo *</label>
+                <input name="perifericos[${index}][tipo]" type="text" maxlength="100" required placeholder="Ej: Teclado, Mouse, Monitor"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
+            </div>
+            <div class="space-y-1 lg:col-span-2">
+                <label class="text-[9px] font-black text-denim/70 uppercase tracking-widest ml-1">Serial</label>
+                <input name="perifericos[${index}][serial]" type="text" maxlength="100" placeholder="Serial del periférico"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
+            </div>
+            <div class="space-y-1 lg:col-span-3">
+                <label class="text-[9px] font-black text-denim/70 uppercase tracking-widest ml-1">Modelo</label>
+                <input name="perifericos[${index}][modelo]" type="text" maxlength="150" placeholder="Ej: K120"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
+            </div>
+            <div class="space-y-1 lg:col-span-3">
+                <label class="text-[9px] font-black text-denim/70 uppercase tracking-widest ml-1">Marca</label>
+                <input name="perifericos[${index}][marca]" type="text" maxlength="100" placeholder="Ej: Logitech"
+                       class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-3 py-2.5 text-xs font-bold text-denim focus:ring-1 ring-cerulean/30" />
+            </div>
+            <div class="flex justify-end lg:col-span-1">
+                <button type="button" class="p-2.5 rounded-lg text-red-500 hover:bg-red-50 transition-all" title="Quitar periférico" aria-label="Quitar periférico">
+                    <i class="fas fa-trash-alt text-xs"></i>
+                </button>
+            </div>
         `;
-
-        const oculto = document.createElement('input');
-        oculto.type = 'hidden';
-        oculto.name = 'perifericos[]';
-        oculto.value = periferico.id;
-        chip.appendChild(oculto);
-
-        chip.querySelector('button').addEventListener('click', function () {
-            chip.remove();
+        fila.querySelector('button').addEventListener('click', function () {
+            fila.remove();
         });
-
-        contenedor.appendChild(chip);
+        return fila;
     }
 
-    function buscarPerifericos(termino) {
-        const resultados = document.getElementById('resultados-perifericos');
-        if (!resultados) return;
-
-        if (termino.length < 2) {
-            resultados.classList.add('hidden');
-            resultados.innerHTML = '';
-            return;
-        }
-
-        fetch('/inventario/fisico/buscar-perifericos?q=' + encodeURIComponent(termino))
-            .then(function (respuesta) { return respuesta.json(); })
-            .then(function (datos) {
-                perifericosResultados = {};
-                resultados.innerHTML = '';
-
-                if (!Array.isArray(datos) || datos.length === 0) {
-                    resultados.innerHTML = '<p class="p-4 text-xs font-bold text-denim/50">Sin resultados.</p>';
-                    resultados.classList.remove('hidden');
-                    return;
-                }
-
-                datos.forEach(function (periferico) {
-                    perifericosResultados[periferico.id] = periferico;
-                    const boton = document.createElement('button');
-                    boton.type = 'button';
-                    boton.className = 'w-full text-left px-4 py-3 hover:bg-eggshell/60 transition-all border-b border-denim/5 last:border-0';
-                    boton.innerHTML = `
-                        <p class="text-xs font-black text-denim">${escapeHtmlActivo(periferico.nombre_activo)}</p>
-                        <p class="text-[9px] font-bold text-denim/50 uppercase tracking-wider">${escapeHtmlActivo(periferico.codigo || 'Sin código')} • ${escapeHtmlActivo(periferico.serial || 'Sin serial')} • ${escapeHtmlActivo(periferico.nombre_categoria || 'Sin categoría')}</p>
-                    `;
-                    boton.addEventListener('click', function () {
-                        agregarPeriferico(perifericosResultados[periferico.id]);
-                        resultados.classList.add('hidden');
-                        document.getElementById('buscar-periferico').value = '';
-                    });
-                    resultados.appendChild(boton);
-                });
-
-                resultados.classList.remove('hidden');
-            })
-            .catch(function () {
-                resultados.innerHTML = '<p class="p-4 text-xs font-bold text-red-500">No fue posible buscar periféricos.</p>';
-                resultados.classList.remove('hidden');
-            });
-    }
+    window.agregarPerifericoNuevo = function () {
+        const contenedor = document.getElementById('perifericos-container');
+        if (!contenedor) return;
+        const fila = crearFilaPeriferico();
+        contenedor.appendChild(fila);
+        const primerCampo = fila.querySelector('input');
+        if (primerCampo) primerCampo.focus();
+    };
 
     function crearFilaDisco() {
         const index = discoIndex++;
@@ -1436,7 +1474,13 @@ $renderEstado = function () use ($estados) {
         const selectSede = form.querySelector('[data-role="sede"]');
         const selectZona = form.querySelector('[data-role="zona"]');
         const selectEstado = form.querySelector('[data-role="estado"]');
-        const inputBuscarPeriferico = form.querySelector('#buscar-periferico');
+        const checkGarantia = form.querySelector('[data-role="tiene-garantia"]');
+
+        if (checkGarantia) {
+            checkGarantia.addEventListener('change', function () {
+                actualizarGarantia(form);
+            });
+        }
 
         if (selectSubcategoria) {
             selectSubcategoria.addEventListener('change', function () {
@@ -1475,29 +1519,12 @@ $renderEstado = function () use ($estados) {
             });
         }
 
-        if (inputBuscarPeriferico) {
-            inputBuscarPeriferico.addEventListener('input', function (evento) {
-                clearTimeout(temporizadorPeriferico);
-                const termino = evento.target.value.trim();
-                temporizadorPeriferico = setTimeout(function () {
-                    buscarPerifericos(termino);
-                }, 250);
-            });
-        }
-
         configurarSerial(form);
         actualizarZonas(form);
         actualizarMotivo(form);
+        actualizarGarantia(form);
         filtrarModelos(form);
         actualizarSeccionEspecifica(form, '');
-    });
-
-    document.addEventListener('click', function (evento) {
-        const resultados = document.getElementById('resultados-perifericos');
-        if (!resultados) return;
-        if (!evento.target.closest('#buscar-periferico') && !evento.target.closest('#resultados-perifericos')) {
-            resultados.classList.add('hidden');
-        }
     });
 
     window.agregarDisco();

@@ -1,10 +1,14 @@
 <?php
 $db = (new \App\Models\Database())->getConnection();
-$notificacionModel = new \App\Models\Notificacion($db);
-$noLeidas = $notificacionModel->contarNoLeidas(
-    (int) ($_SESSION['user_id'] ?? 0),
-    (string) ($rolUsuarioActual ?? '')
-);
+$puedeVerNotificaciones = \App\Security\Permisos::puede('notificaciones.ver', (string) ($rolUsuarioActual ?? ''));
+$noLeidas = 0;
+if ($puedeVerNotificaciones) {
+    $notificacionModel = new \App\Models\Notificacion($db);
+    $noLeidas = $notificacionModel->contarNoLeidas(
+        (int) ($_SESSION['user_id'] ?? 0),
+        (string) ($rolUsuarioActual ?? '')
+    );
+}
 $puedeAccederPqrsTopbar = isset($puedeAccederPqrs) ? (bool) $puedeAccederPqrs : false;
 $pqrsAbiertas = 0;
 if ($puedeAccederPqrsTopbar) {
@@ -55,15 +59,17 @@ if ($puedeAccederPqrsTopbar) {
                 <!-- <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-cerulean rounded-full border-2 border-white shadow-sm"></div> -->
             </button>
             <?php endif; ?>
+            <?php if ($puedeVerNotificaciones): ?>
             <a href="/notificaciones" aria-label="Notificaciones<?= $noLeidas > 0 ? ', ' . (int) $noLeidas . ' sin leer' : '' ?>" title="Notificaciones" class="relative p-2 sm:p-2.5 rounded-xl text-denim/60 hover:text-denim hover:bg-white shadow-sm transition-all group">
                 <i class="far fa-bell text-lg"></i>
                  <?php if ($noLeidas > 0): ?>
-        <span class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center">
+        <span class="absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-[10px] font-black rounded-full flex items-center justify-center">
             <?= $noLeidas > 9 ? '9+' : $noLeidas ?>
         </span>
     <?php endif; ?>
                 <!-- <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm"></div> -->
             </a>
+            <?php endif; ?>
         </div>
 
         <div class="w-px h-8 bg-denim/10 hidden lg:block"></div>

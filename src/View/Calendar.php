@@ -1,5 +1,9 @@
 <?php
 $modulo = "Epicentro Operativo";
+$rolCalendar = (string) ($_SESSION['user_role'] ?? '');
+$puedeCrearCalendario = \App\Security\Permisos::puede('calendario.crear', $rolCalendar);
+$puedeEditarCalendario = \App\Security\Permisos::puede('calendario.editar', $rolCalendar);
+$puedeEliminarCalendario = \App\Security\Permisos::puede('calendario.eliminar', $rolCalendar);
 
 function calendarTipoBadge($type)
 {
@@ -253,11 +257,13 @@ $eventosJson = $eventosJson ?? '[]';
                 <p class="text-[11px] font-bold text-denim/70 uppercase tracking-widest">Logistica · Mantenimiento · Auditoria</p>
             </div>
 
-            <button type="button" onclick="abrirModalNuevaOperacion()"
-                class="flex items-center space-x-2 px-6 py-3 bg-denim text-white rounded-lg font-black text-[10px] uppercase tracking-widest shadow-lg hover:brightness-110 active:scale-95 transition-all">
-                <i class="fas fa-plus text-xs"></i>
-                <span>Programar Operacion</span>
-            </button>
+            <?php if ($puedeCrearCalendario): ?>
+                <button type="button" onclick="abrirModalNuevaOperacion()"
+                    class="flex items-center space-x-2 px-6 py-3 bg-denim text-white rounded-lg font-black text-[10px] uppercase tracking-widest shadow-lg hover:brightness-110 active:scale-95 transition-all">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span>Programar Operacion</span>
+                </button>
+            <?php endif; ?>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -383,18 +389,24 @@ $eventosJson = $eventosJson ?? '[]';
             <span>Confirmar Ejecucion</span>
         </button>
 
+        <?php if ($puedeEditarCalendario || $puedeEliminarCalendario): ?>
         <div id="drawer-operacion-actions" class="hidden grid grid-cols-2 gap-3">
+            <?php if ($puedeEditarCalendario): ?>
             <button id="drawer-edit-btn" type="button"
                 class="py-3 bg-cerulean text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95">
                 <i class="fas fa-pen text-xs"></i>
                 <span>Editar</span>
             </button>
+            <?php endif; ?>
+            <?php if ($puedeEliminarCalendario): ?>
             <button id="drawer-delete-btn" type="button"
                 class="py-3 bg-red-600 text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95">
                 <i class="fas fa-trash text-xs"></i>
                 <span>Eliminar</span>
             </button>
+            <?php endif; ?>
         </div>
+        <?php endif; ?>
     </div>
 </aside>
 
@@ -505,19 +517,26 @@ let selectedCalendarTime = '';
 let selectedCalendarDayOfWeek = null;
 
 function paletteByType(type) {
+    const oscuro = document.documentElement.classList.contains('dark');
     switch (type) {
         case 'loan':
             return { bg: '#0369a1', border: '#0369a1', text: '#ffffff' };
         case 'maintenance':
             return { bg: '#d9f99d', border: '#d9f99d', text: '#1e293b' };
         case 'audit':
-            return { bg: '#1e293b', border: '#1e293b', text: '#ffffff' };
+            return oscuro
+                ? { bg: '#1e293b', border: '#475569', text: '#f8fafc' }
+                : { bg: '#1e293b', border: '#1e293b', text: '#ffffff' };
         case 'overdue':
             return { bg: '#dc2626', border: '#b91c1c', text: '#ffffff' };
         case 'finished':
-            return { bg: '#f1f5f9', border: '#cbd5e1', text: '#64748b' };
+            return oscuro
+                ? { bg: '#334155', border: '#475569', text: '#e2e8f0' }
+                : { bg: '#f1f5f9', border: '#cbd5e1', text: '#475569' };
         default:
-            return { bg: '#1e293b', border: '#1e293b', text: '#ffffff' };
+            return oscuro
+                ? { bg: '#1e293b', border: '#475569', text: '#ffffff' }
+                : { bg: '#1e293b', border: '#1e293b', text: '#ffffff' };
     }
 }
 
@@ -681,6 +700,8 @@ function abrirDrawerCalendario(eventObj) {
     const props = eventObj.extendedProps || {};
     const start = eventObj.start ? eventObj.start.toLocaleString('es-CO') : '-';
     const end = eventObj.end ? eventObj.end.toLocaleString('es-CO') : '-';
+    const puedeEditarCalendario = <?= $puedeEditarCalendario ? 'true' : 'false' ?>;
+    const puedeEliminarCalendario = <?= $puedeEliminarCalendario ? 'true' : 'false' ?>;
 
     const badge = document.getElementById('drawer-icon-box');
     const pal = paletteByType(props.type || '');
@@ -701,7 +722,11 @@ function abrirDrawerCalendario(eventObj) {
 
     if (esOperacionPropia) {
         btn.classList.add('hidden');
-        actionBox?.classList.remove('hidden');
+        if (puedeEditarCalendario || puedeEliminarCalendario) {
+            actionBox?.classList.remove('hidden');
+        } else {
+            actionBox?.classList.add('hidden');
+        }
     } else {
         btn.classList.remove('hidden');
         actionBox?.classList.add('hidden');
@@ -725,6 +750,14 @@ function abrirModalNuevaOperacion(eventObj = null) {
     const form = document.getElementById('form-nueva-operacion');
     const idInput = document.getElementById('operacion-id-input');
     if (!form || !idInput) return;
+
+    const creando = <?= $puedeCrearCalendario ? 'true' : 'false' ?>;
+    const editando = <?= $puedeEditarCalendario ? 'true' : 'false' ?>;
+    if (eventObj && eventObj.extendedProps && eventObj.extendedProps.source === 'operacion') {
+        if (!editando) return;
+    } else if (!creando) {
+        return;
+    }
 
     if (eventObj && eventObj.extendedProps && eventObj.extendedProps.source === 'operacion') {
         const props = eventObj.extendedProps;
@@ -935,6 +968,20 @@ document.addEventListener('DOMContentLoaded', function() {
     const weekLabel = document.getElementById('cal-week-label');
     if (weekLabel) {
         weekLabel.textContent = weekRangeLabel(calendarInstance.view.currentStart);
+    }
+
+    if (window.MutationObserver) {
+        const observerTemaCalendario = new MutationObserver(function() {
+            if (!calendarInstance) return;
+            calendarInstance.getEvents().forEach(function(ev) {
+                const props = ev.extendedProps || {};
+                const pal = paletteByType(props.type || '');
+                ev.setProp('backgroundColor', pal.bg);
+                ev.setProp('borderColor', pal.border);
+                ev.setProp('textColor', pal.text);
+            });
+        });
+        observerTemaCalendario.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
 
     document.getElementById('mini-prev')?.addEventListener('click', function() {

@@ -4,7 +4,7 @@ $modulo = "PQRS y Solicitudes";
 function pqrEstadoClasses($estado, $prioridad)
 {
     if ($prioridad === 'Urgente' && $estado !== 'Resuelto' && $estado !== 'Cerrado') {
-        return 'bg-red-500 text-white border-red-600 shadow-sm';
+        return 'bg-red-600 text-white border-red-700 shadow-sm';
     }
 
     switch ($estado) {
@@ -103,9 +103,9 @@ function pqrNombreSolicitante($item)
                         <div class="space-y-2 min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="text-[10px] font-black uppercase tracking-widest text-denim/40"><?= htmlspecialchars($item['tipo']) ?></span>
-                                <span class="text-denim/20">|</span>
+                                <span class="text-denim/40">|</span>
                                 <span class="text-[10px] font-black uppercase tracking-widest text-denim/40"><?= htmlspecialchars($item['codigo']) ?></span>
-                                <span class="text-denim/20">|</span>
+                                <span class="text-denim/40">|</span>
                                 <span class="text-[10px] font-black uppercase tracking-widest text-denim/40"><?= pqrFecha($item['fecha_creacion']) ?></span>
                             </div>
                             <h3 class="text-xl font-black text-denim tracking-tight"><?= htmlspecialchars(pqrNombreSolicitante($item)) ?></h3>

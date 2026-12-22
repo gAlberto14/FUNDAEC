@@ -114,7 +114,7 @@ function renderImagenesCrearPqrs() {
         card.className = 'relative group rounded-xl overflow-hidden border border-denim/10 bg-white';
         card.innerHTML = `
             <img src="${url}" alt="Adjunto PQRS" class="w-full h-20 object-cover">
-            <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500 text-white text-xs hidden group-hover:flex items-center justify-center" title="Quitar imagen">✕</button>
+            <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs hidden group-hover:flex items-center justify-center" title="Quitar imagen">✕</button>
         `;
         card.querySelector('button')?.addEventListener('click', () => {
             crearPqrsSelectedFiles.splice(idx, 1);

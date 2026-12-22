@@ -38,7 +38,7 @@ $tabActual = $_GET['tab'] ?? 'empresa';
                     </div>
                     <h4 class="text-[10px] font-black uppercase tracking-widest">Estado de Acceso</h4>
                 </div>
-                <p class="text-[10px] text-white/60 font-medium leading-relaxed">
+                <p class="text-[10px] text-white/90 font-medium leading-relaxed">
                     Usted tiene privilegios de <span class="text-keylime font-black">SUPERADMINISTRADOR</span>. 
                     Cualquier cambio afectará a todos los nodos operativos.
                 </p>
@@ -125,7 +125,7 @@ $tabActual = $_GET['tab'] ?? 'empresa';
                                 </div>
 
                                 <div class="space-y-4">
-                                    <h4 class="text-[10px] font-black text-keylime uppercase tracking-[0.2em] mb-4">Alertas de Stock</h4>
+                                    <h4 class="text-[10px] font-black text-cerulean uppercase tracking-[0.2em] mb-4">Alertas de Stock</h4>
                                     <div class="space-y-2">
                                         <label class="text-[10px] font-black text-denim/40 uppercase tracking-widest ml-1">Umbral Crítico de Cantidad</label>
                                         <input type="number" name="stock_umbral_critico" 
