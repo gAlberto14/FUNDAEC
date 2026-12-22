@@ -66,6 +66,12 @@ $iconosSubcategoria = [
     'libro' => 'fa-book',
     'guia' => 'fa-file-alt',
     'material_didactico' => 'fa-shapes',
+    'extintor' => 'fa-fire-extinguisher',
+    'camilla' => 'fa-bed',
+    'botiquin' => 'fa-briefcase-medical',
+    'epp' => 'fa-helmet-safety',
+    'senalizacion' => 'fa-signs-post',
+    'equipo_emergencia' => 'fa-kit-medical',
 ];
 ?>
 

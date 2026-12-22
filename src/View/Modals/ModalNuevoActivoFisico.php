@@ -45,6 +45,15 @@ $formulariosActivo = [
         'vida_util' => 10,
         'identificacion' => 'opcional',
     ],
+    'sst' => [
+        'id_categoria' => 11,
+        'titulo' => 'Seguridad y Salud en el Trabajo (SST)',
+        'descripcion' => 'Extintores, camillas, botiquines, EPP, señalización y equipos de emergencia.',
+        'icono' => 'fa-helmet-safety',
+        'nombre_placeholder' => 'Ej: Extintor ABC 10 lb',
+        'vida_util' => 5,
+        'identificacion' => 'opcional',
+    ],
 ];
 
 $renderDatosGenerales = function (string $clave, array $config) use ($subcategorias, $marcas, $modelos) {
@@ -80,18 +89,18 @@ $renderDatosGenerales = function (string $clave, array $config) use ($subcategor
             </div>
 
             <div class="space-y-1.5">
-                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Activo Fijo / Código Único *</label>
-                <input required name="codigo" type="text" placeholder="Ej: INT-123"
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Serial (opcional)</label>
+                <input name="serial" data-role="serial" type="text" maxlength="100" placeholder="Ej: SN-541398JI"
                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                    <input type="checkbox" name="generar_serial" value="1" data-role="generar-serial"
+                           class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
+                    <span class="text-[10px] font-black text-denim uppercase tracking-widest">El equipo no tiene serial (generar automáticamente)</span>
+                </label>
+                <p class="text-[9px] text-denim/50 ml-1">Si el equipo no trae serial, marca la casilla para generarlo como SN001, SN002... de forma global.</p>
             </div>
 
             <?php if ($requerida || $opcional): ?>
-                <div class="space-y-1.5">
-                    <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Serial <?= $requerida ? '*' : '(opcional)' ?></label>
-                    <input name="serial" type="text" placeholder="Ej: SN-541398JI" <?= $requerida ? 'required' : '' ?>
-                           class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-                </div>
-
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Marca <?= $requerida ? '*' : '(opcional)' ?></label>
                     <select name="marca" data-role="marca" <?= $requerida ? 'required' : '' ?>
@@ -648,6 +657,288 @@ $renderEstado = function () use ($estados) {
                                     </div>
                                 </div>
 
+                            <?php elseif ($clave === 'sst'): ?>
+                                <p data-role="sin-especificaciones" class="text-xs font-bold text-denim/50 bg-eggshell/40 border border-dashed border-denim/20 rounded-xl p-4">
+                                    Selecciona una subcategoría de SST para desplegar sus campos de control y seguimiento.
+                                </p>
+
+                                <!-- EXTINTOR -->
+                                <div class="spec-section hidden space-y-6" data-slugs="extintor">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Extintor</label>
+                                            <select name="tipo_extintor" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Polvo químico seco ABC">Polvo químico seco ABC</option>
+                                                <option value="CO2">CO2</option>
+                                                <option value="Agua presurizada">Agua presurizada</option>
+                                                <option value="Espuma AFFF">Espuma AFFF</option>
+                                                <option value="Clase K">Clase K</option>
+                                                <option value="Halón">Halón</option>
+                                                <option value="Otro">Otro</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Capacidad</label>
+                                            <input name="capacidad_extintor" type="text" placeholder="Ej: 10 lb / 5 kg"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Última Recarga</label>
+                                            <input name="fecha_ultima_recarga" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Frecuencia de Recarga (meses)</label>
+                                            <input name="frecuencia_recarga_meses" type="number" min="1" step="1" placeholder="Ej: 12"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Próximo Vencimiento</label>
+                                            <input name="fecha_proximo_vencimiento" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                            <p class="text-[9px] text-denim/50 ml-1">Si lo dejas vacío se calcula con la última recarga y la frecuencia.</p>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Estado de Presión</label>
+                                            <select name="estado_presion" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Óptima">Óptima</option>
+                                                <option value="Baja">Baja</option>
+                                                <option value="Requiere recarga">Requiere recarga</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Responsable de Inspección</label>
+                                            <input name="responsable_inspeccion" type="text" placeholder="Nombre de quien inspecciona"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CAMILLA -->
+                                <div class="spec-section hidden space-y-6" data-slugs="camilla">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Camilla</label>
+                                            <select name="tipo_camilla" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Rígida">Rígida</option>
+                                                <option value="Plegable">Plegable</option>
+                                                <option value="Tabla espinal">Tabla espinal</option>
+                                                <option value="Cuchara">Cuchara</option>
+                                                <option value="Otro">Otro</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Capacidad de Carga (kg)</label>
+                                            <input name="capacidad_carga_kg" type="number" min="0" step="0.1" placeholder="Ej: 159"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Material de la Camilla</label>
+                                            <input name="material_camilla" type="text" placeholder="Ej: Aluminio / Plástico rígido"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Dimensiones</label>
+                                            <input name="dimensiones" type="text" placeholder="Ej: 180 x 50 x 15 cm"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Última Inspección</label>
+                                            <input name="fecha_ultima_inspeccion" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Frecuencia de Inspección (meses)</label>
+                                            <input name="frecuencia_inspeccion_meses" type="number" min="1" step="1" placeholder="Ej: 6"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Próxima Inspección</label>
+                                            <input name="fecha_proxima_inspeccion" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                            <p class="text-[9px] text-denim/50 ml-1">Si lo dejas vacío se calcula con la última inspección y la frecuencia.</p>
+                                        </div>
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Accesorios</label>
+                                            <textarea name="accesorios" rows="2" placeholder="Correas, inmovilizadores, funda, etc."
+                                                      class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- BOTIQUIN -->
+                                <div class="spec-section hidden space-y-6" data-slugs="botiquin">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Botiquín</label>
+                                            <select name="tipo_botiquin" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Portátil">Portátil</option>
+                                                <option value="Fijo">Fijo</option>
+                                                <option value="Vehículo">Vehículo</option>
+                                                <option value="Otro">Otro</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Vencimiento de Insumos</label>
+                                            <input name="fecha_vencimiento_insumos" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Frecuencia de Revisión (meses)</label>
+                                            <input name="frecuencia_revision_meses" type="number" min="1" step="1" placeholder="Ej: 6"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Responsable del Botiquín</label>
+                                            <input name="responsable_botiquin" type="text" placeholder="Nombre del responsable"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Contenido del Botiquín</label>
+                                            <textarea name="contenido_botiquin" rows="3" placeholder="Gasa, alcohol, curas, medicamentos autorizados, etc."
+                                                      class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- EPP -->
+                                <div class="spec-section hidden space-y-6" data-slugs="epp">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de EPP</label>
+                                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                <?php foreach (['Casco', 'Guantes', 'Gafas de protección', 'Protección auditiva', 'Arnés de seguridad', 'Botas de seguridad', 'Mascarilla', 'Otro'] as $epp): ?>
+                                                    <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                                                        <input type="checkbox" name="tipo_epp[]" value="<?= $epp ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30" />
+                                                        <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $epp ?></span>
+                                                    </label>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Talla</label>
+                                            <input name="talla_epp" type="text" placeholder="Ej: M / L / 42"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Responsable de Entrega</label>
+                                            <input name="responsable_entrega_epp" type="text" placeholder="Nombre de quien entrega"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Entrega</label>
+                                            <input name="fecha_entrega_epp" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Vencimiento</label>
+                                            <input name="fecha_vencimiento_epp" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Frecuencia de Reposición (meses)</label>
+                                            <input name="frecuencia_reposicion_meses" type="number" min="1" step="1" placeholder="Ej: 6"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- SEÑALIZACION -->
+                                <div class="spec-section hidden space-y-6" data-slugs="senalizacion">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Señalización</label>
+                                            <select name="tipo_senalizacion" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Evacuación">Evacuación</option>
+                                                <option value="Prohibición">Prohibición</option>
+                                                <option value="Obligación">Obligación</option>
+                                                <option value="Advertencia">Advertencia</option>
+                                                <option value="Emergencia">Emergencia</option>
+                                                <option value="Otro">Otro</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Material</label>
+                                            <input name="material_senal" type="text" placeholder="Ej: Acrílico / Vinilo reflectivo"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Dimensiones</label>
+                                            <input name="dimensiones_senal" type="text" placeholder="Ej: 30 x 20 cm"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Cantidad</label>
+                                            <input name="cantidad_senal" type="number" min="1" step="1" placeholder="Ej: 4"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Instalación</label>
+                                            <input name="fecha_instalacion_senal" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Estado de la Señal</label>
+                                            <select name="estado_senal" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="Legible">Legible</option>
+                                                <option value="Deteriorada">Deteriorada</option>
+                                                <option value="No legible">No legible</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- EQUIPO DE EMERGENCIA -->
+                                <div class="spec-section hidden space-y-6" data-slugs="equipo_emergencia">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Tipo de Equipo de Emergencia</label>
+                                            <select name="tipo_equipo_emergencia" class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
+                                                <option value="">Seleccionar...</option>
+                                                <option value="DEA">DEA</option>
+                                                <option value="Lavaojos">Lavaojos</option>
+                                                <option value="Ducha de emergencia">Ducha de emergencia</option>
+                                                <option value="Inmovilizador">Inmovilizador</option>
+                                                <option value="Collarín">Collarín</option>
+                                                <option value="Kit de derrames">Kit de derrames</option>
+                                                <option value="Otro">Otro</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Fecha de Última Revisión</label>
+                                            <input name="fecha_ultima_revision" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Frecuencia de Revisión (meses)</label>
+                                            <input name="frecuencia_revision_meses" type="number" min="1" step="1" placeholder="Ej: 6"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Próxima Revisión</label>
+                                            <input name="fecha_proxima_revision" type="date"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                            <p class="text-[9px] text-denim/50 ml-1">Si lo dejas vacío se calcula con la última revisión y la frecuencia.</p>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Responsable</label>
+                                            <input name="responsable_equipo" type="text" placeholder="Nombre del responsable"
+                                                   class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
+                                        </div>
+                                        <div class="space-y-1.5 md:col-span-2">
+                                            <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Accesorios</label>
+                                            <textarea name="accesorios_equipo" rows="2" placeholder="Describe accesorios o elementos complementarios"
+                                                      class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
                             <?php else: ?>
                                 <div class="space-y-6">
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -754,6 +1045,54 @@ $renderEstado = function () use ($estados) {
         if (sinEspecificaciones) {
             sinEspecificaciones.classList.toggle('hidden', haySeccion);
         }
+    }
+
+    function configurarSerial(form) {
+        const input = form.querySelector('[data-role="serial"]');
+        const checkbox = form.querySelector('[data-role="generar-serial"]');
+
+        if (!input || !checkbox) return;
+
+        let solicitud = 0;
+
+        checkbox.addEventListener('change', function () {
+            if (!checkbox.checked) {
+                solicitud++;
+                input.disabled = false;
+                input.value = '';
+                input.focus();
+                return;
+            }
+
+            const solicitudActual = ++solicitud;
+            input.value = 'Generando...';
+            input.disabled = true;
+
+            fetch('/inventario/fisico/siguiente-serial', {
+                headers: { 'Accept': 'application/json' }
+            })
+                .then(function (respuesta) {
+                    if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+                    return respuesta.json();
+                })
+                .then(function (datos) {
+                    if (solicitudActual !== solicitud || !checkbox.checked) return;
+                    input.value = datos.serial || '';
+                })
+                .catch(function () {
+                    if (solicitudActual !== solicitud) return;
+                    checkbox.checked = false;
+                    input.disabled = false;
+                    input.value = '';
+                    if (window.appAlert) {
+                        appAlert({
+                            icon: 'error',
+                            title: 'No se pudo generar el serial',
+                            text: 'Intenta nuevamente o escribe el serial manualmente.'
+                        });
+                    }
+                });
+        });
     }
 
     function actualizarMotivo(form) {
@@ -1146,6 +1485,7 @@ $renderEstado = function () use ($estados) {
             });
         }
 
+        configurarSerial(form);
         actualizarZonas(form);
         actualizarMotivo(form);
         filtrarModelos(form);

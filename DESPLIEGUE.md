@@ -27,6 +27,7 @@ cualquier entorno donde ya exista `db_data`, deben ejecutarse a mano.
    docker/migrations/20261206_p1_04_roles_traslados.sql
    docker/migrations/20261207_p2_04_traslados_zona_roles.sql
    docker/migrations/20261213_p1_04_unicidad_usuarios.sql
+   docker/migrations/20261219_p7_sst_inventario.sql
    ```
 
    Ejecutar solo las pendientes, en ese orden. Ejemplo con un cliente MySQL:
@@ -35,6 +36,7 @@ cualquier entorno donde ya exista `db_data`, deben ejecutarse a mano.
    mysql -u root -p inventario_db < docker/migrations/20261206_p1_04_roles_traslados.sql
    mysql -u root -p inventario_db < docker/migrations/20261207_p2_04_traslados_zona_roles.sql
    mysql -u root -p inventario_db < docker/migrations/20261213_p1_04_unicidad_usuarios.sql
+   mysql -u root -p inventario_db < docker/migrations/20261219_p7_sst_inventario.sql
    ```
 
    En TiDB Cloud usar el host, puerto `4000`, usuario y certificado TLS del

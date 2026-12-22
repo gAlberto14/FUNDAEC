@@ -501,6 +501,11 @@ elseif ($route === '/inventario/fisico/buscar-perifericos') {
     $controller->buscarPerifericos();
     exit;
 }
+elseif ($route === '/inventario/fisico/siguiente-serial') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->obtenerSiguienteSerial();
+    exit;
+}
 else if($route === '/inventario/digital/guardar') {
     $controller = new \App\Controller\InventarioDigitalController();
     $controller->guardarActivoDigital();
