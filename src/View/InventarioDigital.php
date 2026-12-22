@@ -1,5 +1,6 @@
 <?php
 $modulo = "Software & Licencias";
+$puedeCrearLicencia = \App\Security\Permisos::puede('inventario_digital.crear', (string) ($_SESSION['user_role'] ?? ''));
 ?>
 
 <div class="space-y-8 animate-in fade-in duration-700 pb-10">
@@ -10,11 +11,13 @@ $modulo = "Software & Licencias";
             <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Suscripciones, asignaciones y vencimientos SaaS</p>
         </div>
         
-        <button onclick="abrirModalActivoDigital()" 
-                class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
-            <i class="fas fa-plus"></i>
-            <span>Nueva Licencia</span>
-        </button>
+        <?php if ($puedeCrearLicencia): ?>
+            <button onclick="abrirModalActivoDigital()"
+                    class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                <i class="fas fa-plus"></i>
+                <span>Nueva Licencia</span>
+            </button>
+        <?php endif; ?>
     </div>
 
     <div class="bg-white rounded-[3.5rem] border border-denim/5 shadow-2xl overflow-hidden p-8 lg:p-12">

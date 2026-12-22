@@ -34,8 +34,41 @@ class UsuarioController
 
         $roles = $db->query($sqlRoles)->fetchAll();
         $sedes = $db->query("SELECT * FROM sedes")->fetchAll();
-        $listaPermisos = $db->query("SELECT * FROM permisos")->fetchAll();
+        $listaPermisos = $db->query(
+            "SELECT * FROM permisos
+             WHERE activo = 1 AND clave IS NOT NULL AND clave <> ''
+             ORDER BY orden, id"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $modulosPermisos = [];
+        $permisosPorId = [];
+        foreach ($listaPermisos as $permiso) {
+            $modulo = trim((string) ($permiso['modulo'] ?? '')) ?: 'General';
+            $modulosPermisos[$modulo][] = $permiso;
+            $permisosPorId[(int) $permiso['id']] = $permiso;
+        }
         $tiposNotificaciones = $db->query("SELECT * FROM tipo_notificacion ORDER BY id")->fetchAll();
+
+        $puedeVerUsuarios = Permisos::puede('usuarios.ver');
+        $puedeGestionarUsuarios = Permisos::puede('usuarios.gestionar');
+        $puedeGestionarRoles = Permisos::puede('roles.gestionar');
+
+        if (!$puedeVerUsuarios && !$puedeGestionarRoles) {
+            http_response_code(403);
+            header('Location: /');
+            exit;
+        }
+
+        $tabSolicitada = (string) ($_GET['tab'] ?? '');
+        if (!in_array($tabSolicitada, ['users', 'roles', 'permisos'], true)) {
+            $tabSolicitada = $puedeVerUsuarios ? 'users' : 'roles';
+        }
+        if ($tabSolicitada === 'users' && !$puedeVerUsuarios) {
+            $tabSolicitada = 'roles';
+        }
+        if (in_array($tabSolicitada, ['roles', 'permisos'], true) && !$puedeGestionarRoles) {
+            $tabSolicitada = 'users';
+        }
+        $activeTab = $tabSolicitada;
 
         include __DIR__ . '/../View/Usuarios.php';
     }

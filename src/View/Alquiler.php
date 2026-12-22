@@ -1,5 +1,7 @@
 <?php
 $modulo = "Alquiler de Activos";
+$puedeCrearAlquiler = \App\Security\Permisos::puede('alquileres.crear', (string) ($_SESSION['user_role'] ?? ''));
+$puedeGestionarAlquiler = \App\Security\Permisos::puede('alquileres.gestionar', (string) ($_SESSION['user_role'] ?? ''));
 
 // FunciÃ³n para determinar clase de estado
 function getEstadoClass($estado, $diasRestantes = null)
@@ -39,11 +41,13 @@ function formatearEstado($estado)
             <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Gestión comercial, contratos y cotizaciones</p>
         </div>
 
-        <button onclick="abrirModalCotizacion()"
-            class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
-            <i class="fas fa-plus"></i>
-            <span>Nueva Cotización</span>
-        </button>
+        <?php if ($puedeCrearAlquiler): ?>
+            <button onclick="abrirModalCotizacion()"
+                class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
+                <i class="fas fa-plus"></i>
+                <span>Nueva Cotización</span>
+            </button>
+        <?php endif; ?>
     </div>
 
     <div class="bg-white rounded-[3.5rem] border border-denim/5 shadow-2xl overflow-hidden p-8 lg:p-12">
@@ -118,10 +122,14 @@ function formatearEstado($estado)
                                 </span>
                             </td>
                             <td class="px-6 py-6 text-center">
-                                <button onclick='abrirModalAcciones(<?= json_encode($alq) ?>)'
-                                    class="w-8 h-8 rounded-full bg-white border border-denim/10 flex items-center justify-center text-denim/40 hover:text-cerulean hover:scale-110 transition-all shadow-sm mx-auto opacity-0 group-hover:opacity-100">
-                                    <i class="fas fa-ellipsis-v text-xs"></i>
-                                </button>
+                                <?php if ($puedeGestionarAlquiler): ?>
+                                    <button onclick='abrirModalAcciones(<?= json_encode($alq) ?>)'
+                                        class="w-8 h-8 rounded-full bg-white border border-denim/10 flex items-center justify-center text-denim/40 hover:text-cerulean hover:scale-110 transition-all shadow-sm mx-auto opacity-0 group-hover:opacity-100">
+                                        <i class="fas fa-ellipsis-v text-xs"></i>
+                                    </button>
+                                <?php else: ?>
+                                    <span class="text-[10px] font-bold text-denim/30 uppercase">—</span>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

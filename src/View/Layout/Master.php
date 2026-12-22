@@ -11,6 +11,7 @@ if ($rolUsuarioActualVista === '') {
 }
 $rolNombre = mb_strtoupper($rolUsuarioActual, 'UTF-8');
 $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
+$puedeCrearPqrs = \App\Security\Permisos::puede('pqrs.crear', $rolNombre);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -95,7 +96,9 @@ $puedeAccederPqrs = \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
     <?php if ($puedeAccederPqrs): ?>
     <?php include __DIR__ . '/PqrsDrawer.php'; ?>
     <?php endif; ?>
+    <?php if ($puedeCrearPqrs): ?>
     <?php include __DIR__ . '/PqrsQuickCreate.php'; ?>
+    <?php endif; ?>
     <?php include __DIR__ . '/Modal.php'; ?>
 
     <script>

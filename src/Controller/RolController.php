@@ -44,6 +44,10 @@ class RolController
                 $db->beginTransaction();
 
                 // Insertar rol
+                $permisos_ids = array_map('intval', is_array($permisos_ids) ? $permisos_ids : []);
+                $permisos_ids = array_values(array_unique(array_filter($permisos_ids, static fn (int $id): bool => $id > 0)));
+                $permisos_ids = $this->normalizarPermisosConVer($db, $permisos_ids);
+
                 $sql = "INSERT INTO roles (rol_nombre) VALUES (?)";
                 $stmt = $db->prepare($sql);
                 $stmt->execute([$rol_nombre]);
@@ -137,6 +141,17 @@ class RolController
                     throw new Exception('Ya existe otro rol con ese nombre.');
                 }
 
+                $permisos_ids = array_map('intval', is_array($permisos_ids) ? $permisos_ids : []);
+                $permisos_ids = array_values(array_unique(array_filter($permisos_ids, static fn (int $id): bool => $id > 0)));
+                $permisos_ids = $this->normalizarPermisosConVer($db, $permisos_ids);
+
+                // El administrador siempre conserva todos los permisos activos.
+                if ($nombreActualNormalizado === 'ADMINISTRADOR') {
+                    $permisos_ids = array_map('intval', $db->query(
+                        'SELECT id FROM permisos WHERE activo = 1 ORDER BY orden, id'
+                    )->fetchAll(PDO::FETCH_COLUMN));
+                }
+
                 $stmt = $db->prepare("UPDATE roles SET rol_nombre = ? WHERE rol_id = ?");
                 $stmt->execute([$rol_nombre, $rol_id]);
 
@@ -178,6 +193,52 @@ class RolController
                 $this->responderError($e->getMessage());
             }
         }
+    }
+
+    /**
+     * Normaliza los permisos seleccionados: toda accion que requiera acceso
+     * al modulo agrega automaticamente su permiso "Ver" correspondiente.
+     *
+     * @param array<int, int> $permisosIds
+     * @return array<int, int>
+     */
+    private function normalizarPermisosConVer(PDO $db, array $permisosIds): array
+    {
+        $permisosIds = array_values(array_unique(array_filter(
+            array_map('intval', $permisosIds),
+            static fn (int $id): bool => $id > 0
+        )));
+        if ($permisosIds === []) {
+            return [];
+        }
+
+        $filas = $db->query(
+            'SELECT id, clave FROM permisos WHERE activo = 1 AND clave IS NOT NULL AND clave <> \'\''
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $idPorClave = [];
+        $clavePorId = [];
+        foreach ($filas as $fila) {
+            $idPorClave[(string) $fila['clave']] = (int) $fila['id'];
+            $clavePorId[(int) $fila['id']] = (string) $fila['clave'];
+        }
+
+        $resultado = [];
+        foreach ($permisosIds as $id) {
+            if (!isset($clavePorId[$id])) {
+                continue;
+            }
+            $clave = $clavePorId[$id];
+            $resultado[] = $id;
+
+            foreach (\App\Security\Permisos::dependenciasVer()[$clave] ?? [] as $claveRequerida) {
+                if (isset($idPorClave[$claveRequerida])) {
+                    $resultado[] = $idPorClave[$claveRequerida];
+                }
+            }
+        }
+
+        return array_values(array_unique($resultado));
     }
 
     private function esAjax(): bool

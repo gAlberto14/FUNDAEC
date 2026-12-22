@@ -1,7 +1,11 @@
 <?php
 $modulo = "Inventario de Activos";
 $puedeEscribir = $puedeEscribir ?? false;
+$puedeCrear = $puedeCrear ?? false;
+$puedeEditar = $puedeEditar ?? false;
 $puedeEliminar = $puedeEliminar ?? false;
+$puedeRegistrarNovedad = $puedeRegistrarNovedad ?? false;
+$puedeTrasladar = $puedeTrasladar ?? false;
 $filtros = $filtros ?? ['q' => '', 'categoria' => 0, 'estado' => 0, 'sede' => 0, 'orden' => 'recientes'];
 $totalActivos = $totalActivos ?? count($inventario_fisico);
 $totalPaginas = $totalPaginas ?? 1;
@@ -84,7 +88,7 @@ $iconosSubcategoria = [
             <p class="text-sm font-bold text-denim/90 uppercase tracking-widest mt-1">Trazabilidad de activos físicos</p>
         </div>
 
-        <?php if ($puedeEscribir): ?>
+        <?php if ($puedeCrear): ?>
                 <button
                 onclick="abrirModalNuevoActivo()"
                 class="ui-btn ui-btn-primary w-full sm:w-auto"
@@ -302,14 +306,22 @@ $iconosSubcategoria = [
                                         class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-denim/10 bg-eggshell text-denim/70 hover:bg-slate-200 hover:text-denim transition-all" title="Ver detalle" aria-label="Ver detalle del activo">
                                         <i class="fas fa-eye text-xs"></i>
                                     </button>
-                                    <?php if ($puedeEscribir): ?>
+                                    <?php if ($puedeEditar): ?>
                                         <button type="button" onclick="editarActivo(<?= (int) $fisico['id'] ?>)"
                                             class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-denim/10 bg-eggshell text-cerulean hover:bg-cerulean hover:text-white transition-all" title="Editar activo" aria-label="Editar activo">
                                             <i class="fas fa-edit text-xs"></i>
                                         </button>
+                                    <?php endif; ?>
+                                    <?php if ($puedeTrasladar): ?>
                                         <button type="button" onclick="trasladarActivo(<?= (int) $fisico['id'] ?>)"
                                             class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-denim/10 bg-eggshell text-amber-600 hover:bg-amber-50 transition-all" title="Trasladar activo" aria-label="Trasladar activo">
                                             <i class="fas fa-truck-moving text-xs"></i>
+                                        </button>
+                                    <?php endif; ?>
+                                    <?php if ($puedeRegistrarNovedad): ?>
+                                        <button type="button" onclick="abrirModalNovedad(<?= (int) $fisico['id'] ?>)"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-denim/10 bg-eggshell text-sky-700 hover:bg-sky-50 transition-all" title="Registrar novedad" aria-label="Registrar novedad">
+                                            <i class="fas fa-triangle-exclamation text-xs"></i>
                                         </button>
                                     <?php endif; ?>
                                     <?php if ($puedeEliminar): ?>
@@ -413,6 +425,14 @@ $iconosSubcategoria = [
                         <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Vida útil</dt>
                         <dd class="font-bold text-denim mt-0.5"><?= htmlspecialchars((string) ($fisico['vida_util_anos'] ?? '—')) ?> años</dd>
                     </div>
+                    <?php if ((int) ($fisico['tiene_garantia'] ?? 0) === 1): ?>
+                        <div class="col-span-2">
+                            <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Garantía</dt>
+                            <dd class="font-bold text-denim mt-0.5">
+                                <?= (int) ($fisico['garantia_meses'] ?? 0) ?> meses · vence <?= htmlspecialchars((string) ($fisico['garantia_fin'] ?? '—')) ?>
+                            </dd>
+                        </div>
+                    <?php endif; ?>
                 </dl>
 
                 <div class="flex flex-wrap gap-2 pt-3 border-t border-denim/10">
@@ -421,14 +441,22 @@ $iconosSubcategoria = [
                         class="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-eggshell text-denim text-[10px] font-black uppercase tracking-wider hover:bg-slate-200 transition-all">
                         <i class="fas fa-eye"></i> Detalle
                     </button>
-                    <?php if ($puedeEscribir): ?>
+                    <?php if ($puedeEditar): ?>
                         <button type="button" onclick="editarActivo(<?= (int) $fisico['id'] ?>)"
                             class="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-eggshell text-denim text-[10px] font-black uppercase tracking-wider hover:bg-slate-200 transition-all">
                             <i class="fas fa-edit"></i> Editar
                         </button>
+                    <?php endif; ?>
+                    <?php if ($puedeTrasladar): ?>
                         <button type="button" onclick="trasladarActivo(<?= (int) $fisico['id'] ?>)"
                             class="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-amber-50 text-amber-700 text-[10px] font-black uppercase tracking-wider hover:bg-amber-100 transition-all">
                             <i class="fas fa-truck-moving"></i> Trasladar
+                        </button>
+                    <?php endif; ?>
+                    <?php if ($puedeRegistrarNovedad): ?>
+                        <button type="button" onclick="abrirModalNovedad(<?= (int) $fisico['id'] ?>)"
+                            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-sky-50 text-sky-700 text-[10px] font-black uppercase tracking-wider hover:bg-sky-100 transition-all">
+                            <i class="fas fa-triangle-exclamation"></i> Novedad
                         </button>
                     <?php endif; ?>
                     <?php if ($puedeEliminar): ?>
@@ -491,6 +519,7 @@ $iconosSubcategoria = [
 
 <?php include __DIR__ . '/Modals/ModalNuevoActivoFisico.php'; ?>
 <?php include __DIR__ . '/Modals/ModalActivoFisico.php'; ?>
+<?php include __DIR__ . '/Modals/ModalNovedadActivo.php'; ?>
 
 <!-- Modal de detalle del activo -->
 <div id="modalDetalleActivo" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-denim/30 backdrop-blur-sm p-4">
@@ -552,6 +581,10 @@ function seccionDetalle(titulo, contenido) {
 function verDetalleActivo(fisico) {
     const contenido = document.getElementById('detalle-activo-contenido');
 
+    const garantiaTexto = String(fisico.tiene_garantia) === '1'
+        ? (fisico.garantia_meses ? fisico.garantia_meses + ' meses · vence ' + (fisico.garantia_fin || '—') : 'Con garantía')
+        : 'Sin garantía';
+
     const datosGenerales = [
         filaDetalle('Código / Activo fijo', fisico.codigo),
         filaDetalle('Serial', fisico.serial),
@@ -562,6 +595,7 @@ function verDetalleActivo(fisico) {
         filaDetalle('Fecha de incorporación', fisico.fecha_incorporacion),
         filaDetalle('Valor unitario', fisico.valor_unitario ? '$' + Number(fisico.valor_unitario).toLocaleString('es-CO') : ''),
         filaDetalle('Vida útil (años)', fisico.vida_util_anos),
+        filaDetalle('Garantía', garantiaTexto),
         filaDetalle('Estado actual', fisico.estado_nombre),
     ].join('');
 
@@ -644,12 +678,56 @@ function verDetalleActivo(fisico) {
     let perifericos = '';
     if (Array.isArray(fisico.perifericos) && fisico.perifericos.length > 0) {
         perifericos = `
-            <div class="flex flex-wrap gap-2">
-                ${fisico.perifericos.map(function (periferico) {
-                    return `<span class="inline-flex items-center space-x-2 bg-cerulean/10 border border-cerulean/30 rounded-lg px-3 py-2">
-                        <span class="text-[10px] font-black text-denim">${escapeHtmlDetalle(periferico.nombre_activo)}</span>
-                        <span class="text-[9px] font-bold text-denim/50">${escapeHtmlDetalle(periferico.codigo || periferico.serial || '')}</span>
-                    </span>`;
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-eggshell/50">
+                        <tr>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Tipo</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Serial</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Modelo</th>
+                            <th scope="col" class="px-3 py-2 font-black text-denim/70 uppercase tracking-widest text-[9px]">Marca</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-denim/10">
+                        ${fisico.perifericos.map(function (periferico) {
+                            return `<tr>
+                                <td class="px-3 py-2 font-bold text-denim">${escapeHtmlDetalle(periferico.tipo || '—')}</td>
+                                <td class="px-3 py-2 font-bold text-denim">${escapeHtmlDetalle(periferico.serial || '—')}</td>
+                                <td class="px-3 py-2 font-bold text-denim">${escapeHtmlDetalle(periferico.modelo || '—')}</td>
+                                <td class="px-3 py-2 font-bold text-denim">${escapeHtmlDetalle(periferico.marca || '—')}</td>
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    let novedades = '';
+    if (Array.isArray(fisico.novedades) && fisico.novedades.length > 0) {
+        novedades = `
+            <div class="space-y-2">
+                ${fisico.novedades.map(function (novedad) {
+                    const requiere = String(novedad.requiere_revision) === '1';
+                    const revisada = String(novedad.revisada) === '1';
+                    let estado = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-[9px] font-black uppercase tracking-wider text-slate-600">No requiere revisión</span>';
+                    if (requiere && revisada) {
+                        estado = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-green-200 bg-green-50 text-[9px] font-black uppercase tracking-wider text-green-700"><i class="fas fa-check text-[8px]"></i> Revisada</span>';
+                    } else if (requiere) {
+                        estado = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-200 bg-amber-50 text-[9px] font-black uppercase tracking-wider text-amber-700"><i class="fas fa-clock text-[8px]"></i> Pendiente de revisión</span>';
+                    }
+                    const fecha = String(novedad.fecha_registro || '').slice(0, 16);
+                    const revisor = novedad.revisada_por
+                        ? ' · Revisó: ' + escapeHtmlDetalle(novedad.revisada_por)
+                        : '';
+                    return `<article class="bg-eggshell/30 border border-denim/10 rounded-xl p-4 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            ${estado}
+                            <span class="text-[9px] font-bold text-denim/45 uppercase tracking-wider">${escapeHtmlDetalle(fecha)}</span>
+                        </div>
+                        <p class="text-xs font-bold text-denim whitespace-pre-line">${escapeHtmlDetalle(novedad.descripcion)}</p>
+                        <p class="text-[9px] font-bold text-denim/50 uppercase tracking-wider">Registró: ${escapeHtmlDetalle(novedad.registrado_por || 'Usuario')}${revisor}</p>
+                    </article>`;
                 }).join('')}
             </div>
         `;
@@ -677,6 +755,7 @@ function verDetalleActivo(fisico) {
             ${seccionDetalle('Discos', discos)}
             ${seccionDetalle('Memorias', memorias)}
             ${seccionDetalle('Periféricos asociados', perifericos)}
+            ${seccionDetalle('Novedades', novedades)}
             ${foto}
         </div>
     `;

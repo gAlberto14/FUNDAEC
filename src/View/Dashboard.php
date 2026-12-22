@@ -43,7 +43,7 @@
             </div>
             <div class="ui-card ui-card-hover bg-white p-8 transition-all hover:-translate-y-1">
                 <div class="flex items-center justify-between mb-6">
-                    <div class="p-3.5 rounded-xl bg-blue-100 text-blue-300 border border-black/5">
+                    <div class="p-3.5 rounded-xl bg-blue-100 text-blue-700 border border-black/5">
                         <i class="fas fa-clock text-xl"></i>
                     </div>
                     <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">ocupados</span>

@@ -62,6 +62,67 @@ class Notificacion
     }
 
     /**
+     * Notifica a todos los administradores activos. Si no existe ninguno,
+     * conserva el comportamiento global para no perder la alerta.
+     *
+     * @return array<int,int>|int|false
+     */
+    public function crearParaAdministradores(
+        $tipo,
+        $titulo,
+        $descripcion,
+        $prioridad = 'media',
+        $referenciaId = null,
+        $referenciaTabla = null
+    ) {
+        try {
+            $stmt = $this->conn->prepare(
+                "SELECT u.usuario_cedula
+                 FROM usuarios u
+                 JOIN roles r ON r.rol_id = u.rol
+                 WHERE u.estado = 1
+                   AND UPPER(TRIM(r.rol_nombre)) = ?"
+            );
+            $stmt->execute([\App\Security\Permisos::ADMIN]);
+            $administradores = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        } catch (\Exception $e) {
+            error_log('Error al consultar administradores: ' . $e->getMessage());
+            $administradores = [];
+        }
+
+        if (empty($administradores)) {
+            return $this->crear(
+                $tipo,
+                $titulo,
+                $descripcion,
+                $prioridad,
+                $referenciaId,
+                $referenciaTabla,
+                null
+            );
+        }
+
+        $ids = [];
+        foreach ($administradores as $usuarioCedula) {
+            $id = $this->crear(
+                $tipo,
+                $titulo,
+                $descripcion,
+                $prioridad,
+                $referenciaId,
+                $referenciaTabla,
+                (int) $usuarioCedula
+            );
+            if ($id === false) {
+                return false;
+            }
+            $ids[] = (int) $id;
+        }
+
+        return $ids;
+    }
+
+    /**
      * Destinatarios por modulo. NULL = notificacion global.
      */
     private function determinarDestinatarios($modulo)
@@ -122,16 +183,11 @@ class Notificacion
     }
 
     /**
-     * Obtener notificaciones segun rol y usuario.
+     * Condiciones comunes de visibilidad por rol/usuario y filtro de bandeja.
      */
-    public function obtenerTodas($filtro = 'all', $limite = 50, $usuarioCedula = null, $rol = null)
+    private function condicionesListado($filtro, $usuarioCedula, $rol, array &$params): string
     {
-        $sql = "SELECT n.*, t.nombre_tipo
-                FROM notificacion n
-                JOIN tipo_notificacion t ON n.tipo_notificacion = t.id
-                WHERE n.eliminada = 0";
-
-        $params = [];
+        $sql = '';
 
         if ($usuarioCedula && $rol) {
             $rol = \App\Security\Permisos::normalizarRol((string) $rol);
@@ -175,6 +231,9 @@ class Notificacion
             case 'unread':
                 $sql .= " AND n.leida = 0";
                 break;
+            case 'read':
+                $sql .= " AND n.leida = 1";
+                break;
             case 'alerts':
                 $sql .= " AND n.prioridad = 'alta'";
                 break;
@@ -186,8 +245,24 @@ class Notificacion
                 break;
         }
 
-        $sql .= " ORDER BY n.fecha_creacion DESC LIMIT ?";
-        $params[] = (int) $limite;
+        return $sql;
+    }
+
+    /**
+     * Obtener notificaciones segun rol y usuario.
+     */
+    public function obtenerTodas($filtro = 'all', $limite = 50, $usuarioCedula = null, $rol = null, $offset = 0)
+    {
+        $sql = "SELECT n.*, t.nombre_tipo
+                FROM notificacion n
+                JOIN tipo_notificacion t ON n.tipo_notificacion = t.id
+                WHERE n.eliminada = 0";
+
+        $params = [];
+        $sql .= $this->condicionesListado($filtro, $usuarioCedula, $rol, $params);
+        $sql .= " ORDER BY n.fecha_creacion DESC, n.id_notificacion DESC LIMIT ? OFFSET ?";
+        $params[] = max(1, (int) $limite);
+        $params[] = max(0, (int) $offset);
 
         $stmt = $this->conn->prepare($sql);
         foreach ($params as $i => $param) {
@@ -197,6 +272,23 @@ class Notificacion
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Total de notificaciones visibles con el rol y filtro indicados.
+     */
+    public function contarTodas($filtro = 'all', $usuarioCedula = null, $rol = null)
+    {
+        $sql = "SELECT COUNT(*)
+                FROM notificacion n
+                JOIN tipo_notificacion t ON n.tipo_notificacion = t.id
+                WHERE n.eliminada = 0";
+        $params = [];
+        $sql .= $this->condicionesListado($filtro, $usuarioCedula, $rol, $params);
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
     }
 
     public function contarNoLeidas($usuarioCedula = null, $rol = null)

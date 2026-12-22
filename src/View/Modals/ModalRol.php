@@ -29,18 +29,10 @@
                     <i class="fas fa-shield-alt mr-2"></i>Permisos del Sistema
                 </label>
                 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <?php foreach($listaPermisos as $p): ?>
-                        <label class="group flex items-center justify-between p-4 bg-eggshell/40 hover:bg-white border border-transparent hover:border-denim/10 rounded-2xl cursor-pointer transition-all shadow-sm">
-                            <span class="text-xs font-bold text-denim/70 group-hover:text-denim"><?= htmlspecialchars($p['nombre_permiso']) ?></span>
-                            <div class="relative inline-block w-5 h-5">
-                                <input type="checkbox" name="permisos[]" value="<?= $p['id'] ?>" 
-                                       class="peer appearance-none w-5 h-5 border-2 border-denim/10 rounded-md checked:bg-denim checked:border-denim transition-all">
-                                <i class="fas fa-check absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] text-white opacity-0 peer-checked:opacity-100 pointer-events-none"></i>
-                            </div>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
+                <?php
+                $claseCheckPermiso = '';
+                include __DIR__ . '/_MatrizPermisosRol.php';
+                ?>
             </div>
 
             <!--  Tipos de Notificaciones -->

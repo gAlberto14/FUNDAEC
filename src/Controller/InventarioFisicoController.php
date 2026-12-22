@@ -107,14 +107,38 @@ class InventarioFisicoController
         }
 
         $perifericosPorActivo = [];
-        $sqlPerifericos = "SELECT ap.id_activo, ap.id_periferico, f.nombre_activo, f.codigo, f.serial,
-                                  c.nombre_categoria
+        $sqlPerifericos = "SELECT ap.id AS id_enlace,
+                                  ap.id_activo,
+                                  ap.id_periferico,
+                                  COALESCE(ap.tipo, f.nombre_activo, 'Periférico') AS tipo,
+                                  COALESCE(ap.serial, f.serial) AS serial,
+                                  COALESCE(ap.modelo, f.modelo) AS modelo,
+                                  COALESCE(ap.marca, m.mar_nombre) AS marca,
+                                  ap.fecha_registro
                            FROM activo_perifericos ap
-                           JOIN inventario_fisico f ON ap.id_periferico = f.id
-                           LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
-                           ORDER BY ap.id_activo, f.nombre_activo";
+                           LEFT JOIN inventario_fisico f ON ap.id_periferico = f.id
+                           LEFT JOIN marca m ON f.marca = m.mar_id
+                           WHERE ap.desvinculado_en IS NULL
+                           ORDER BY ap.id_activo, ap.id";
         foreach ($db->query($sqlPerifericos)->fetchAll(PDO::FETCH_ASSOC) as $periferico) {
             $perifericosPorActivo[$periferico['id_activo']][] = $periferico;
+        }
+
+        $novedadesPorActivo = [];
+        $sqlNovedades = "SELECT n.id_novedad, n.id_activo, n.descripcion, n.requiere_revision,
+                                n.revisada, n.fecha_registro, n.fecha_revision,
+                                TRIM(CONCAT(COALESCE(u.primer_nombre, ''), ' ', COALESCE(u.primer_apellido, ''))) AS registrado_por,
+                                CASE
+                                    WHEN ur.usuario_cedula IS NOT NULL
+                                    THEN TRIM(CONCAT(COALESCE(ur.primer_nombre, ''), ' ', COALESCE(ur.primer_apellido, '')))
+                                    ELSE NULL
+                                END AS revisada_por
+                         FROM novedades_inventario n
+                         LEFT JOIN usuarios u ON u.usuario_cedula = n.registrado_por
+                         LEFT JOIN usuarios ur ON ur.usuario_cedula = n.revisada_por
+                         ORDER BY n.id_activo, n.fecha_registro DESC, n.id_novedad DESC";
+        foreach ($db->query($sqlNovedades)->fetchAll(PDO::FETCH_ASSOC) as $novedad) {
+            $novedadesPorActivo[$novedad['id_activo']][] = $novedad;
         }
 
         $atributosPorActivo = [];
@@ -177,6 +201,7 @@ class InventarioFisicoController
             $fisico['discos'] = $discosPorActivo[$fisico['id']] ?? [];
             $fisico['memorias'] = $memoriasPorActivo[$fisico['id']] ?? [];
             $fisico['perifericos'] = $perifericosPorActivo[$fisico['id']] ?? [];
+            $fisico['novedades'] = $novedadesPorActivo[$fisico['id']] ?? [];
             $fisico['atributos'] = array_values($atributosPorActivo[$fisico['id']] ?? []);
         }
         unset($fisico);
@@ -215,8 +240,12 @@ class InventarioFisicoController
         $categoriasFiltro = $db->query("SELECT id_categoria, nombre_categoria FROM categorias_equipos ORDER BY nombre_categoria")->fetchAll(PDO::FETCH_ASSOC);
 
         $rolActual = (string) ($_SESSION['user_role'] ?? '');
-        $puedeEscribir = \App\Security\Permisos::puedeEscribir($rolActual);
-        $puedeEliminar = \App\Security\Permisos::puedeEliminarActivos($rolActual);
+        $puedeCrear = \App\Security\Permisos::puede('inventario_fisico.crear', $rolActual);
+        $puedeEditar = \App\Security\Permisos::puede('inventario_fisico.editar', $rolActual);
+        $puedeEliminar = \App\Security\Permisos::puede('inventario_fisico.eliminar', $rolActual);
+        $puedeRegistrarNovedad = \App\Security\Permisos::puede('inventario_fisico.registrar_novedad', $rolActual);
+        $puedeTrasladar = \App\Security\Permisos::puede('traslados.registrar', $rolActual);
+        $puedeEscribir = $puedeCrear || $puedeEditar;
 
         $currentView = 'inventarios';
 
@@ -422,6 +451,11 @@ class InventarioFisicoController
             $stmtInventario->execute([$nombreActivo]);
             $idInventario = (int)$db->lastInsertId();
 
+            [$tieneGarantia, $garantiaMeses, $garantiaFin] = $this->datosGarantia(
+                $_POST,
+                (string) $_POST['fecha_incorporacion']
+            );
+
             // 2. Datos comunes del activo.
             $datos = [
                 'nombre_activo' => $nombreActivo,
@@ -439,6 +473,9 @@ class InventarioFisicoController
                 'codigo' => $codigo,
                 'iva' => 19,
                 'vida_util_anos' => !empty($_POST['vida_util_anos']) ? (int)$_POST['vida_util_anos'] : 5,
+                'tiene_garantia' => $tieneGarantia,
+                'garantia_meses' => $garantiaMeses,
+                'garantia_fin' => $garantiaFin,
                 'id_sede' => $idSede,
                 'id_municipio' => $idMunicipio,
                 'id_piso' => $idPiso,
@@ -603,12 +640,14 @@ class InventarioFisicoController
             }
 
             $serial = trim((string) ($_POST['serial'] ?? ''));
-            $generarSerial = !empty($_POST['generar_serial']);
+            $serialActual = trim((string) ($activo['serial'] ?? ''));
+            // Solo se permite generar serial automatico cuando el activo no tiene uno.
+            $generarSerial = !empty($_POST['generar_serial']) && $serialActual === '';
             if ($generarSerial) {
                 $serial = $this->generarSerialAutomatico($db, true);
                 $_POST['serial'] = $serial;
             } elseif ($serial === '') {
-                $serial = trim((string) ($activo['serial'] ?? ''));
+                $serial = $serialActual;
                 if ($serial === '') {
                     $serial = $this->generarSerialAutomatico($db, true);
                     $_POST['serial'] = $serial;
@@ -667,12 +706,20 @@ class InventarioFisicoController
                 throw new \InvalidArgumentException('El motivo no puede superar 255 caracteres.');
             }
 
+            [$tieneGarantia, $garantiaMeses, $garantiaFin] = $this->datosGarantia(
+                $_POST,
+                (string) ($activo['fecha_incorporacion'] ?? '')
+            );
+
             $foto = $this->guardarFoto();
             $sets = [
                 'nombre_activo = :nombre',
                 'serial = :serial',
                 'valor_unitario = :valor',
                 'vida_util_anos = :vida',
+                'tiene_garantia = :tiene_garantia',
+                'garantia_meses = :garantia_meses',
+                'garantia_fin = :garantia_fin',
                 'estado = :estado',
                 'observaciones = :observaciones',
             ];
@@ -681,6 +728,9 @@ class InventarioFisicoController
                 ':serial' => $serial,
                 ':valor' => $valorRaw === '' ? null : $valorRaw,
                 ':vida' => $vidaUtil,
+                ':tiene_garantia' => $tieneGarantia,
+                ':garantia_meses' => $garantiaMeses,
+                ':garantia_fin' => $garantiaFin,
                 ':estado' => $estado,
                 ':observaciones' => trim((string) ($_POST['observaciones'] ?? '')) ?: null,
                 ':id' => $idActivo,
@@ -726,6 +776,14 @@ class InventarioFisicoController
                 $this->guardarAtributos($db, $idActivo, $subcategoria, $_POST);
             }
 
+            $this->desvincularPerifericos(
+                $db,
+                $idActivo,
+                $_POST['perifericos_eliminar'] ?? [],
+                $_POST['perifericos_motivo'] ?? []
+            );
+            $this->guardarPerifericos($db, $idActivo, $_POST['perifericos'] ?? []);
+
             if ($cambioEstado) {
                 $db->prepare('INSERT INTO historial_inventario (id_inventario, accion, observacion) VALUES (?, ?, ?)')
                     ->execute([$idActivo, 'Cambio de estado', mb_substr($motivo, 0, 255)]);
@@ -746,6 +804,145 @@ class InventarioFisicoController
             $mensaje = $e instanceof \InvalidArgumentException
                 ? $e->getMessage()
                 : 'No fue posible actualizar el activo.';
+            if (!($e instanceof \InvalidArgumentException)) {
+                error_log('[INVENTARIO] ' . $e->getMessage());
+            }
+            header('Location: /inventario/fisico?error=' . urlencode($mensaje));
+        }
+        exit;
+    }
+
+    /**
+     * Registra una novedad sobre un activo fisico. Si requiere revision,
+     * genera una alerta critica persistente para los administradores.
+     */
+    public function registrarNovedad()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: /inventario/fisico');
+            exit;
+        }
+
+        $db = (new Database())->getConnection();
+
+        try {
+            $db->beginTransaction();
+
+            $idActivo = (int) ($_POST['id_activo'] ?? 0);
+            $descripcion = trim((string) ($_POST['descripcion'] ?? ''));
+            $requiereRevision = ((string) ($_POST['requiere_revision'] ?? '0')) === '1' ? 1 : 0;
+
+            if ($idActivo <= 0) {
+                throw new \InvalidArgumentException('Activo inválido.');
+            }
+            if ($descripcion === '') {
+                throw new \InvalidArgumentException('La descripción de la novedad es obligatoria.');
+            }
+            if (mb_strlen($descripcion) > 1000) {
+                throw new \InvalidArgumentException('La descripción de la novedad no puede superar 1000 caracteres.');
+            }
+
+            $stmtActivo = $db->prepare(
+                'SELECT f.id, f.nombre_activo, f.codigo, f.serial
+                 FROM inventario_fisico f
+                 JOIN inventario i ON i.id_inventario = f.id_inventario
+                 WHERE f.id = ? AND i.activo = 1 AND i.tipo_inventario = 1
+                 FOR UPDATE'
+            );
+            $stmtActivo->execute([$idActivo]);
+            $activo = $stmtActivo->fetch(PDO::FETCH_ASSOC);
+            if (!$activo) {
+                throw new \InvalidArgumentException('El activo no existe.');
+            }
+
+            $usuarioId = (int) ($_SESSION['user_id'] ?? 0);
+            if ($usuarioId <= 0) {
+                throw new \InvalidArgumentException('La sesión no está activa.');
+            }
+
+            $db->prepare(
+                'INSERT INTO novedades_inventario
+                    (id_activo, descripcion, requiere_revision, registrado_por, fecha_registro)
+                 VALUES (?, ?, ?, ?, NOW())'
+            )->execute([$idActivo, $descripcion, $requiereRevision, $usuarioId]);
+            $idNovedad = (int) $db->lastInsertId();
+
+            $observacionHistorial = ($requiereRevision === 1 ? 'Requiere revisión. ' : '') . $descripcion;
+            $db->prepare(
+                'INSERT INTO historial_inventario (id_inventario, accion, observacion)
+                 VALUES (?, ?, ?)'
+            )->execute([
+                $idActivo,
+                'Novedad registrada',
+                mb_substr($observacionHistorial, 0, 255),
+            ]);
+
+            $stmtUsuario = $db->prepare(
+                "SELECT TRIM(CONCAT(primer_nombre, ' ', COALESCE(primer_apellido, '')))
+                 FROM usuarios
+                 WHERE usuario_cedula = ?"
+            );
+            $stmtUsuario->execute([$usuarioId]);
+            $nombreUsuario = trim((string) $stmtUsuario->fetchColumn());
+            if ($nombreUsuario === '') {
+                $nombreUsuario = 'Usuario #' . $usuarioId;
+            }
+
+            $nombreActivo = (string) $activo['nombre_activo'];
+            $codigoActivo = trim((string) ($activo['codigo'] ?? ''));
+            $serialActivo = trim((string) ($activo['serial'] ?? ''));
+            $referenciaActivo = $nombreActivo . ($codigoActivo !== '' ? " ({$codigoActivo})" : '');
+            if ($serialActivo !== '') {
+                $referenciaActivo .= " SN: {$serialActivo}";
+            }
+
+            if ($requiereRevision === 1) {
+                $titulo = 'Novedad requiere revisión: ' . $nombreActivo
+                    . ($codigoActivo !== '' ? " ({$codigoActivo})" : '');
+                $descripcionNotif = "Se registró una novedad que requiere revisión en el activo {$referenciaActivo}. "
+                    . "Registrada por: {$nombreUsuario}. Descripción: {$descripcion}";
+                $prioridad = 'alta';
+            } else {
+                $titulo = 'Novedad registrada: ' . $nombreActivo
+                    . ($codigoActivo !== '' ? " ({$codigoActivo})" : '');
+                $descripcionNotif = "Se registró una novedad en el activo {$referenciaActivo}. "
+                    . "Registrada por: {$nombreUsuario}. Descripción: {$descripcion}";
+                $prioridad = 'media';
+            }
+
+            $notificacion = new \App\Models\Notificacion($db);
+            $resultadoNotificacion = $notificacion->crearParaAdministradores(
+                'alerta',
+                mb_substr($titulo, 0, 255),
+                $descripcionNotif,
+                $prioridad,
+                $idNovedad,
+                'novedad'
+            );
+            if ($resultadoNotificacion === false) {
+                throw new \RuntimeException('No fue posible notificar a los administradores.');
+            }
+
+            (new \App\Models\Auditoria($db))->crear(
+                'CREAR',
+                mb_substr(
+                    "Novedad registrada en {$nombreActivo} ({$codigoActivo}) - ID activo: {$idActivo}"
+                        . ($requiereRevision === 1 ? ' [Requiere revisión]' : ''),
+                    0,
+                    255
+                ),
+                'INVENTARIO_FISICO'
+            );
+
+            $db->commit();
+            header('Location: /inventario/fisico?msg=' . ($requiereRevision === 1 ? 'novedad_revision' : 'novedad'));
+        } catch (\Exception $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $mensaje = $e instanceof \InvalidArgumentException
+                ? $e->getMessage()
+                : 'No fue posible registrar la novedad.';
             if (!($e instanceof \InvalidArgumentException)) {
                 error_log('[INVENTARIO] ' . $e->getMessage());
             }
@@ -782,12 +979,12 @@ class InventarioFisicoController
                 throw new \InvalidArgumentException('El activo no existe.');
             }
 
-            foreach (['prestamo' => 'id_activo_fisico', 'alquiler' => 'activo', 'traslados' => 'id_activo'] as $tabla => $columna) {
+            foreach (['prestamo' => 'id_activo_fisico', 'alquiler' => 'activo', 'traslados' => 'id_activo', 'novedades_inventario' => 'id_activo'] as $tabla => $columna) {
                 $stmt = $db->prepare("SELECT COUNT(*) FROM `{$tabla}` WHERE `{$columna}` = ?");
                 $stmt->execute([$idActivo]);
                 if ((int) $stmt->fetchColumn() > 0) {
                     throw new \InvalidArgumentException(
-                        'No se puede eliminar: el activo tiene préstamos, alquileres o traslados registrados. '
+                        'No se puede eliminar: el activo tiene préstamos, alquileres, traslados o novedades registradas. '
                         . 'Cámbiele el estado a "Dado de baja" para conservar el historial.'
                     );
                 }
@@ -826,53 +1023,6 @@ class InventarioFisicoController
             }
             header('Location: /inventario/fisico?error=' . urlencode($mensaje));
         }
-        exit;
-    }
-
-    /**
-     * Buscador de perifericos existentes para asociarlos a un computador.
-     */
-    public function buscarPerifericos()
-    {
-        header('Content-Type: application/json; charset=UTF-8');
-
-        $termino = trim((string)($_GET['q'] ?? ''));
-        if (mb_strlen($termino) < 2) {
-            echo json_encode([]);
-            exit;
-        }
-
-        $db = (new Database())->getConnection();
-        $sql = "SELECT f.id, f.nombre_activo, f.codigo, f.serial,
-                       c.nombre_categoria, m.mar_nombre
-                FROM inventario_fisico f
-                JOIN inventario i ON f.id_inventario = i.id_inventario
-                LEFT JOIN categorias_equipos c ON f.id_categoria = c.id_categoria
-                LEFT JOIN marca m ON f.marca = m.mar_id
-                WHERE i.activo = 1
-                  AND NOT EXISTS (
-                      SELECT 1 FROM activo_perifericos ap
-                      WHERE ap.id_periferico = f.id
-                  )
-                  AND (
-                      f.nombre_activo LIKE :t1
-                      OR f.codigo LIKE :t2
-                      OR f.serial LIKE :t3
-                      OR m.mar_nombre LIKE :t4
-                  )
-                ORDER BY f.nombre_activo
-                LIMIT 10";
-
-        $stmt = $db->prepare($sql);
-        $like = '%' . $termino . '%';
-        $stmt->execute([
-            ':t1' => $like,
-            ':t2' => $like,
-            ':t3' => $like,
-            ':t4' => $like,
-        ]);
-
-        echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -930,6 +1080,39 @@ class InventarioFisicoController
         }));
 
         return $valores ? json_encode($valores, JSON_UNESCAPED_UNICODE) : null;
+    }
+
+    /**
+     * Valida la garantia general y calcula su fecha de vencimiento desde la
+     * fecha de incorporacion del activo.
+     *
+     * @return array{0:int,1:?int,2:?string}
+     */
+    private function datosGarantia(array $post, string $fechaIncorporacion): array
+    {
+        $tiene = ((string) ($post['tiene_garantia'] ?? '0')) === '1';
+        if (!$tiene) {
+            return [0, null, null];
+        }
+
+        $mesesRaw = trim((string) ($post['garantia_meses'] ?? ''));
+        if ($mesesRaw === '' || !ctype_digit($mesesRaw)) {
+            throw new \InvalidArgumentException('Debes indicar la duración de la garantía en meses.');
+        }
+
+        $meses = (int) $mesesRaw;
+        if ($meses < 1 || $meses > 240) {
+            throw new \InvalidArgumentException('La garantía debe tener entre 1 y 240 meses de duración.');
+        }
+
+        $fecha = \DateTimeImmutable::createFromFormat('!Y-m-d', $fechaIncorporacion);
+        if (!$fecha || $fecha->format('Y-m-d') !== $fechaIncorporacion) {
+            throw new \InvalidArgumentException('La fecha de incorporación no es válida para calcular la garantía.');
+        }
+
+        $fin = $fecha->modify('+' . $meses . ' months');
+
+        return [1, $meses, $fin->format('Y-m-d')];
     }
 
     private function formatearDimensiones(array $datos): ?string
@@ -1186,20 +1369,159 @@ class InventarioFisicoController
         }
     }
 
+    /**
+     * Registra perifericos directos (tipo, serial, modelo y marca) asociados
+     * a un activo fisico.
+     */
     private function guardarPerifericos(PDO $db, int $idActivo, array $perifericos): void
     {
-        $stmt = $db->prepare("INSERT IGNORE INTO activo_perifericos (id_activo, id_periferico) VALUES (?, ?)");
+        $filas = $this->normalizarPerifericos($perifericos);
+        if ($filas === []) {
+            return;
+        }
 
-        foreach (array_unique(array_map('intval', $perifericos)) as $idPeriferico) {
-            if ($idPeriferico <= 0 || $idPeriferico === $idActivo) {
+        $stmt = $db->prepare("INSERT INTO activo_perifericos
+                                (id_activo, id_periferico, tipo, serial, modelo, marca, fecha_registro)
+                              VALUES (?, NULL, ?, ?, ?, ?, NOW())");
+
+        foreach ($filas as $fila) {
+            $stmt->execute([
+                $idActivo,
+                $fila['tipo'],
+                $fila['serial'],
+                $fila['modelo'],
+                $fila['marca'],
+            ]);
+        }
+    }
+
+    /**
+     * Valida las filas de perifericos enviadas por el formulario.
+     *
+     * @return array<int, array{tipo:string,serial:?string,modelo:?string,marca:?string}>
+     */
+    private function normalizarPerifericos(array $perifericos): array
+    {
+        $filas = [];
+
+        foreach ($perifericos as $periferico) {
+            if (!is_array($periferico)) {
                 continue;
             }
 
-            $stmt->execute([$idActivo, $idPeriferico]);
+            $tipo = trim((string) ($periferico['tipo'] ?? ''));
+            $serial = trim((string) ($periferico['serial'] ?? ''));
+            $modelo = trim((string) ($periferico['modelo'] ?? ''));
+            $marca = trim((string) ($periferico['marca'] ?? ''));
 
-            if ($stmt->rowCount() === 0) {
-                throw new \RuntimeException('El periférico ya está asociado a otro computador.');
+            if ($tipo === '' && $serial === '' && $modelo === '' && $marca === '') {
+                continue;
             }
+
+            if ($tipo === '') {
+                throw new \InvalidArgumentException('El tipo del periférico es obligatorio.');
+            }
+            if (mb_strlen($tipo) > 100) {
+                throw new \InvalidArgumentException('El tipo del periférico no puede superar 100 caracteres.');
+            }
+            if (mb_strlen($serial) > 100) {
+                throw new \InvalidArgumentException('El serial del periférico no puede superar 100 caracteres.');
+            }
+            if (mb_strlen($modelo) > 150) {
+                throw new \InvalidArgumentException('El modelo del periférico no puede superar 150 caracteres.');
+            }
+            if (mb_strlen($marca) > 100) {
+                throw new \InvalidArgumentException('La marca del periférico no puede superar 100 caracteres.');
+            }
+
+            $filas[] = [
+                'tipo' => $tipo,
+                'serial' => $serial !== '' ? $serial : null,
+                'modelo' => $modelo !== '' ? $modelo : null,
+                'marca' => $marca !== '' ? $marca : null,
+            ];
+        }
+
+        return $filas;
+    }
+
+    /**
+     * Desvincula perifericos existentes conservando el registro, la fecha y
+     * el motivo obligatorio en el historial del activo.
+     */
+    private function desvincularPerifericos(PDO $db, int $idActivo, array $ids, array $motivos): void
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $ids),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        if ($ids === []) {
+            return;
+        }
+
+        $stmtPeriferico = $db->prepare(
+            "SELECT ap.id, ap.tipo, ap.serial, ap.modelo, ap.marca,
+                    f.nombre_activo, f.codigo
+             FROM activo_perifericos ap
+             LEFT JOIN inventario_fisico f ON ap.id_periferico = f.id
+             WHERE ap.id = ? AND ap.id_activo = ? AND ap.desvinculado_en IS NULL"
+        );
+        $stmtActualizar = $db->prepare(
+            "UPDATE activo_perifericos
+             SET desvinculado_en = NOW(), motivo_desvinculacion = ?
+             WHERE id = ?"
+        );
+        $stmtHistorial = $db->prepare(
+            "INSERT INTO historial_inventario (id_inventario, accion, observacion)
+             VALUES (?, ?, ?)"
+        );
+
+        foreach ($ids as $idEnlace) {
+            $motivoRaw = $motivos[$idEnlace] ?? $motivos[(string) $idEnlace] ?? '';
+            $motivo = is_scalar($motivoRaw) ? trim((string) $motivoRaw) : '';
+
+            if ($motivo === '') {
+                throw new \InvalidArgumentException(
+                    'El motivo es obligatorio para desvincular un periférico.'
+                );
+            }
+            if (mb_strlen($motivo) > 255) {
+                throw new \InvalidArgumentException(
+                    'El motivo de desvinculación no puede superar 255 caracteres.'
+                );
+            }
+
+            $stmtPeriferico->execute([$idEnlace, $idActivo]);
+            $periferico = $stmtPeriferico->fetch(PDO::FETCH_ASSOC);
+            if (!$periferico) {
+                throw new \InvalidArgumentException(
+                    'El periférico no pertenece al activo o ya fue desvinculado.'
+                );
+            }
+
+            $stmtActualizar->execute([$motivo, $idEnlace]);
+
+            $nombre = trim((string) ($periferico['tipo'] ?? ''));
+            if ($nombre === '') {
+                $nombre = trim((string) ($periferico['nombre_activo'] ?? 'Periférico'));
+            }
+            $identificador = trim((string) ($periferico['serial'] ?? ''));
+            if ($identificador === '') {
+                $identificador = trim((string) ($periferico['codigo'] ?? ''));
+            }
+
+            $detalle = 'Periférico desvinculado: ' . $nombre;
+            if ($identificador !== '') {
+                $detalle .= ' (' . $identificador . ')';
+            }
+            $detalle .= '. Motivo: ' . $motivo;
+
+            $stmtHistorial->execute([
+                $idActivo,
+                'Desvinculación de periférico',
+                mb_substr($detalle, 0, 255),
+            ]);
         }
     }
 

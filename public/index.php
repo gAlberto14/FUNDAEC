@@ -471,6 +471,11 @@ elseif ($route === '/inventario/fisico/actualizar') {
     $controller->actualizarActivoFisico();
     exit;
 }
+elseif ($route === '/inventario/fisico/novedad') {
+    $controller = new \App\Controller\InventarioFisicoController();
+    $controller->registrarNovedad();
+    exit;
+}
 elseif ($route === '/inventario/fisico/eliminar') {
     $controller = new \App\Controller\InventarioFisicoController();
     $controller->eliminarActivoFisico();
@@ -496,16 +501,12 @@ elseif ($route === '/auditoria/exportar') {
     $controller->exportar();
     exit;
 }
-elseif ($route === '/inventario/fisico/buscar-perifericos') {
-    $controller = new \App\Controller\InventarioFisicoController();
-    $controller->buscarPerifericos();
-    exit;
-}
 elseif ($route === '/inventario/fisico/siguiente-serial') {
     $controller = new \App\Controller\InventarioFisicoController();
     $controller->obtenerSiguienteSerial();
     exit;
 }
+
 else if($route === '/inventario/digital/guardar') {
     $controller = new \App\Controller\InventarioDigitalController();
     $controller->guardarActivoDigital();
@@ -581,6 +582,11 @@ elseif ($route === '/notificaciones/eliminar') {
 elseif ($route === '/notificaciones/checkVencimientos') {
     $controller = new \App\Controller\NotificacionController();
     $controller->checkVencimientos();
+    exit;
+}
+elseif ($route === '/notificaciones/detalle') {
+    $controller = new \App\Controller\NotificacionController();
+    $controller->detalleReferencia();
     exit;
 }
 elseif ($route === '/reportes/exportar') {

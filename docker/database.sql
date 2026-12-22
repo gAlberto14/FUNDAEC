@@ -28,6 +28,7 @@ DROP TABLE IF EXISTS `pqrs`;
 DROP TABLE IF EXISTS `permisos`;
 DROP TABLE IF EXISTS `operacion_calendario`;
 DROP TABLE IF EXISTS `notificacion`;
+DROP TABLE IF EXISTS `novedades_inventario`;
 DROP TABLE IF EXISTS `tipo_notificacion`;
 DROP TABLE IF EXISTS `inventario_digital`;
 DROP TABLE IF EXISTS `tipo_servicio`;
@@ -237,6 +238,9 @@ CREATE TABLE `inventario_fisico` (
   `codigo` varchar(100) DEFAULT NULL,
   `iva` int DEFAULT NULL,
   `vida_util_anos` int DEFAULT NULL,
+  `tiene_garantia` tinyint(1) NOT NULL DEFAULT '0',
+  `garantia_meses` int DEFAULT NULL,
+  `garantia_fin` date DEFAULT NULL,
   `id_sede` int DEFAULT NULL,
   `id_municipio` int DEFAULT NULL,
   `id_piso` int DEFAULT NULL,
@@ -281,6 +285,7 @@ CREATE TABLE `inventario_fisico` (
   KEY `idx_inventario_piso` (`id_piso`),
   KEY `idx_inventario_area` (`id_area`),
   KEY `idx_inventario_zona` (`id_zona`),
+  KEY `idx_inventario_garantia_fin` (`garantia_fin`),
   KEY `inventario_fisico_marca_FK` (`marca`),
   KEY `idx_inventario_modelo` (`id_modelo`),
   KEY `inventario_fisico_inventario_FK` (`id_inventario`),
@@ -353,9 +358,19 @@ CREATE TABLE `activo_memorias` (
 CREATE TABLE `activo_perifericos` (
   `id` int NOT NULL AUTO_INCREMENT,
   `id_activo` int NOT NULL,
-  `id_periferico` int NOT NULL,
+  `id_periferico` int DEFAULT NULL,
+  `tipo` varchar(100) DEFAULT NULL,
+  `serial` varchar(100) DEFAULT NULL,
+  `modelo` varchar(150) DEFAULT NULL,
+  `marca` varchar(100) DEFAULT NULL,
+  `fecha_registro` datetime DEFAULT NULL,
+  `desvinculado_en` datetime DEFAULT NULL,
+  `motivo_desvinculacion` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_activo_periferico` (`id_activo`, `id_periferico`),
+  UNIQUE KEY `uq_periferico_unico` (`id_periferico`),
+  KEY `idx_perifericos_activo` (`id_activo`),
+  KEY `idx_perifericos_desvinculado` (`desvinculado_en`),
   KEY `activo_perifericos_periferico_FK` (`id_periferico`),
   CONSTRAINT `activo_perifericos_activo_FK` FOREIGN KEY (`id_activo`) REFERENCES `inventario_fisico` (`id`) ON DELETE CASCADE,
   CONSTRAINT `activo_perifericos_periferico_FK` FOREIGN KEY (`id_periferico`) REFERENCES `inventario_fisico` (`id`) ON DELETE CASCADE
@@ -459,6 +474,29 @@ CREATE TABLE `usuarios` (
   KEY `usuarios_sedes_FK` (`sede`),
   CONSTRAINT `usuarios_roles_FK` FOREIGN KEY (`rol`) REFERENCES `roles` (`rol_id`),
   CONSTRAINT `usuarios_sedes_FK` FOREIGN KEY (`sede`) REFERENCES `sedes` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for table `novedades_inventario`
+--
+
+CREATE TABLE `novedades_inventario` (
+  `id_novedad` int NOT NULL AUTO_INCREMENT,
+  `id_activo` int NOT NULL,
+  `descripcion` text NOT NULL,
+  `requiere_revision` tinyint(1) NOT NULL DEFAULT '0',
+  `revisada` tinyint(1) NOT NULL DEFAULT '0',
+  `registrado_por` int NOT NULL,
+  `fecha_registro` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `revisada_por` int DEFAULT NULL,
+  `fecha_revision` datetime DEFAULT NULL,
+  PRIMARY KEY (`id_novedad`),
+  KEY `idx_novedad_activo` (`id_activo`),
+  KEY `idx_novedad_revision` (`requiere_revision`, `revisada`),
+  KEY `idx_novedad_usuario` (`registrado_por`),
+  KEY `idx_novedad_revisor` (`revisada_por`),
+  CONSTRAINT `novedades_inventario_activo_FK` FOREIGN KEY (`id_activo`) REFERENCES `inventario_fisico` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `novedades_inventario_usuario_FK` FOREIGN KEY (`registrado_por`) REFERENCES `usuarios` (`usuario_cedula`),
+  CONSTRAINT `novedades_inventario_revisor_FK` FOREIGN KEY (`revisada_por`) REFERENCES `usuarios` (`usuario_cedula`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table structure for table `intentos_login`
@@ -640,9 +678,17 @@ CREATE TABLE `operacion_calendario` (
 
 CREATE TABLE `permisos` (
   `id` int NOT NULL AUTO_INCREMENT,
+  `clave` varchar(100) DEFAULT NULL,
+  `modulo` varchar(120) DEFAULT NULL,
+  `accion` varchar(60) DEFAULT NULL,
   `nombre_permiso` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `descripcion` varchar(255) DEFAULT NULL,
+  `orden` int NOT NULL DEFAULT '0',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_permisos_clave` (`clave`),
+  KEY `idx_permisos_modulo` (`modulo`,`orden`)
+) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table structure for table `pqrs`
 --
@@ -776,7 +822,46 @@ INSERT INTO `tipo_notificacion` VALUES (1,'alerta'),(2,'prestamo'),(3,'sistema')
 --
 INSERT INTO `notificacion` (`id_notificacion`, `tipo_notificacion`, `titulo`, `descripcion`, `referencia_id`, `referencia_tabla`, `prioridad`, `leida`, `eliminada`, `fecha_creacion`, `usuario_destino`) VALUES (1,2,'Nuevo Prestamo Registrado','Activo Asus Vivobook pro 14 (FD-EQ-002) asignado a Miguel Cuellar hasta el 2026-03-03',3,'prestamo','media',0,0,'2026-03-01 07:42:18',NULL),(2,2,'Nuevo Prestamo Registrado','Activo Router Principal (INV-004) asignado a Emmir Angel hasta el 2026-03-05',4,'prestamo','media',0,0,'2026-03-01 14:58:15',NULL),(3,2,'Nuevo Prestamo Registrado','Activo Lector biometrico HilkVision (SN: SNK-23-47) asignado a Miguel Cuellar hasta el 2026-03-12',5,'prestamo','media',1,0,'2026-03-03 19:25:48',NULL),(4,4,'Nueva Cotizacion Generada','Cotizacion para 2 unidades - Cliente: BWT',6,'alquiler','media',0,0,'2026-03-03 19:51:15',NULL),(5,4,'Nueva Cotizacion Generada','Cotizacion para 1 unidades - Cliente: BWT',8,'alquileres','media',0,0,'2026-03-03 20:21:29',NULL),(6,2,'Prestamo Asignado a tu Nombre','Se te ha asignado el activo Laptop Asus Vivobook pro 14 (Codigo: FD-EQ-002, SN: SN-8224-36XP). Fecha de retorno: 2026-03-06. Motivo: Jugar',6,'prestamo','media',0,0,'2026-03-03 21:25:00',101010),(7,2,'Nuevo Prestamo Registrado','Activo Laptop Asus Vivobook pro 14 (SN: SN-8224-36XP) asignado a Alberto Gomez hasta el 2026-03-06',6,'prestamo','media',0,0,'2026-03-03 21:25:00',NULL),(8,3,'PQRS Creada Exitosamente','Tu Reclamo ha sido registrada con el codigo PQR-260303212541EEAA. Recibiras actualizaciones cuando sea atendida.',2,'pqrs','media',0,0,'2026-03-03 21:25:41',101010),(9,3,'Nueva PQRS: PQR-260303212541EEAA','Nueva Reclamo creada por Alberto Gomez. Categoria: Mantenimiento. Prioridad: Urgente',2,'pqrs','alta',0,0,'2026-03-03 21:25:41',NULL);
 --
-INSERT INTO `permisos` VALUES (1,'Inventario Fisico (Ver)'),(2,'Activos (Crear/Editar)'),(3,'Prestamos (Aprobar)'),(4,'Auditoria (Solo Lectura)'),(5,'Reportes (Exportar)'),(6,'Usuarios (Gestionar)'),(7,'Analista de datos(Data)');
+INSERT INTO `permisos` (`id`, `clave`, `modulo`, `accion`, `nombre_permiso`, `descripcion`, `orden`, `activo`) VALUES
+(1,'inventario_fisico.ver','Inventario físico','ver','Ver inventario físico','Consultar el listado y detalle de activos físicos',10,1),
+(2,'inventario_fisico.crear','Inventario físico','crear','Registrar activos físicos','Crear nuevos activos físicos',11,1),
+(3,'inventario_fisico.editar','Inventario físico','editar','Editar activos físicos','Modificar datos, garantía y periféricos de activos físicos',12,1),
+(4,'inventario_fisico.eliminar','Inventario físico','eliminar','Eliminar activos físicos','Eliminar activos físicos sin historial operativo',13,1),
+(5,'inventario_fisico.registrar_novedad','Inventario físico','registrar','Registrar novedades','Registrar novedades y notificar revisiones',14,1),
+(6,'traslados.ver','Traslados','ver','Ver traslados','Consultar el historial de traslados',20,1),
+(7,'traslados.registrar','Traslados','registrar','Registrar traslados','Registrar movimientos de activos entre ubicaciones',21,1),
+(8,'inventario_digital.ver','Licencias digitales','ver','Ver licencias digitales','Consultar software y licencias',30,1),
+(9,'inventario_digital.crear','Licencias digitales','crear','Registrar licencias digitales','Crear nuevas licencias digitales',31,1),
+(10,'prestamos.ver','Préstamos','ver','Ver préstamos','Consultar préstamos activos e historial',40,1),
+(11,'prestamos.crear','Préstamos','crear','Registrar préstamos','Registrar salidas en préstamo',41,1),
+(12,'prestamos.finalizar','Préstamos','gestionar','Finalizar préstamos','Registrar devoluciones y finalizar préstamos',42,1),
+(13,'alquileres.ver','Alquileres','ver','Ver alquileres','Consultar alquileres y cotizaciones',50,1),
+(14,'alquileres.crear','Alquileres','crear','Crear cotizaciones de alquiler','Generar nuevas cotizaciones de alquiler',51,1),
+(15,'alquileres.gestionar','Alquileres','gestionar','Gestionar alquileres','Iniciar, finalizar o cancelar alquileres',52,1),
+(16,'calendario.ver','Calendario','ver','Ver calendario','Consultar el calendario operativo',60,1),
+(17,'calendario.crear','Calendario','crear','Programar operaciones','Crear operaciones en el calendario',61,1),
+(18,'calendario.editar','Calendario','editar','Editar operaciones','Modificar operaciones propias del calendario',62,1),
+(19,'calendario.eliminar','Calendario','eliminar','Eliminar operaciones','Eliminar operaciones propias del calendario',63,1),
+(20,'pqrs.ver','PQRS','ver','Ver PQRS','Acceder a la bandeja y detalle de PQRS',70,1),
+(21,'pqrs.crear','PQRS','crear','Crear PQRS','Radicar nuevas peticiones, quejas, reclamos o sugerencias',71,1),
+(22,'pqrs.gestionar','PQRS','gestionar','Gestionar PQRS','Responder, actualizar y cerrar solicitudes',72,1),
+(23,'notificaciones.ver','Notificaciones','ver','Ver notificaciones','Consultar el centro de notificaciones y detalles',80,1),
+(24,'notificaciones.marcar_leida','Notificaciones','editar','Marcar notificaciones como leídas','Marcar notificaciones individuales o todas como leídas',81,1),
+(25,'notificaciones.revisar','Notificaciones','gestionar','Marcar alertas como revisadas','Cerrar alertas críticas y novedades pendientes',82,1),
+(26,'notificaciones.eliminar','Notificaciones','eliminar','Eliminar notificaciones','Eliminar notificaciones no críticas o ya revisadas',83,1),
+(27,'auditoria.ver','Auditoría','ver','Ver auditoría','Consultar la bitácora de auditoría',90,1),
+(28,'auditoria.exportar','Auditoría','exportar','Exportar auditoría','Descargar la bitácora en CSV',91,1),
+(29,'reportes.ver','Reportes','ver','Ver reportes','Consultar reportes operativos',100,1),
+(30,'reportes.exportar','Reportes','exportar','Exportar reportes','Descargar reportes en Excel/CSV',101,1),
+(31,'economico.ver','Económico','ver','Ver reporte económico','Consultar depreciación, valor neto y ROI',110,1),
+(32,'economico.exportar','Económico','exportar','Exportar reporte económico','Generar el reporte económico en PDF',111,1),
+(33,'catalogos.ver','Catálogos','ver','Ver catálogos','Consultar catálogos maestros',120,1),
+(34,'catalogos.gestionar','Catálogos','gestionar','Gestionar catálogos','Crear, editar y eliminar registros de catálogos',121,1),
+(35,'usuarios.ver','Usuarios y roles','ver','Ver usuarios','Consultar usuarios del sistema',130,1),
+(36,'usuarios.gestionar','Usuarios y roles','gestionar','Gestionar usuarios','Crear, editar, activar o desactivar usuarios',131,1),
+(37,'roles.gestionar','Usuarios y roles','gestionar','Gestionar roles y permisos','Crear y editar roles y sus permisos',132,1),
+(38,'configuracion.ver','Configuración','ver','Ver configuración','Consultar la configuración general',140,1),
+(39,'configuracion.gestionar','Configuración','gestionar','Modificar configuración','Cambiar parámetros generales del sistema',141,1);
 --
 INSERT INTO `pqrs` VALUES (1,'PQR-26030320491743E9',101010,'Queja','Infraestructura','Humedad en los banos',NULL,'Pendiente','Normal',NULL,NULL,NULL,'2026-03-03 20:49:17','2026-03-03 20:49:17',NULL),(2,'PQR-260303212541EEAA',101010,'Reclamo','Mantenimiento','Mantenimiento a/c',NULL,'Pendiente','Urgente',NULL,NULL,NULL,'2026-03-03 21:25:41','2026-03-03 21:25:41',NULL);
 --
@@ -784,7 +869,7 @@ INSERT INTO `prestamo` (`id_prestamo`, `id_activo_fisico`, `usuario_responsable`
 --
 INSERT INTO `rol_notificacion` VALUES (1,1),(1,2),(1,3),(1,4),(2,1),(2,2),(2,4),(3,1),(3,3),(5,1),(5,3),(5,4);
 --
-INSERT INTO `rol_permiso` VALUES (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(2,1),(2,2),(2,3),(3,1),(3,4),(3,5),(5,1);
+INSERT INTO `rol_permiso` VALUES (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),(1,10),(1,11),(1,12),(1,13),(1,14),(1,15),(1,16),(1,17),(1,18),(1,19),(1,20),(1,21),(1,22),(1,23),(1,24),(1,25),(1,26),(1,27),(1,28),(1,29),(1,30),(1,31),(1,32),(1,33),(1,34),(1,35),(1,36),(1,37),(1,38),(1,39),(2,1),(2,2),(2,3),(2,5),(2,6),(2,7),(2,8),(2,9),(2,10),(2,11),(2,12),(2,13),(2,14),(2,15),(2,16),(2,17),(2,18),(2,19),(2,21),(2,23),(2,24),(2,25),(2,26),(3,1),(3,6),(3,8),(3,10),(3,13),(3,16),(3,21),(3,23),(3,24),(3,25),(3,26),(3,27),(3,28),(3,29),(3,30),(3,31),(3,32),(5,1),(5,6),(5,8),(5,10),(5,13),(5,16),(5,20),(5,21),(5,22),(5,23),(5,24),(5,25),(5,26);
 --
 SET FOREIGN_KEY_CHECKS=1;
 

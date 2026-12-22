@@ -81,6 +81,10 @@ public function index()
         $fecha = date('d/m/Y H:i:s');
         
         // Formatear números
+        $valorAdquisicion = (float) ($valorAdquisicion ?? 0);
+        $valorActual = (float) ($valorActual ?? 0);
+        $depreciacionAcumulada = (float) ($depreciacionAcumulada ?? 0);
+        $retornoAlquileres = (float) ($retornoAlquileres ?? 0);
         $valorAdqFormat = '$' . number_format($valorAdquisicion, 0, ',', '.');
         $valorActFormat = '$' . number_format($valorActual, 0, ',', '.');
         $depreciacionFormat = '$' . number_format($depreciacionAcumulada, 0, ',', '.');
@@ -90,11 +94,14 @@ public function index()
         // Generar filas de tabla
         $filasTabla = '';
         foreach ($reporteCategoria as $cat) {
-            $invFormat = '$' . number_format($cat['inversion_inicial'], 0, ',', '.');
-            $depFormat = '-$' . number_format($cat['depreciacion_acumulada'], 0, ',', '.');
-            $netoFormat = '$' . number_format($cat['valor_neto_actual'], 0, ',', '.');
-            $porcDepreciado = $cat['inversion_inicial'] > 0 
-                ? number_format(($cat['depreciacion_acumulada'] / $cat['inversion_inicial']) * 100, 1) 
+            $inversionInicial = (float) ($cat['inversion_inicial'] ?? 0);
+            $depreciacionCategoria = (float) ($cat['depreciacion_acumulada'] ?? 0);
+            $valorNetoCategoria = (float) ($cat['valor_neto_actual'] ?? 0);
+            $invFormat = '$' . number_format($inversionInicial, 0, ',', '.');
+            $depFormat = '-$' . number_format($depreciacionCategoria, 0, ',', '.');
+            $netoFormat = '$' . number_format($valorNetoCategoria, 0, ',', '.');
+            $porcDepreciado = $inversionInicial > 0
+                ? number_format(($depreciacionCategoria / $inversionInicial) * 100, 1)
                 : 0;
             
             $filasTabla .= "<tr>

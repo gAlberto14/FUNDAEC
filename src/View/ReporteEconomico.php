@@ -1,9 +1,10 @@
 <?php
 $modulo = "Reporte Económico";
+$puedeExportarEconomico = \App\Security\Permisos::puede('economico.exportar', (string) ($_SESSION['user_role'] ?? ''));
 
 // Función para formatear números como moneda
 function formatearMoneda($valor) {
-    return '$' . number_format($valor, 0, ',', '.');
+    return '$' . number_format((float) ($valor ?? 0), 0, ',', '.');
 }
 ?>
 
@@ -21,11 +22,13 @@ function formatearMoneda($valor) {
             <i class="fas fa-print"></i>
             <span>Imprimir</span>
         </button>
+        <?php if ($puedeExportarEconomico): ?>
         <a href="/economico/pdf" 
            class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
             <i class="fas fa-file-pdf"></i>
             <span>Exportar PDF</span>
         </a>
+        <?php endif; ?>
     </div>
 
     </div>
@@ -124,7 +127,7 @@ function formatearMoneda($valor) {
                         <td class="px-6 py-6 text-sm font-black text-denim/70">
                             <?= formatearMoneda($cat['inversion_inicial']) ?>
                         </td>
-                        <td class="px-6 py-6 text-sm font-black text-red-500">
+                        <td class="px-6 py-6 text-sm font-black text-red-600">
                             -<?= formatearMoneda($cat['depreciacion_acumulada']) ?>
                         </td>
                         <td class="px-6 py-6 text-base font-black text-cerulean">
@@ -166,11 +169,11 @@ function formatearMoneda($valor) {
                 <p class="text-2xl font-black text-denim"><?= formatearMoneda($valorAdquisicion) ?></p>
             </div>
             <div class="bg-red-50 rounded-2xl p-6">
-                <p class="text-[9px] font-black text-red-600/60 uppercase tracking-widest mb-2">Depreciación Total</p>
+                <p class="text-[9px] font-black text-red-700 uppercase tracking-widest mb-2">Depreciación Total</p>
                 <p class="text-2xl font-black text-red-600">-<?= formatearMoneda($depreciacionAcumulada) ?></p>
             </div>
             <div class="bg-green-50 rounded-2xl p-6">
-                <p class="text-[9px] font-black text-green-700/60 uppercase tracking-widest mb-2">Valor Patrimonial</p>
+                <p class="text-[9px] font-black text-green-800 uppercase tracking-widest mb-2">Valor Patrimonial</p>
                 <p class="text-2xl font-black text-green-700"><?= formatearMoneda($valorActual) ?></p>
             </div>
         </div>

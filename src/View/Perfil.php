@@ -170,7 +170,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
                     ];
                     foreach ($campos as $campo): ?>
                         <div class="space-y-2 border-b border-denim/5 pb-6 group">
-                            <p class="text-[10px] font-black text-denim/20 uppercase tracking-[0.3em] group-hover:text-cerulean transition-colors"><?= $campo['label'] ?></p>
+                            <p class="text-[10px] font-black text-denim/50 uppercase tracking-[0.3em] group-hover:text-cerulean transition-colors"><?= $campo['label'] ?></p>
                             <p class="text-lg font-black text-denim tracking-tight group-hover:translate-x-1 transition-transform duration-500"><?= htmlspecialchars($campo['valor']) ?></p>
                         </div>
                     <?php endforeach; ?>
@@ -200,7 +200,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
                         </div>
                         <div class="bg-eggshell/30 p-8 rounded-3xl border border-denim/5 hover:shadow-lg transition-all duration-700">
                             <div class="flex items-center space-x-3 mb-5">
-                                <i class="fas fa-shield-alt text-keylime"></i>
+                                <i class="fas fa-shield-alt text-green-600"></i>
                                 <h5 class="text-[10px] font-black text-denim uppercase tracking-widest">Factor Doble (2FA)</h5>
                             </div>
                             <p class="text-xs font-bold text-denim/50 leading-relaxed mb-6">Agregue una capa extra de proteccion vinculando su dispositivo movil corporativo.</p>
@@ -218,7 +218,7 @@ if (!empty($usuario['fecha_vinculacion'])) {
                 <div class="relative z-10 space-y-1.5 text-center md:text-left">
                     <p class="text-[10px] font-black text-keylime uppercase tracking-[0.3em]">Sesión activa</p>
                     <h4 class="text-lg font-bold tracking-tight">Conectado como <span class="text-keylime font-black"><?= htmlspecialchars($nombre_corto) ?></span></h4>
-                    <p class="text-[11px] text-white/40 font-bold"><?= date('d/m/Y') ?> | <?= date('h:i A') ?> | Zona horaria: America/Bogota</p>
+                    <p class="text-[11px] text-white/60 font-bold"><?= date('d/m/Y') ?> | <?= date('h:i A') ?> | Zona horaria: America/Bogota</p>
                 </div>
                 <form action="/logout" method="POST" class="mt-6 md:mt-0 relative z-10">
                     <?= \App\Security\Csrf::field() ?>

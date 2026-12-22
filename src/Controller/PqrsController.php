@@ -26,7 +26,7 @@ class PqrsController
                                   LIMIT 1");
             $stmt->execute([':cedula' => $usuarioCedula]);
             $rolNombre = (string) ($stmt->fetchColumn() ?: '');
-            return \App\Security\Permisos::permite($rolNombre, '/pqrs', 'GET');
+            return \App\Security\Permisos::puedeAlguno(['pqrs.ver', 'pqrs.gestionar'], $rolNombre);
         } catch (\Throwable $e) {
             return false;
         }
