@@ -184,12 +184,12 @@ class InventarioFisicoController
         // Catalogos para el formulario de registro individual.
         $categorias = $db->query("SELECT c.id_categoria, c.nombre_categoria, c.descripcion
                                   FROM categorias_equipos c
-                                  WHERE c.id_categoria IN (6, 7, 8, 9, 10)
+                                  WHERE c.id_categoria IN (6, 7, 8, 9, 10, 11)
                                     AND EXISTS (
                                       SELECT 1 FROM subcategorias_equipos s
                                       WHERE s.id_categoria = c.id_categoria
                                   )
-                                  ORDER BY FIELD(c.id_categoria, 6, 7, 8, 9, 10)")->fetchAll(PDO::FETCH_ASSOC);
+                                  ORDER BY FIELD(c.id_categoria, 6, 7, 8, 9, 10, 11)")->fetchAll(PDO::FETCH_ASSOC);
 
         $subcategorias = $db->query("SELECT id_subcategoria, id_categoria, nombre_subcategoria, slug
                                      FROM subcategorias_equipos
@@ -243,7 +243,6 @@ class InventarioFisicoController
 
             $camposObligatorios = [
                 'nombre_activo' => 'Nombre del activo',
-                'codigo' => 'Activo fijo / codigo',
                 'id_categoria' => 'Categoria',
                 'id_subcategoria' => 'Subcategoria',
                 'estado' => 'Estado actual',
@@ -324,21 +323,32 @@ class InventarioFisicoController
             }
 
             $nombreActivo = trim((string)$_POST['nombre_activo']);
-            $codigo = trim((string)$_POST['codigo']);
+
+            $stmtCategoria = $db->prepare("SELECT COUNT(*) FROM categorias_equipos WHERE id_categoria = ?");
+            $stmtCategoria->execute([$idCategoria]);
+            if ((int) $stmtCategoria->fetchColumn() === 0) {
+                throw new \Exception("La categoría seleccionada no es válida.");
+            }
+
             $serial = trim((string)($_POST['serial'] ?? ''));
+            $generarSerial = !empty($_POST['generar_serial']);
 
-            if ($tipoFormulario === 'tecnologia' && $serial === '') {
-                throw new \Exception("El campo Serial es obligatorio para los activos de tecnologia.");
+            if ($generarSerial || $serial === '') {
+                $serial = $this->generarSerialAutomatico($db, true);
             }
 
-            if ($serial === '') {
-                $serial = $this->generarSerial($codigo);
+            if (mb_strlen($serial) > 100) {
+                throw new \Exception("El serial no puede superar 100 caracteres.");
             }
+
+            // El codigo de activo fijo es interno: 2 letras del tipo de
+            // inventario + 2 letras del nombre + consecutivo del tipo.
+            $codigo = $this->generarCodigoActivo($db, $idCategoria, $nombreActivo);
 
             $stmtDuplicado = $db->prepare("SELECT COUNT(*) FROM inventario_fisico WHERE codigo = ? OR serial = ?");
             $stmtDuplicado->execute([$codigo, $serial]);
             if ((int)$stmtDuplicado->fetchColumn() > 0) {
-                throw new \Exception("El codigo de activo fijo o el serial ya se encuentran registrados.");
+                throw new \Exception("El código de activo fijo o el serial ya se encuentran registrados.");
             }
 
             // La subcategoria determina los campos tecnicos que se guardan.
@@ -525,6 +535,7 @@ class InventarioFisicoController
             $idActivo = (int)$db->lastInsertId();
 
             // 6. Especificaciones normalizadas (EAV).
+            $this->prepararDatosSst($subcategoria, $_POST);
             $this->guardarAtributos($db, $idActivo, $subcategoria, $_POST);
 
             // 7. Componentes dinamicos de computadores.
@@ -592,8 +603,16 @@ class InventarioFisicoController
             }
 
             $serial = trim((string) ($_POST['serial'] ?? ''));
-            if ($serial === '') {
-                throw new \InvalidArgumentException('El serial es obligatorio.');
+            $generarSerial = !empty($_POST['generar_serial']);
+            if ($generarSerial) {
+                $serial = $this->generarSerialAutomatico($db, true);
+                $_POST['serial'] = $serial;
+            } elseif ($serial === '') {
+                $serial = trim((string) ($activo['serial'] ?? ''));
+                if ($serial === '') {
+                    $serial = $this->generarSerialAutomatico($db, true);
+                    $_POST['serial'] = $serial;
+                }
             }
             if (mb_strlen($serial) > 100) {
                 throw new \InvalidArgumentException('El serial no puede superar 100 caracteres.');
@@ -681,7 +700,7 @@ class InventarioFisicoController
                 }
             }
 
-            $actualizarAtributos = $this->agregarDatosTecnicosEdicion($activo, $_POST, $sets, $params);
+            $actualizarAtributos = $this->agregarDatosTecnicosEdicion($activo, $_POST, $sets, $params, $subcategoria);
 
             if ($cambioEstado || $motivo !== '') {
                 $sets[] = 'motivo_cambio = :motivo';
@@ -878,6 +897,26 @@ class InventarioFisicoController
         }
     }
 
+    /**
+     * Vista previa del siguiente serial automatico (secuencia global SN001...).
+     */
+    public function obtenerSiguienteSerial()
+    {
+        header('Content-Type: application/json; charset=UTF-8');
+
+        try {
+            $db = (new Database())->getConnection();
+            echo json_encode([
+                'serial' => $this->generarSerialAutomatico($db),
+            ], JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            error_log('[INVENTARIO] ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['error' => 'No fue posible calcular el serial.'], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
     private function jsonOpciones($valores): ?string
     {
         if (!is_array($valores)) {
@@ -911,10 +950,10 @@ class InventarioFisicoController
     }
 
     /**
-     * Agrega los campos tecnicos editables de Muebles, Herramientas, Textos y
-     * Enseres. Devuelve true cuando corresponde regenerar los atributos EAV.
+     * Agrega los campos tecnicos editables de Muebles, Herramientas, Textos,
+     * Enseres y SST. Devuelve true cuando corresponde regenerar los atributos EAV.
      */
-    private function agregarDatosTecnicosEdicion(array $activo, array $post, array &$sets, array &$params): bool
+    private function agregarDatosTecnicosEdicion(array $activo, array &$post, array &$sets, array &$params, ?array $subcategoria = null): bool
     {
         $idCategoria = (int) ($activo['id_categoria'] ?? 0);
         $texto = static function (array $origen, string $campo): string {
@@ -1033,6 +1072,10 @@ class InventarioFisicoController
                 $params[':dimensiones'] = $dimensiones !== '' ? $dimensiones : null;
                 $params[':potencia_voltaje'] = $voltaje !== '' ? $voltaje : null;
                 $params[':accesorios'] = $accesorios !== '' ? $accesorios : null;
+                return true;
+
+            case 11: // Seguridad y Salud en el Trabajo (SST)
+                $this->prepararDatosSst($subcategoria ?? [], $post);
                 return true;
         }
 
@@ -1217,7 +1260,7 @@ class InventarioFisicoController
                     $idOpcion = (int) $stmtOpcion->fetchColumn();
 
                     if ($idOpcion <= 0) {
-                        throw new \Exception("La opcion '{$valor}' no es valida para {$atributo['slug']}.");
+                        throw new \InvalidArgumentException("La opcion '{$valor}' no es valida para {$atributo['slug']}.");
                     }
 
                     $stmtInsertar->execute([
@@ -1237,9 +1280,19 @@ class InventarioFisicoController
                 continue;
             }
 
+            if (str_starts_with((string) $atributo['slug'], 'fecha_')) {
+                $fecha = \DateTimeImmutable::createFromFormat('!Y-m-d', $valor);
+                if (!$fecha || $fecha->format('Y-m-d') !== $valor) {
+                    throw new \InvalidArgumentException("La fecha de {$atributo['nombre']} no es valida.");
+                }
+            }
+
             if ($tipo === 'numero' || $tipo === 'decimal') {
                 if (!is_numeric($valor)) {
-                    throw new \Exception("El valor de {$atributo['slug']} debe ser numerico.");
+                    throw new \InvalidArgumentException("El valor de {$atributo['slug']} debe ser numerico.");
+                }
+                if (str_starts_with((string) $atributo['slug'], 'frecuencia_') && (int) $valor < 1) {
+                    throw new \InvalidArgumentException("La frecuencia de {$atributo['nombre']} debe ser mayor a cero.");
                 }
 
                 $stmtInsertar->execute([
@@ -1270,14 +1323,176 @@ class InventarioFisicoController
             8 => 'herramientas',
             9 => 'textos',
             10 => 'enseres',
+            11 => 'sst',
             default => 'tecnologia',
         };
     }
 
-    private function generarSerial(string $codigo): string
+    /**
+     * Completa fechas de vencimiento/revision de SST a partir de la fecha base
+     * y la frecuencia en meses, sin sobrescribir una fecha ingresada a mano.
+     */
+    private function prepararDatosSst(array $subcategoria, array &$post): void
     {
-        $base = preg_replace('/[^A-Za-z0-9_-]/', '', $codigo) ?: 'ACTIVO';
-        return 'S/N-' . substr($base, 0, 80) . '-' . substr(sha1($codigo), 0, 12);
+        $slug = (string) ($subcategoria['slug'] ?? '');
+        $texto = static function (array $origen, string $campo): string {
+            $valor = $origen[$campo] ?? '';
+            return is_scalar($valor) ? trim((string) $valor) : '';
+        };
+
+        switch ($slug) {
+            case 'extintor':
+                $post['fecha_proximo_vencimiento'] = $this->calcularProximaFecha(
+                    $texto($post, 'fecha_ultima_recarga'),
+                    $texto($post, 'frecuencia_recarga_meses'),
+                    $texto($post, 'fecha_proximo_vencimiento')
+                );
+                break;
+
+            case 'camilla':
+                $post['fecha_proxima_inspeccion'] = $this->calcularProximaFecha(
+                    $texto($post, 'fecha_ultima_inspeccion'),
+                    $texto($post, 'frecuencia_inspeccion_meses'),
+                    $texto($post, 'fecha_proxima_inspeccion')
+                );
+                break;
+
+            case 'equipo_emergencia':
+                $post['fecha_proxima_revision'] = $this->calcularProximaFecha(
+                    $texto($post, 'fecha_ultima_revision'),
+                    $texto($post, 'frecuencia_revision_meses'),
+                    $texto($post, 'fecha_proxima_revision')
+                );
+                break;
+        }
+    }
+
+    private function calcularProximaFecha(string $fechaBase, string $mesesRaw, string $fechaManual): string
+    {
+        $fechaManual = trim($fechaManual);
+        if ($fechaManual !== '') {
+            return $fechaManual;
+        }
+
+        $fechaBase = trim($fechaBase);
+        $mesesRaw = trim($mesesRaw);
+        if ($fechaBase === '' || $mesesRaw === '' || !ctype_digit($mesesRaw)) {
+            return '';
+        }
+
+        $meses = (int) $mesesRaw;
+        if ($meses < 1) {
+            return '';
+        }
+
+        $fecha = \DateTimeImmutable::createFromFormat('!Y-m-d', $fechaBase);
+        if (!$fecha || $fecha->format('Y-m-d') !== $fechaBase) {
+            return '';
+        }
+
+        return $fecha->modify("+{$meses} months")->format('Y-m-d');
+    }
+
+    /**
+     * Prefijo de dos letras del tipo de inventario seleccionado.
+     * Textos usa TX para no chocar con Tecnologia (TE); SST usa la sigla SS.
+     */
+    private function prefijoTipoInventario(int $idCategoria): string
+    {
+        return match ($idCategoria) {
+            6 => 'TE',
+            7 => 'MU',
+            8 => 'HE',
+            9 => 'TX',
+            10 => 'EN',
+            11 => 'SS',
+            default => 'XX',
+        };
+    }
+
+    /**
+     * Primeras dos letras del nombre del producto, sin tildes ni simbolos.
+     */
+    private function prefijoProducto(string $texto): string
+    {
+        $texto = strtr($texto, [
+            'Á' => 'A', 'À' => 'A', 'Ä' => 'A', 'Â' => 'A', 'á' => 'a', 'à' => 'a', 'ä' => 'a', 'â' => 'a',
+            'É' => 'E', 'È' => 'E', 'Ë' => 'E', 'Ê' => 'E', 'é' => 'e', 'è' => 'e', 'ë' => 'e', 'ê' => 'e',
+            'Í' => 'I', 'Ì' => 'I', 'Ï' => 'I', 'Î' => 'I', 'í' => 'i', 'ì' => 'i', 'ï' => 'i', 'î' => 'i',
+            'Ó' => 'O', 'Ò' => 'O', 'Ö' => 'O', 'Ô' => 'O', 'ó' => 'o', 'ò' => 'o', 'ö' => 'o', 'ô' => 'o',
+            'Ú' => 'U', 'Ù' => 'U', 'Ü' => 'U', 'Û' => 'U', 'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'û' => 'u',
+            'Ñ' => 'N', 'ñ' => 'n',
+        ]);
+
+        $limpio = preg_replace('/[^A-Za-z0-9]/', '', $texto) ?? '';
+        $prefijo = strtoupper(substr($limpio, 0, 2));
+
+        return $prefijo !== '' ? $prefijo : 'XX';
+    }
+
+    /**
+     * Codigo interno: 2 letras del tipo + 2 del nombre + consecutivo propio
+     * del tipo de inventario (cada tipo empieza en 01).
+     */
+    private function generarCodigoActivo(PDO $db, int $idCategoria, string $nombreActivo): string
+    {
+        $prefijoTipo = $this->prefijoTipoInventario($idCategoria);
+        $base = $prefijoTipo . $this->prefijoProducto($nombreActivo);
+
+        $stmt = $db->prepare("SELECT codigo FROM inventario_fisico WHERE id_categoria = ? FOR UPDATE");
+        $stmt->execute([$idCategoria]);
+
+        $patron = '/^' . preg_quote($prefijoTipo, '/') . '[A-Z]{2}(\d+)$/';
+        $maximo = 0;
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $codigoExistente) {
+            if (preg_match($patron, strtoupper((string) $codigoExistente), $coincidencia)) {
+                $maximo = max($maximo, (int) $coincidencia[1]);
+            }
+        }
+
+        $siguiente = $maximo + 1;
+        $stmtExiste = $db->prepare("SELECT COUNT(*) FROM inventario_fisico WHERE codigo = ?");
+        do {
+            $codigo = $base . str_pad((string) $siguiente, 2, '0', STR_PAD_LEFT);
+            $stmtExiste->execute([$codigo]);
+            $existe = (int) $stmtExiste->fetchColumn() > 0;
+            if ($existe) {
+                $siguiente++;
+            }
+        } while ($existe);
+
+        return $codigo;
+    }
+
+    /**
+     * Serial automatico global SN001, SN002... independiente del tipo de
+     * inventario seleccionado.
+     */
+    private function generarSerialAutomatico(PDO $db, bool $bloquear = false): string
+    {
+        $sql = "SELECT serial FROM inventario_fisico WHERE serial REGEXP '^SN[0-9]+$'"
+            . ($bloquear ? ' FOR UPDATE' : '');
+        $maximo = 0;
+
+        foreach ($db->query($sql)->fetchAll(PDO::FETCH_COLUMN) as $serialExistente) {
+            $numero = (int) substr((string) $serialExistente, 2);
+            if ($numero > $maximo) {
+                $maximo = $numero;
+            }
+        }
+
+        $siguiente = $maximo + 1;
+        $stmtExiste = $db->prepare("SELECT COUNT(*) FROM inventario_fisico WHERE serial = ?");
+        do {
+            $serial = 'SN' . str_pad((string) $siguiente, 3, '0', STR_PAD_LEFT);
+            $stmtExiste->execute([$serial]);
+            $existe = (int) $stmtExiste->fetchColumn() > 0;
+            if ($existe) {
+                $siguiente++;
+            }
+        } while ($existe);
+
+        return $serial;
     }
 
     private function crearSede(PDO $db, string $nombre, int $idMunicipio): int
@@ -1354,6 +1569,10 @@ class InventarioFisicoController
             'especificaciones_adicionales' => 'especificaciones_adicionales',
         ];
 
+        $sstCampos = static function (array $slugs): array {
+            return array_combine($slugs, $slugs);
+        };
+
         $enseres = [
             'capacidad' => 'capacidad',
             'voltaje' => 'voltaje',
@@ -1413,6 +1632,56 @@ class InventarioFisicoController
             'cafetera' => $enseres,
             'estufa' => $enseres,
             'robot_aspiradora' => $enseres,
+            'extintor' => $sstCampos([
+                'tipo_extintor',
+                'capacidad_extintor',
+                'fecha_ultima_recarga',
+                'frecuencia_recarga_meses',
+                'fecha_proximo_vencimiento',
+                'estado_presion',
+                'responsable_inspeccion',
+            ]),
+            'camilla' => $sstCampos([
+                'tipo_camilla',
+                'capacidad_carga_kg',
+                'material_camilla',
+                'dimensiones',
+                'fecha_ultima_inspeccion',
+                'frecuencia_inspeccion_meses',
+                'fecha_proxima_inspeccion',
+                'accesorios',
+            ]),
+            'botiquin' => $sstCampos([
+                'tipo_botiquin',
+                'contenido_botiquin',
+                'fecha_vencimiento_insumos',
+                'frecuencia_revision_meses',
+                'responsable_botiquin',
+            ]),
+            'epp' => $sstCampos([
+                'tipo_epp',
+                'talla_epp',
+                'fecha_entrega_epp',
+                'fecha_vencimiento_epp',
+                'frecuencia_reposicion_meses',
+                'responsable_entrega_epp',
+            ]),
+            'senalizacion' => $sstCampos([
+                'tipo_senalizacion',
+                'material_senal',
+                'dimensiones_senal',
+                'cantidad_senal',
+                'fecha_instalacion_senal',
+                'estado_senal',
+            ]),
+            'equipo_emergencia' => $sstCampos([
+                'tipo_equipo_emergencia',
+                'fecha_ultima_revision',
+                'frecuencia_revision_meses',
+                'fecha_proxima_revision',
+                'accesorios_equipo',
+                'responsable_equipo',
+            ]),
         ];
     }
 }

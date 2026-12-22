@@ -8,7 +8,7 @@ $camposMapa = [
     'id', 'nombre_activo', 'codigo', 'serial', 'estado', 'valor_unitario', 'vida_util_anos',
     'observaciones', 'motivo_cambio', 'id_sede', 'id_municipio', 'id_piso', 'id_area', 'id_zona',
     'sede_nombre', 'municipio_nombre', 'piso_nombre', 'area_nombre', 'zona_nombre',
-    'id_categoria', 'id_subcategoria',
+    'id_categoria', 'id_subcategoria', 'subcategoria_slug',
     'material', 'color', 'dimensiones', 'tipo_alimentacion', 'potencia_voltaje',
     'unidad_medida', 'accesorios', 'titulo_obra', 'isbn', 'edicion_anio',
     'cantidad_stock', 'estanteria_pasillo',
@@ -17,12 +17,14 @@ $mapaActivos = [];
 foreach ($inventario_fisico as $f) {
     $activo = array_intersect_key($f, array_flip($camposMapa));
     $activo['tecnicos'] = [];
+    $activo['tecnicos_valores'] = [];
     foreach (($f['atributos'] ?? []) as $atributo) {
         $slug = (string) ($atributo['slug'] ?? '');
         if ($slug === '') {
             continue;
         }
         $activo['tecnicos'][$slug] = $atributo['valor_editable'] ?? ($atributo['valores'][0] ?? '');
+        $activo['tecnicos_valores'][$slug] = array_values($atributo['valores'] ?? []);
     }
     $mapaActivos[(int) $f['id']] = $activo;
 }
@@ -50,9 +52,14 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                 </div>
 
                 <div class="space-y-1.5">
-                    <label class="<?= $claseLabel ?>">Serial *</label>
-                    <input required name="serial" id="editar-serial" type="text" maxlength="100" class="<?= $claseCampo ?>">
-                    <p class="text-[9px] text-denim/50 ml-1">El código del activo no cambia una vez creado.</p>
+                    <label class="<?= $claseLabel ?>">Serial (opcional)</label>
+                    <input name="serial" id="editar-serial" type="text" maxlength="100" class="<?= $claseCampo ?>">
+                    <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                        <input type="checkbox" name="generar_serial" value="1" id="editar-generar-serial"
+                               class="rounded border-denim/30 text-denim focus:ring-cerulean/30">
+                        <span class="text-[10px] font-black text-denim uppercase tracking-widest">El equipo no tiene serial (generar automáticamente)</span>
+                    </label>
+                    <p class="text-[9px] text-denim/50 ml-1">Si se deja vacío se conserva el serial actual. El código del activo no cambia una vez creado.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -213,6 +220,252 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                             </div>
                         </div>
                     </div>
+                    <!-- SST -->
+                    <div data-edit-categoria="11" class="hidden space-y-4">
+                        <!-- Extintor -->
+                        <div data-sst-slug="extintor" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Tipo de extintor</label>
+                                    <select name="tipo_extintor" class="<?= $claseCampo ?>">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="Polvo químico seco ABC">Polvo químico seco ABC</option>
+                                        <option value="CO2">CO2</option>
+                                        <option value="Agua presurizada">Agua presurizada</option>
+                                        <option value="Espuma AFFF">Espuma AFFF</option>
+                                        <option value="Clase K">Clase K</option>
+                                        <option value="Halón">Halón</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Capacidad</label>
+                                    <input name="capacidad_extintor" type="text" placeholder="Ej: 10 lb / 5 kg" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Fecha de última recarga</label>
+                                    <input name="fecha_ultima_recarga" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Frecuencia de recarga (meses)</label>
+                                    <input name="frecuencia_recarga_meses" type="number" min="1" step="1" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Próximo vencimiento</label>
+                                    <input name="fecha_proximo_vencimiento" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Estado de presión</label>
+                                    <select name="estado_presion" class="<?= $claseCampo ?>">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="Óptima">Óptima</option>
+                                        <option value="Baja">Baja</option>
+                                        <option value="Requiere recarga">Requiere recarga</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1.5 md:col-span-2">
+                                    <label class="<?= $claseLabel ?>">Responsable de inspección</label>
+                                    <input name="responsable_inspeccion" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Camilla -->
+                        <div data-sst-slug="camilla" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Tipo de camilla</label>
+                                    <select name="tipo_camilla" class="<?= $claseCampo ?>">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="Rígida">Rígida</option>
+                                        <option value="Plegable">Plegable</option>
+                                        <option value="Tabla espinal">Tabla espinal</option>
+                                        <option value="Cuchara">Cuchara</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Capacidad de carga (kg)</label>
+                                    <input name="capacidad_carga_kg" type="number" min="0" step="0.1" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Material de la camilla</label>
+                                    <input name="material_camilla" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Dimensiones</label>
+                                    <input name="dimensiones" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Fecha de última inspección</label>
+                                    <input name="fecha_ultima_inspeccion" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Frecuencia de inspección (meses)</label>
+                                    <input name="frecuencia_inspeccion_meses" type="number" min="1" step="1" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Próxima inspección</label>
+                                    <input name="fecha_proxima_inspeccion" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5 md:col-span-2">
+                                    <label class="<?= $claseLabel ?>">Accesorios</label>
+                                    <textarea name="accesorios" rows="2" class="<?= $claseCampo ?>"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botiquín -->
+                        <div data-sst-slug="botiquin" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Tipo de botiquín</label>
+                                    <select name="tipo_botiquin" class="<?= $claseCampo ?>">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="Portátil">Portátil</option>
+                                        <option value="Fijo">Fijo</option>
+                                        <option value="Vehículo">Vehículo</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Fecha de vencimiento de insumos</label>
+                                    <input name="fecha_vencimiento_insumos" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Frecuencia de revisión (meses)</label>
+                                    <input name="frecuencia_revision_meses" type="number" min="1" step="1" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Responsable del botiquín</label>
+                                    <input name="responsable_botiquin" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5 md:col-span-2">
+                                    <label class="<?= $claseLabel ?>">Contenido del botiquín</label>
+                                    <textarea name="contenido_botiquin" rows="3" class="<?= $claseCampo ?>"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- EPP -->
+                        <div data-sst-slug="epp" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div class="space-y-1.5 md:col-span-2">
+                                    <label class="<?= $claseLabel ?>">Tipo de EPP</label>
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                        <?php foreach (['Casco', 'Guantes', 'Gafas de protección', 'Protección auditiva', 'Arnés de seguridad', 'Botas de seguridad', 'Mascarilla', 'Otro'] as $epp): ?>
+                                            <label class="flex items-center space-x-2 bg-eggshell/40 border border-denim/15 rounded-lg px-3 py-2.5 cursor-pointer">
+                                                <input type="checkbox" name="tipo_epp[]" value="<?= $epp ?>" class="rounded border-denim/30 text-denim focus:ring-cerulean/30">
+                                                <span class="text-[10px] font-black text-denim uppercase tracking-widest"><?= $epp ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Talla</label>
+                                    <input name="talla_epp" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Responsable de entrega</label>
+                                    <input name="responsable_entrega_epp" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Fecha de entrega</label>
+                                    <input name="fecha_entrega_epp" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Fecha de vencimiento</label>
+                                    <input name="fecha_vencimiento_epp" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Frecuencia de reposición (meses)</label>
+                                    <input name="frecuencia_reposicion_meses" type="number" min="1" step="1" class="<?= $claseCampo ?>">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Señalización -->
+                        <div data-sst-slug="senalizacion" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Tipo de señalización</label>
+                                    <select name="tipo_senalizacion" class="<?= $claseCampo ?>">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="Evacuación">Evacuación</option>
+                                        <option value="Prohibición">Prohibición</option>
+                                        <option value="Obligación">Obligación</option>
+                                        <option value="Advertencia">Advertencia</option>
+                                        <option value="Emergencia">Emergencia</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Material</label>
+                                    <input name="material_senal" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Dimensiones</label>
+                                    <input name="dimensiones_senal" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Cantidad</label>
+                                    <input name="cantidad_senal" type="number" min="1" step="1" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Fecha de instalación</label>
+                                    <input name="fecha_instalacion_senal" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Estado de la señal</label>
+                                    <select name="estado_senal" class="<?= $claseCampo ?>">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="Legible">Legible</option>
+                                        <option value="Deteriorada">Deteriorada</option>
+                                        <option value="No legible">No legible</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Equipo de emergencia -->
+                        <div data-sst-slug="equipo_emergencia" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Tipo de equipo de emergencia</label>
+                                    <select name="tipo_equipo_emergencia" class="<?= $claseCampo ?>">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="DEA">DEA</option>
+                                        <option value="Lavaojos">Lavaojos</option>
+                                        <option value="Ducha de emergencia">Ducha de emergencia</option>
+                                        <option value="Inmovilizador">Inmovilizador</option>
+                                        <option value="Collarín">Collarín</option>
+                                        <option value="Kit de derrames">Kit de derrames</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Fecha de última revisión</label>
+                                    <input name="fecha_ultima_revision" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Frecuencia de revisión (meses)</label>
+                                    <input name="frecuencia_revision_meses" type="number" min="1" step="1" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Próxima revisión</label>
+                                    <input name="fecha_proxima_revision" type="date" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="<?= $claseLabel ?>">Responsable</label>
+                                    <input name="responsable_equipo" type="text" class="<?= $claseCampo ?>">
+                                </div>
+                                <div class="space-y-1.5 md:col-span-2">
+                                    <label class="<?= $claseLabel ?>">Accesorios</label>
+                                    <textarea name="accesorios_equipo" rows="2" class="<?= $claseCampo ?>"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <div class="space-y-1.5">
@@ -322,6 +575,8 @@ function valorTecnicoEdicion(activo, slug, campoDirecto) {
     return activo[campoDirecto ?? slug] ?? '';
 }
 
+let solicitudSerialEdicion = 0;
+
 function cargarSeccionTecnicaEdicion(activo) {
     const seccion = document.getElementById('editar-seccion-tecnica');
     if (!seccion) return;
@@ -338,6 +593,24 @@ function cargarSeccionTecnicaEdicion(activo) {
         });
         if (coincide) bloqueVisible = bloque;
     });
+
+    if (bloqueVisible && categoria === '11') {
+        const slug = String(activo.subcategoria_slug || '');
+        let subbloqueVisible = false;
+        bloqueVisible.querySelectorAll('[data-sst-slug]').forEach(function (subbloque) {
+            const coincide = subbloque.dataset.sstSlug === slug;
+            subbloque.classList.toggle('hidden', !coincide);
+            subbloque.querySelectorAll('input, select, textarea').forEach(function (campo) {
+                campo.disabled = !coincide;
+            });
+            if (coincide) subbloqueVisible = true;
+        });
+
+        if (!subbloqueVisible) {
+            bloqueVisible.classList.add('hidden');
+            bloqueVisible = null;
+        }
+    }
 
     seccion.classList.toggle('hidden', !bloqueVisible);
     if (!bloqueVisible) return;
@@ -370,6 +643,22 @@ function cargarSeccionTecnicaEdicion(activo) {
         asignar('color', valorTecnicoEdicion(activo, 'color'));
         asignar('dimensiones', valorTecnicoEdicion(activo, 'dimensiones'));
         asignar('accesorios', valorTecnicoEdicion(activo, 'accesorios'));
+    } else if (categoria === '11') {
+        const tecnicos = activo.tecnicos || {};
+        const valoresMultiples = activo.tecnicos_valores || {};
+        bloqueVisible.querySelectorAll('[data-sst-slug]').forEach(function (subbloque) {
+            if (subbloque.classList.contains('hidden')) return;
+
+            subbloque.querySelectorAll('[name]').forEach(function (campo) {
+                const nombre = campo.getAttribute('name');
+                if (nombre === 'tipo_epp[]') {
+                    const seleccionados = Array.isArray(valoresMultiples.tipo_epp) ? valoresMultiples.tipo_epp : [];
+                    campo.checked = seleccionados.includes(campo.value);
+                } else {
+                    campo.value = tecnicos[nombre] ?? '';
+                }
+            });
+        });
     }
 }
 
@@ -380,7 +669,12 @@ function editarActivo(id) {
     document.getElementById('editar-id').value = a.id;
     document.getElementById('editar-activo-subtitulo').textContent = (a.codigo || 'Sin código') + ' · ID ' + a.id;
     document.getElementById('editar-nombre').value = a.nombre_activo || '';
-    document.getElementById('editar-serial').value = a.serial || '';
+    solicitudSerialEdicion++;
+    const serialInput = document.getElementById('editar-serial');
+    const generarSerialCheckbox = document.getElementById('editar-generar-serial');
+    serialInput.disabled = false;
+    serialInput.value = a.serial || '';
+    generarSerialCheckbox.checked = false;
     document.getElementById('editar-valor').value = a.valor_unitario ?? '';
     document.getElementById('editar-vida').value = a.vida_util_anos ?? '';
     document.getElementById('editar-observaciones').value = a.observaciones || '';
@@ -457,6 +751,49 @@ function filtrarZonasTraslado() {
 function cerrarModalTrasladarActivo() {
     document.getElementById('modalTrasladarActivo').classList.add('hidden');
 }
+
+document.getElementById('editar-generar-serial')?.addEventListener('change', function () {
+    const checkbox = this;
+    const input = document.getElementById('editar-serial');
+    if (!input) return;
+
+    if (!checkbox.checked) {
+        solicitudSerialEdicion++;
+        input.disabled = false;
+        input.value = '';
+        input.focus();
+        return;
+    }
+
+    const solicitudActual = ++solicitudSerialEdicion;
+    input.value = 'Generando...';
+    input.disabled = true;
+
+    fetch('/inventario/fisico/siguiente-serial', {
+        headers: { 'Accept': 'application/json' }
+    })
+        .then(function (respuesta) {
+            if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+            return respuesta.json();
+        })
+        .then(function (datos) {
+            if (solicitudActual !== solicitudSerialEdicion || !checkbox.checked) return;
+            input.value = datos.serial || '';
+        })
+        .catch(function () {
+            if (solicitudActual !== solicitudSerialEdicion) return;
+            checkbox.checked = false;
+            input.disabled = false;
+            input.value = '';
+            if (window.appAlert) {
+                appAlert({
+                    icon: 'error',
+                    title: 'No se pudo generar el serial',
+                    text: 'Intenta nuevamente o escribe el serial manualmente.'
+                });
+            }
+        });
+});
 
 document.getElementById('editar-estado')?.addEventListener('change', actualizarMotivoEdicion);
 
