@@ -221,25 +221,28 @@ HTML;
         // Generar filas de tabla
         $filasTabla = '';
         foreach ($reporteCategoria as $cat) {
-            $inversionInicial = (float) ($cat['inversion_inicial'] ?? 0);
+            $inversionRaw = $cat['inversion_inicial'] ?? null;
+            $sinValor = $inversionRaw === null;
+            $inversionInicial = (float) ($inversionRaw ?? 0);
             $depreciacionCategoria = (float) ($cat['depreciacion_acumulada'] ?? 0);
             $valorNetoCategoria = (float) ($cat['valor_neto_actual'] ?? 0);
-            $invFormat = '$' . number_format($inversionInicial, 0, ',', '.');
-            $depFormat = '-$' . number_format($depreciacionCategoria, 0, ',', '.');
-            $netoFormat = '$' . number_format($valorNetoCategoria, 0, ',', '.');
-            $porcDepreciado = $inversionInicial > 0
-                ? number_format(($depreciacionCategoria / $inversionInicial) * 100, 1)
-                : 0;
+            $activosSinValor = (int) ($cat['activos_sin_valor'] ?? 0);
+            $invFormat = $sinValor ? 'Sin valor' : '$' . number_format($inversionInicial, 0, ',', '.');
+            $depFormat = $sinValor ? '—' : '-$' . number_format($depreciacionCategoria, 0, ',', '.');
+            $netoFormat = $sinValor ? '—' : '$' . number_format($valorNetoCategoria, 0, ',', '.');
+            $porcDepreciado = (!$sinValor && $inversionInicial > 0)
+                ? number_format(($depreciacionCategoria / $inversionInicial) * 100, 1) . '%'
+                : '—';
             
             $filasTabla .= "<tr>
                 <td style='border: 1px solid #ddd; padding: 8px;'>
                     <strong>{$cat['nombre_categoria']}</strong><br>
-                    <small style='color: #666;'>{$cat['cantidad_activos']} Activos</small>
+                    <small style='color: #666;'>{$cat['cantidad_activos']} Activos" . ($activosSinValor > 0 ? " · {$activosSinValor} sin valor" : '') . "</small>
                 </td>
                 <td style='border: 1px solid #ddd; padding: 8px;'>{$invFormat}</td>
                 <td style='border: 1px solid #ddd; padding: 8px; color: #dc2626;'>{$depFormat}</td>
                 <td style='border: 1px solid #ddd; padding: 8px; color: #0891b2;'>{$netoFormat}</td>
-                <td style='border: 1px solid #ddd; padding: 8px; text-align: center;'>{$porcDepreciado}%</td>
+                <td style='border: 1px solid #ddd; padding: 8px; text-align: center;'>{$porcDepreciado}</td>
             </tr>";
         }
 
@@ -342,7 +345,7 @@ HTML;
         </div>
 
         <div class="footer">
-            <p><strong>Fórmula de Depreciación:</strong> Método Lineal - Valor Original × (Años Transcurridos / Vida Útil)</p>
+            <p><strong>Fórmula de Depreciación:</strong> Método Lineal - Valor Original × (Días Transcurridos / (Vida Útil × 365,25))</p>
             <p>Este reporte fue generado automáticamente por el Sistema ERP de {$razonSocial}</p>
             <p>Documento confidencial - Solo para uso interno</p>
         </div>
