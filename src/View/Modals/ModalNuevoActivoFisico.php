@@ -174,10 +174,10 @@ $renderDatosGenerales = function (string $clave, array $config) use ($subcategor
     <?php
 };
 
-$renderUbicacion = function () use ($sedes, $municipios, $zonas, $pisos, $areas) {
+$renderUbicacion = function () use ($sedes, $municipios, $areas) {
     ?>
     <section class="border-l-4 border-keylime pl-6">
-        <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">2. Ubicación y Zona</h3>
+        <h3 class="text-sm font-black text-denim uppercase tracking-widest mb-4">2. Ubicación</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="space-y-1.5">
                 <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Sede / Centro *</label>
@@ -213,51 +213,30 @@ $renderUbicacion = function () use ($sedes, $municipios, $zonas, $pisos, $areas)
                 <p class="text-[9px] text-denim/50 ml-1">La sede se creará automáticamente al guardar el activo.</p>
             </div>
 
-            <div class="space-y-1.5">
-                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Zona / Ubicación *</label>
-                <select required name="id_zona" data-role="zona" disabled
+            <div class="space-y-1.5 md:col-span-2">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Área / Dependencia *</label>
+                <select required name="id_area" data-role="area" disabled
                         class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30 disabled:opacity-60">
                     <option value="">Selecciona primero la sede...</option>
-                    <?php foreach ($zonas as $zona): ?>
-                        <option value="<?= $zona['id_zona'] ?>" data-sede="<?= $zona['id_sede'] ?>">
-                            <?= htmlspecialchars($zona['nombre']) ?>
+                    <?php foreach ($areas as $area): ?>
+                        <option value="<?= (int) $area['id_area'] ?>" data-sedes="<?= htmlspecialchars((string) ($area['sedes_ids'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                            <?= htmlspecialchars($area['nombre']) ?>
                         </option>
                     <?php endforeach; ?>
-                    <option value="nueva">+ Crear nueva zona...</option>
+                    <option value="nueva">+ Crear nueva área / dependencia...</option>
                 </select>
             </div>
 
-            <div class="hidden space-y-1.5" data-role="panel-nueva-zona">
-                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Nombre de la Nueva Zona *</label>
-                <input name="nueva_zona" data-role="nueva-zona" type="text" placeholder="Ej: Oficina Taraneh"
+            <div class="hidden space-y-1.5 md:col-span-2" data-role="panel-nueva-area">
+                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Nombre de la Nueva Área / Dependencia *</label>
+                <input name="nueva_area" data-role="nueva-area" type="text" placeholder="Ej: Contabilidad"
                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30" />
-            </div>
-
-            <div class="space-y-1.5">
-                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Piso *</label>
-                <select required name="id_piso"
-                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                    <option value="">Seleccionar...</option>
-                    <?php foreach ($pisos as $piso): ?>
-                        <option value="<?= (int) $piso['id_piso'] ?>"><?= htmlspecialchars($piso['nombre']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <div class="space-y-1.5">
-                <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">Área / Dependencia *</label>
-                <select required name="id_area"
-                        class="w-full bg-eggshell/40 border border-denim/20 rounded-lg px-4 py-3.5 text-sm font-bold text-denim focus:ring-2 ring-cerulean/30">
-                    <option value="">Seleccionar...</option>
-                    <?php foreach ($areas as $area): ?>
-                        <option value="<?= (int) $area['id_area'] ?>"><?= htmlspecialchars($area['nombre']) ?></option>
-                    <?php endforeach; ?>
-                </select>
+                <p class="text-[9px] text-denim/50 ml-1">El área se asociará automáticamente a la sede seleccionada.</p>
             </div>
         </div>
         <p class="text-[9px] text-denim/50 ml-1 mt-3">
             <i class="fas fa-info-circle mr-1"></i>
-            Si la sede o la zona no existe, créala en este momento sin salir del formulario.
+            Al seleccionar la sede solo se muestran las áreas / dependencias asociadas a ella. Si no existe, puedes crearla en este momento.
         </p>
     </section>
     <?php
@@ -1215,22 +1194,22 @@ $renderEstado = function () use ($estados) {
         actualizarModeloNuevo(form);
     }
 
-    function actualizarZonas(form) {
+    function actualizarAreas(form) {
         const selectSede = form.querySelector('[data-role="sede"]');
         const selectMunicipio = form.querySelector('[data-role="municipio"]');
-        const selectZona = form.querySelector('[data-role="zona"]');
+        const selectArea = form.querySelector('[data-role="area"]');
         const panelNuevaSede = form.querySelector('[data-role="panel-nueva-sede"]');
-        const panelNuevaZona = form.querySelector('[data-role="panel-nueva-zona"]');
+        const panelNuevaArea = form.querySelector('[data-role="panel-nueva-area"]');
         const inputNuevaSede = form.querySelector('[data-role="nueva-sede"]');
-        const inputNuevaZona = form.querySelector('[data-role="nueva-zona"]');
+        const inputNuevaArea = form.querySelector('[data-role="nueva-area"]');
 
-        if (!selectSede || !selectZona) return;
+        if (!selectSede || !selectArea) return;
 
         const esNuevaSede = selectSede.value === 'nueva';
         const sedeId = esNuevaSede ? '' : selectSede.value;
 
-        if (selectZona.options[0] && selectZona.options[0].value === '') {
-            selectZona.options[0].textContent = (sedeId !== '' || esNuevaSede)
+        if (selectArea.options[0] && selectArea.options[0].value === '') {
+            selectArea.options[0].textContent = (sedeId !== '' || esNuevaSede)
                 ? 'Seleccionar...'
                 : 'Selecciona primero la sede...';
         }
@@ -1247,39 +1226,51 @@ $renderEstado = function () use ($estados) {
             }
         }
 
-        Array.from(selectZona.options).forEach(function (opcion) {
+        Array.from(selectArea.options).forEach(function (opcion) {
             if (!opcion.value || opcion.value === 'nueva') return;
-            const coincide = sedeId !== '' && opcion.dataset.sede === sedeId;
+            const sedesArea = String(opcion.dataset.sedes || '')
+                .split(',')
+                .map((valor) => valor.trim())
+                .filter(Boolean);
+            const coincide = sedeId !== '' && sedesArea.includes(String(sedeId));
             opcion.hidden = !coincide;
             opcion.disabled = !coincide;
         });
 
-        const opcionNuevaZona = Array.from(selectZona.options).find(function (opcion) {
+        const opcionNuevaArea = Array.from(selectArea.options).find(function (opcion) {
             return opcion.value === 'nueva';
         });
 
-        if (opcionNuevaZona) {
-            opcionNuevaZona.hidden = sedeId === '' && !esNuevaSede;
-            opcionNuevaZona.disabled = sedeId === '' && !esNuevaSede;
+        if (opcionNuevaArea) {
+            opcionNuevaArea.hidden = sedeId === '' && !esNuevaSede;
+            opcionNuevaArea.disabled = sedeId === '' && !esNuevaSede;
         }
 
         if (esNuevaSede) {
-            selectZona.value = 'nueva';
-            selectZona.disabled = true;
+            selectArea.value = 'nueva';
+            selectArea.disabled = true;
         } else {
-            selectZona.disabled = sedeId === '';
-            if (selectZona.selectedOptions[0] && selectZona.selectedOptions[0].disabled) {
-                selectZona.value = '';
+            selectArea.disabled = sedeId === '';
+            if (selectArea.selectedOptions[0] && selectArea.selectedOptions[0].disabled) {
+                selectArea.value = '';
+            }
+            if (sedeId !== '' && selectArea.value === '') {
+                const hayAreaAsociada = Array.from(selectArea.options).some(function (opcion) {
+                    return opcion.value && opcion.value !== 'nueva' && !opcion.disabled;
+                });
+                if (!hayAreaAsociada && opcionNuevaArea && !opcionNuevaArea.disabled) {
+                    selectArea.value = 'nueva';
+                }
             }
         }
 
-        const crearZona = esNuevaSede || (!selectZona.disabled && selectZona.value === 'nueva');
+        const crearArea = esNuevaSede || (!selectArea.disabled && selectArea.value === 'nueva');
 
-        if (panelNuevaZona && inputNuevaZona) {
-            panelNuevaZona.classList.toggle('hidden', !crearZona);
-            inputNuevaZona.required = crearZona;
-            if (!crearZona) {
-                inputNuevaZona.value = '';
+        if (panelNuevaArea && inputNuevaArea) {
+            panelNuevaArea.classList.toggle('hidden', !crearArea);
+            inputNuevaArea.required = crearArea;
+            if (!crearArea) {
+                inputNuevaArea.value = '';
             }
         }
     }
@@ -1472,7 +1463,7 @@ $renderEstado = function () use ($estados) {
         const selectMarca = form.querySelector('[data-role="marca"]');
         const selectModelo = form.querySelector('[data-role="modelo"]');
         const selectSede = form.querySelector('[data-role="sede"]');
-        const selectZona = form.querySelector('[data-role="zona"]');
+        const selectArea = form.querySelector('[data-role="area"]');
         const selectEstado = form.querySelector('[data-role="estado"]');
         const checkGarantia = form.querySelector('[data-role="tiene-garantia"]');
 
@@ -1503,13 +1494,13 @@ $renderEstado = function () use ($estados) {
 
         if (selectSede) {
             selectSede.addEventListener('change', function () {
-                actualizarZonas(form);
+                actualizarAreas(form);
             });
         }
 
-        if (selectZona) {
-            selectZona.addEventListener('change', function () {
-                actualizarZonas(form);
+        if (selectArea) {
+            selectArea.addEventListener('change', function () {
+                actualizarAreas(form);
             });
         }
 
@@ -1520,7 +1511,7 @@ $renderEstado = function () use ($estados) {
         }
 
         configurarSerial(form);
-        actualizarZonas(form);
+        actualizarAreas(form);
         actualizarMotivo(form);
         actualizarGarantia(form);
         filtrarModelos(form);

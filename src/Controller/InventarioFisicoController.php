@@ -33,9 +33,7 @@ class InventarioFisicoController
                      LEFT JOIN marca m ON f.marca = m.mar_id
                      LEFT JOIN sedes se ON f.id_sede = se.id
                      LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
-                     LEFT JOIN cat_pisos pi ON f.id_piso = pi.id_piso
                      LEFT JOIN cat_areas ar ON f.id_area = ar.id_area
-                     LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
                      LEFT JOIN estado_inventario ei ON f.estado = ei.id";
 
         $condiciones = ['i.activo = 1', 'i.tipo_inventario = 1'];
@@ -83,9 +81,7 @@ class InventarioFisicoController
                             m.mar_nombre,
                             se.nombre AS sede_nombre,
                             mu.nombre AS municipio_nombre,
-                            pi.nombre AS piso_nombre,
                             ar.nombre AS area_nombre,
-                            z.nombre AS zona_nombre,
                             ei.nombre AS estado_nombre
                        {$desdeSql}
                        {$whereSql}
@@ -226,13 +222,13 @@ class InventarioFisicoController
                                WHERE activo = 1
                                ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
         $sedes = $db->query("SELECT id, nombre, id_municipio FROM sedes WHERE activo = 1 ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
-        $zonas = $db->query("SELECT id_zona, id_sede, nombre
-                             FROM sedes_zonas
-                             WHERE activo = 1
-                             ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
         $municipios = $db->query("SELECT * FROM cat_municipios ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
-        $pisos = $db->query("SELECT * FROM cat_pisos ORDER BY id_piso")->fetchAll(PDO::FETCH_ASSOC);
-        $areas = $db->query("SELECT * FROM cat_areas ORDER BY nombre")->fetchAll(PDO::FETCH_ASSOC);
+        $areas = $db->query("SELECT a.id_area, a.nombre,
+                                    GROUP_CONCAT(sa.id_sede ORDER BY sa.id_sede) AS sedes_ids
+                             FROM cat_areas a
+                             LEFT JOIN sedes_areas sa ON sa.id_area = a.id_area
+                             GROUP BY a.id_area, a.nombre
+                             ORDER BY a.nombre")->fetchAll(PDO::FETCH_ASSOC);
         $estados = $db->query("SELECT * FROM estado_inventario
                                WHERE id IN (1, 3, 6, 7)
                                ORDER BY FIELD(id, 1, 6, 3, 7)")->fetchAll(PDO::FETCH_ASSOC);
@@ -310,45 +306,26 @@ class InventarioFisicoController
                 throw new \Exception("Debes seleccionar el municipio o ciudad.");
             }
 
-            // Zona / ubicacion: se puede seleccionar una existente o crearla.
-            $idZona = (int) ($_POST['id_zona'] ?? 0);
-            $nuevaZona = trim((string) ($_POST['nueva_zona'] ?? ''));
-
-            if ($nuevaZona !== '') {
-                $idZona = $this->crearZona($db, $idSede, $nuevaZona);
-            }
-
-            if ($idZona <= 0) {
-                throw new \Exception("Debes seleccionar o crear una zona / ubicacion.");
-            }
-
-            $stmtZona = $db->prepare("SELECT id_zona, id_sede FROM sedes_zonas WHERE id_zona = ? AND activo = 1");
-            $stmtZona->execute([$idZona]);
-            $zona = $stmtZona->fetch(PDO::FETCH_ASSOC);
-
-            if (!$zona || (int) $zona['id_sede'] !== $idSede) {
-                throw new \Exception("La zona seleccionada no pertenece a la sede elegida.");
-            }
-
-            // Piso y area completan la ubicacion exacta exigida para el
-            // levantamiento fisico (P2-03) y para el historial de traslados.
-            $idPiso = (int) ($_POST['id_piso'] ?? 0);
+            // Area / dependencia: debe estar asociada a la sede elegida y se
+            // puede crear en el momento para esa sede.
             $idArea = (int) ($_POST['id_area'] ?? 0);
+            $nuevaArea = trim((string) ($_POST['nueva_area'] ?? ''));
 
-            if ($idPiso <= 0 || $idArea <= 0) {
-                throw new \Exception("Debes seleccionar el piso y el área del activo.");
+            if ($nuevaArea !== '') {
+                $idArea = $this->crearArea($db, $idSede, $nuevaArea);
             }
 
-            $stmtPiso = $db->prepare("SELECT COUNT(*) FROM cat_pisos WHERE id_piso = ?");
-            $stmtPiso->execute([$idPiso]);
-            if ((int) $stmtPiso->fetchColumn() === 0) {
-                throw new \Exception("El piso seleccionado no existe.");
+            if ($idArea <= 0) {
+                throw new \Exception("Debes seleccionar o crear un área / dependencia.");
             }
 
-            $stmtArea = $db->prepare("SELECT COUNT(*) FROM cat_areas WHERE id_area = ?");
-            $stmtArea->execute([$idArea]);
+            $stmtArea = $db->prepare("SELECT COUNT(*)
+                                      FROM cat_areas a
+                                      JOIN sedes_areas sa ON sa.id_area = a.id_area
+                                      WHERE a.id_area = ? AND sa.id_sede = ?");
+            $stmtArea->execute([$idArea, $idSede]);
             if ((int) $stmtArea->fetchColumn() === 0) {
-                throw new \Exception("El área seleccionada no existe.");
+                throw new \Exception("El área seleccionada no pertenece a la sede elegida.");
             }
 
             $nombreActivo = trim((string)$_POST['nombre_activo']);
@@ -478,9 +455,7 @@ class InventarioFisicoController
                 'garantia_fin' => $garantiaFin,
                 'id_sede' => $idSede,
                 'id_municipio' => $idMunicipio,
-                'id_piso' => $idPiso,
                 'id_area' => $idArea,
-                'id_zona' => $idZona,
                 'motivo_cambio' => trim((string)($_POST['motivo_cambio'] ?? '')) ?: null,
                 'observaciones' => trim((string)($_POST['observaciones'] ?? '')) ?: null,
             ];
@@ -1836,14 +1811,29 @@ class InventarioFisicoController
         return (int) $db->lastInsertId();
     }
 
-    private function crearZona(PDO $db, int $idSede, string $nombre): int
+    private function crearArea(PDO $db, int $idSede, string $nombre): int
     {
-        $stmt = $db->prepare("INSERT INTO sedes_zonas (id_sede, nombre, activo)
-                              VALUES (?, ?, 1)
-                              ON DUPLICATE KEY UPDATE id_zona = LAST_INSERT_ID(id_zona), activo = 1");
-        $stmt->execute([$idSede, $nombre]);
+        $nombre = trim($nombre);
+        if ($nombre === '') {
+            return 0;
+        }
+        if (mb_strlen($nombre) > 100) {
+            throw new \Exception("El nombre del área no puede superar 100 caracteres.");
+        }
 
-        return (int) $db->lastInsertId();
+        $stmt = $db->prepare("SELECT id_area FROM cat_areas WHERE LOWER(TRIM(nombre)) = LOWER(?) LIMIT 1");
+        $stmt->execute([$nombre]);
+        $idArea = (int) $stmt->fetchColumn();
+
+        if ($idArea <= 0) {
+            $db->prepare("INSERT INTO cat_areas (nombre) VALUES (?)")->execute([$nombre]);
+            $idArea = (int) $db->lastInsertId();
+        }
+
+        $db->prepare("INSERT IGNORE INTO sedes_areas (id_sede, id_area) VALUES (?, ?)")
+            ->execute([$idSede, $idArea]);
+
+        return $idArea;
     }
 
     private function marcaGenerica(PDO $db): int

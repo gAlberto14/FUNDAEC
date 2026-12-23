@@ -2,13 +2,13 @@
 /**
  * Modales de edicion (P2-03) y traslado (P2-04).
  * Se incluye desde InventarioFisico.php, donde ya existen $inventario_fisico,
- * $sedes, $municipios, $zonas, $pisos, $areas y $estados.
+ * $sedes, $municipios, $areas y $estados.
  */
 $camposMapa = [
     'id', 'nombre_activo', 'codigo', 'serial', 'estado', 'valor_unitario', 'vida_util_anos',
     'fecha_incorporacion', 'tiene_garantia', 'garantia_meses', 'garantia_fin',
-    'observaciones', 'motivo_cambio', 'id_sede', 'id_municipio', 'id_piso', 'id_area', 'id_zona',
-    'sede_nombre', 'municipio_nombre', 'piso_nombre', 'area_nombre', 'zona_nombre',
+    'observaciones', 'motivo_cambio', 'id_sede', 'id_municipio', 'id_area',
+    'sede_nombre', 'municipio_nombre', 'area_nombre',
     'id_categoria', 'id_subcategoria', 'subcategoria_slug',
     'material', 'color', 'dimensiones', 'tipo_alimentacion', 'potencia_voltaje',
     'unidad_medida', 'accesorios', 'titulo_obra', 'isbn', 'edicion_anio',
@@ -555,30 +555,12 @@ $claseLabel = 'text-[10px] font-black text-denim/90 uppercase tracking-widest ml
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="space-y-1.5">
-                        <label class="<?= $claseLabel ?>">Zona / Ubicación destino *</label>
-                        <select required name="id_zona" id="trasladar-zona" class="<?= $claseCampo ?>">
-                            <option value="">Seleccionar...</option>
-                            <?php foreach (($zonas ?? []) as $z): ?>
-                                <option value="<?= (int) $z['id_zona'] ?>" data-sede="<?= (int) $z['id_sede'] ?>"><?= $eh($z['nombre']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="space-y-1.5">
-                        <label class="<?= $claseLabel ?>">Piso destino *</label>
-                        <select required name="id_piso" id="trasladar-piso" class="<?= $claseCampo ?>">
-                            <option value="">Seleccionar...</option>
-                            <?php foreach ($pisos as $p): ?>
-                                <option value="<?= (int) $p['id_piso'] ?>"><?= $eh($p['nombre']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="space-y-1.5">
-                        <label class="<?= $claseLabel ?>">Área destino *</label>
+                    <div class="space-y-1.5 md:col-span-2">
+                        <label class="<?= $claseLabel ?>">Área / Dependencia destino *</label>
                         <select required name="id_area" id="trasladar-area" class="<?= $claseCampo ?>">
                             <option value="">Seleccionar...</option>
                             <?php foreach ($areas as $a): ?>
-                                <option value="<?= (int) $a['id_area'] ?>"><?= $eh($a['nombre']) ?></option>
+                                <option value="<?= (int) $a['id_area'] ?>" data-sedes="<?= $eh($a['sedes_ids'] ?? '') ?>"><?= $eh($a['nombre']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -1006,30 +988,34 @@ function trasladarActivo(id) {
     document.getElementById('trasladar-id').value = a.id;
     document.getElementById('trasladar-subtitulo').textContent = (a.nombre_activo || '') + ' · ' + (a.codigo || '');
     document.getElementById('trasladar-actual').textContent = 'Ubicación actual: ' +
-        [a.sede_nombre, a.municipio_nombre, a.zona_nombre, a.piso_nombre, a.area_nombre].filter(Boolean).join(' · ');
+        [a.sede_nombre, a.municipio_nombre, a.area_nombre].filter(Boolean).join(' · ');
 
-    ['sede', 'municipio', 'zona', 'piso', 'area'].forEach((campo) => {
+    ['sede', 'municipio', 'area'].forEach((campo) => {
         document.getElementById('trasladar-' + campo).value = '';
     });
-    filtrarZonasTraslado();
+    filtrarAreasTraslado();
     document.querySelector('#modalTrasladarActivo textarea[name="motivo"]').value = '';
     document.getElementById('modalTrasladarActivo').classList.remove('hidden');
 }
 
-function filtrarZonasTraslado() {
+function filtrarAreasTraslado() {
     const sede = document.getElementById('trasladar-sede').value;
-    const zona = document.getElementById('trasladar-zona');
-    if (!zona) return;
+    const area = document.getElementById('trasladar-area');
+    if (!area) return;
 
-    Array.from(zona.options).forEach((opcion) => {
+    Array.from(area.options).forEach((opcion) => {
         if (!opcion.value) return;
-        const visible = sede === '' || opcion.dataset.sede === sede;
+        const sedesArea = String(opcion.dataset.sedes || '')
+            .split(',')
+            .map((valor) => valor.trim())
+            .filter(Boolean);
+        const visible = sede === '' || sedesArea.includes(String(sede));
         opcion.hidden = !visible;
         opcion.disabled = !visible;
     });
 
-    if (zona.selectedOptions[0]?.disabled) {
-        zona.value = '';
+    if (area.selectedOptions[0]?.disabled) {
+        area.value = '';
     }
 }
 
@@ -1136,7 +1122,7 @@ document.getElementById('trasladar-sede')?.addEventListener('change', function (
     if (opcion && opcion.dataset.municipio) {
         document.getElementById('trasladar-municipio').value = opcion.dataset.municipio;
     }
-    filtrarZonasTraslado();
+    filtrarAreasTraslado();
 });
 
 document.addEventListener('DOMContentLoaded', function () {

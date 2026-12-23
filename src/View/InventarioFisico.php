@@ -239,8 +239,6 @@ $iconosSubcategoria = [
                         $slug = $fisico['subcategoria_slug'] ?? '';
                         $icono = $iconosSubcategoria[$slug] ?? 'fa-box';
                         $ubicacionPartes = array_filter([
-                            $fisico['zona_nombre'] ?? null,
-                            $fisico['piso_nombre'] ?? null,
                             $fisico['area_nombre'] ?? null,
                         ]);
                         $ubicacionResumen = implode(' · ', array_filter([
@@ -286,7 +284,7 @@ $iconosSubcategoria = [
                                     <i class="fas fa-map-marker-alt text-[10px] text-denim/40 mt-1 shrink-0"></i>
                                     <div class="min-w-0">
                                         <p class="text-denim truncate"><?= htmlspecialchars(implode(' · ', array_filter([$fisico['sede_nombre'] ?? null, $fisico['municipio_nombre'] ?? null])) ?: 'Sin sede') ?></p>
-                                        <p class="text-[10px] text-denim/60 truncate"><?= htmlspecialchars(implode(' · ', $ubicacionPartes) ?: 'Sin piso/área') ?></p>
+                                        <p class="text-[10px] text-denim/60 truncate"><?= htmlspecialchars(implode(' · ', $ubicacionPartes) ?: 'Sin área / dependencia') ?></p>
                                     </div>
                                 </div>
                             </td>
@@ -370,8 +368,6 @@ $iconosSubcategoria = [
             $slug = $fisico['subcategoria_slug'] ?? '';
             $icono = $iconosSubcategoria[$slug] ?? 'fa-box';
             $ubicacionPartes = array_filter([
-                $fisico['zona_nombre'] ?? null,
-                $fisico['piso_nombre'] ?? null,
                 $fisico['area_nombre'] ?? null,
             ]);
             $partesUbicacion = array_filter([
@@ -612,9 +608,7 @@ function verDetalleActivo(fisico) {
     const ubicacion = [
         filaDetalle('Sede / Centro', fisico.sede_nombre),
         filaDetalle('Municipio o ciudad', fisico.municipio_nombre),
-        filaDetalle('Zona / Ubicación', fisico.zona_nombre),
-        filaDetalle('Piso', fisico.piso_nombre),
-        filaDetalle('Área', fisico.area_nombre),
+        filaDetalle('Área / Dependencia', fisico.area_nombre),
     ].join('');
 
     const estadoObservaciones = [
@@ -759,7 +753,7 @@ function verDetalleActivo(fisico) {
             </header>
 
             ${seccionDetalle('Datos generales', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${datosGenerales}</div>`)}
-            ${seccionDetalle('Ubicación y área', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${ubicacion}</div>`)}
+            ${seccionDetalle('Ubicación', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${ubicacion}</div>`)}
             ${seccionDetalle('Estado y observaciones', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${estadoObservaciones}</div>`)}
             ${seccionDetalle('Especificaciones técnicas', `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${especificaciones}</div>`)}
             ${seccionDetalle('Discos', discos)}

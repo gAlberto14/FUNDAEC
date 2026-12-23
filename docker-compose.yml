@@ -50,6 +50,7 @@ services:
       - ./docker/migrations/20261220_novedades_inventario.sql:/docker-entrypoint-initdb.d/zzzzz_20261220_novedades_inventario.sql:ro
       - ./docker/migrations/20261220_perifericos_registro.sql:/docker-entrypoint-initdb.d/zzzzz_20261220_perifericos_registro.sql:ro
       - ./docker/migrations/20261220_roles_permisos_granulares.sql:/docker-entrypoint-initdb.d/zzzzz_20261220_roles_permisos_granulares.sql:ro
+      - ./docker/migrations/20261223_sedes_areas_sin_zona_piso.sql:/docker-entrypoint-initdb.d/zzzzzz_20261223_sedes_areas_sin_zona_piso.sql:ro
 
 volumes:
   db_data: # Define el volumen persistente
