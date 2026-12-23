@@ -17,11 +17,11 @@ function formatearMoneda($valor) {
         </div>
         
     <div class="flex items-center space-x-3">
-        <button onclick="window.print()" 
-                class="flex items-center space-x-2 px-6 py-4 bg-white border border-denim/20 text-denim rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-lg hover:bg-eggshell transition-all">
+        <a href="/economico/imprimir" target="_blank" rel="noopener"
+           class="flex items-center space-x-2 px-6 py-4 bg-white border border-denim/20 text-denim rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-lg hover:bg-eggshell transition-all">
             <i class="fas fa-print"></i>
             <span>Imprimir</span>
-        </button>
+        </a>
         <?php if ($puedeExportarEconomico): ?>
         <a href="/economico/pdf" 
            class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">

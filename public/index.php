@@ -615,6 +615,11 @@ elseif ($route === '/economico/pdf') {
     $controller->exportarPDF();
     exit;
 }
+elseif ($route === '/economico/imprimir') {
+    $controller = new \App\Controller\ReporteEconomicoController();
+    $controller->imprimir();
+    exit;
+}
 elseif ($route === '/prestamos/unidades-disponibles') {
     $controller = new \App\Controller\PrestamoController();
     $controller->obtenerUnidadesDisponibles();

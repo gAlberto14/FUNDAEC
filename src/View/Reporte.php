@@ -75,7 +75,7 @@ $puedeExportarReportes = \App\Security\Permisos::puede('reportes.exportar', (str
                 </div>
                 <p class="text-4xl font-black text-denim"><?= number_format($estadisticas['inventario']['total_activos']) ?></p>
                 <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">
-                    Valor: $<?= number_format($estadisticas['inventario']['valor_total_inventario'], 2) ?>
+                    Valor: $<?= number_format($estadisticas['inventario']['valor_total_inventario'] ?? 0) ?>
                 </p>
             </div>
 
