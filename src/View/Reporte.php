@@ -75,8 +75,13 @@ $puedeExportarReportes = \App\Security\Permisos::puede('reportes.exportar', (str
                 </div>
                 <p class="text-4xl font-black text-denim"><?= number_format($estadisticas['inventario']['total_activos']) ?></p>
                 <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">
-                    Valor: $<?= number_format($estadisticas['inventario']['valor_total_inventario'], 2) ?>
+                    Valor registrado: $<?= number_format((float) ($estadisticas['inventario']['valor_total_inventario'] ?? 0)) ?>
                 </p>
+                <?php if ((int) ($estadisticas['inventario']['sin_valor'] ?? 0) > 0): ?>
+                <p class="text-[9px] font-bold text-denim/50 uppercase mt-1">
+                    Sin valor: <?= number_format((int) $estadisticas['inventario']['sin_valor']) ?> activos
+                </p>
+                <?php endif; ?>
             </div>
 
             <div class="bg-white rounded-2xl p-6 border border-denim/20 shadow-xl">
@@ -86,6 +91,15 @@ $puedeExportarReportes = \App\Security\Permisos::puede('reportes.exportar', (str
                 </div>
                 <p class="text-4xl font-black text-denim"><?= number_format($estadisticas['inventario']['disponibles']) ?></p>
                 <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">Unidades disponibles</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-denim/20 shadow-xl">
+                <div class="flex items-center space-x-3 mb-4">
+                    <i class="fas fa-user-check text-cerulean text-2xl"></i>
+                    <h3 class="text-xs font-black uppercase tracking-widest text-denim">En Uso</h3>
+                </div>
+                <p class="text-4xl font-black text-denim"><?= number_format($estadisticas['inventario']['en_uso']) ?></p>
+                <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">Asignados en uso</p>
             </div>
 
             <div class="bg-white rounded-2xl p-6 border border-denim/20 shadow-xl">
@@ -104,6 +118,33 @@ $puedeExportarReportes = \App\Security\Permisos::puede('reportes.exportar', (str
                 </div>
                 <p class="text-4xl font-black text-denim"><?= number_format($estadisticas['inventario']['baja']) ?></p>
                 <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">Dados de baja</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-denim/20 shadow-xl">
+                <div class="flex items-center space-x-3 mb-4">
+                    <i class="fas fa-ban text-denim/70 text-2xl"></i>
+                    <h3 class="text-xs font-black uppercase tracking-widest text-denim">No Disponible</h3>
+                </div>
+                <p class="text-4xl font-black text-denim"><?= number_format($estadisticas['inventario']['no_disponible']) ?></p>
+                <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">Fuera de servicio</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-denim/20 shadow-xl">
+                <div class="flex items-center space-x-3 mb-4">
+                    <i class="fas fa-handshake text-amber-600 text-2xl"></i>
+                    <h3 class="text-xs font-black uppercase tracking-widest text-denim">Alquiler</h3>
+                </div>
+                <p class="text-4xl font-black text-denim"><?= number_format($estadisticas['inventario']['alquiler']) ?></p>
+                <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">En alquiler</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-denim/20 shadow-xl">
+                <div class="flex items-center space-x-3 mb-4">
+                    <i class="fas fa-arrow-right-arrow-left text-amber-600 text-2xl"></i>
+                    <h3 class="text-xs font-black uppercase tracking-widest text-denim">Préstamo</h3>
+                </div>
+                <p class="text-4xl font-black text-denim"><?= number_format($estadisticas['inventario']['prestamo']) ?></p>
+                <p class="text-[9px] font-bold text-denim/60 uppercase mt-2">En préstamo</p>
             </div>
             <?php endif; ?>
 
@@ -154,17 +195,30 @@ $puedeExportarReportes = \App\Security\Permisos::puede('reportes.exportar', (str
                         <tr class="border-b border-denim/10">
                             <th scope="col" class="text-left py-2 font-black uppercase tracking-widest">Categoría</th>
                             <th scope="col" class="text-right py-2 font-black uppercase tracking-widest">Activos</th>
-                            <th scope="col" class="text-right py-2 font-black uppercase tracking-widest">Stock</th>
+                            <th scope="col" class="text-right py-2 font-black uppercase tracking-widest">Disponibles</th>
                             <th scope="col" class="text-right py-2 font-black uppercase tracking-widest">Valor Total</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($estadisticas['por_categoria'] as $cat): ?>
+                        <?php
+                            $catActivos = (int) ($cat['cantidad_activos'] ?? 0);
+                            $catSinValor = (int) ($cat['sin_valor'] ?? 0);
+                            $catTodoSinValor = $catActivos > 0 && $catSinValor >= $catActivos;
+                        ?>
                         <tr class="border-b border-denim/5 hover:bg-eggshell/30 transition-colors">
                             <td class="py-2 font-bold"><?= htmlspecialchars($cat['nombre_categoria']) ?></td>
-                            <td class="py-2 text-right"><?= number_format($cat['cantidad_activos']) ?></td>
-                            <td class="py-2 text-right"><?= number_format($cat['cantidad_total']) ?></td>
-                            <td class="py-2 text-right font-black">$<?= number_format($cat['valor_total'], 2) ?></td>
+                            <td class="py-2 text-right"><?= number_format($catActivos) ?></td>
+                            <td class="py-2 text-right"><?= number_format((int) ($cat['stock_disponible'] ?? 0)) ?></td>
+                            <td class="py-2 text-right font-black">
+                                <?php if ($catActivos === 0): ?>
+                                    —
+                                <?php elseif ($catTodoSinValor): ?>
+                                    <span class="text-denim/50">Sin valor</span>
+                                <?php else: ?>
+                                    $<?= number_format((float) ($cat['valor_total'] ?? 0), 2) ?>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>

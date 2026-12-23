@@ -10,33 +10,46 @@ class ReporteEconomicoController
 {
 public function index()
 {
-    $db = (new Database())->getConnection();
-    $reporteModel = new ReporteEconomico($db);
+    $datos = $this->obtenerDatosReporte();
 
-    // Obtener datos usando el modelo (ya usa el nuevo esquema)
-    $valorAdquisicion = $reporteModel->obtenerValorAdquisicion();
-    $valorActual = $reporteModel->obtenerValorActualNeto();
-    $depreciacionAcumulada = $valorAdquisicion - $valorActual;
-    $retornoAlquileres = $reporteModel->obtenerRetornoAlquileres();
-    $reporteCategoria = $reporteModel->obtenerReportePorCategoria();
+    $valorAdquisicion = $datos['valorAdquisicion'];
+    $valorActual = $datos['valorActual'];
+    $depreciacionAcumulada = $datos['depreciacionAcumulada'];
+    $retornoAlquileres = $datos['retornoAlquileres'];
+    $reporteCategoria = $datos['reporteCategoria'];
 
     $currentView = 'reporte-economico';
 
     include __DIR__ . '/../View/ReporteEconomico.php';
 }
 
-    public function exportarPDF()
+    /**
+     * Datos comunes para la vista, el PDF y la impresion.
+     *
+     * @return array<string, mixed>
+     */
+    private function obtenerDatosReporte(): array
     {
         $db = (new Database())->getConnection();
         $reporteModel = new ReporteEconomico($db);
-        $config = Configuracion::getInstance($db);
 
-        // Obtener datos
         $valorAdquisicion = $reporteModel->obtenerValorAdquisicion();
         $valorActual = $reporteModel->obtenerValorActualNeto();
-        $depreciacionAcumulada = $valorAdquisicion - $valorActual;
-        $retornoAlquileres = $reporteModel->obtenerRetornoAlquileres();
-        $reporteCategoria = $reporteModel->obtenerReportePorCategoria();
+
+        return [
+            'valorAdquisicion' => $valorAdquisicion,
+            'valorActual' => $valorActual,
+            'depreciacionAcumulada' => $valorAdquisicion - $valorActual,
+            'retornoAlquileres' => $reporteModel->obtenerRetornoAlquileres(),
+            'reporteCategoria' => $reporteModel->obtenerReportePorCategoria(),
+        ];
+    }
+
+    public function exportarPDF()
+    {
+        $db = (new Database())->getConnection();
+        $config = Configuracion::getInstance($db);
+        $datos = $this->obtenerDatosReporte();
 
         // Generar PDF
         require_once(__DIR__ . '/../../vendor/autoload.php');
@@ -54,11 +67,11 @@ public function index()
         // Generar HTML
         $html = $this->getHTMLReporte(
             $config,
-            $valorAdquisicion,
-            $valorActual,
-            $depreciacionAcumulada,
-            $retornoAlquileres,
-            $reporteCategoria
+            $datos['valorAdquisicion'],
+            $datos['valorActual'],
+            $datos['depreciacionAcumulada'],
+            $datos['retornoAlquileres'],
+            $datos['reporteCategoria']
         );
         
         $pdf->writeHTML($html, true, false, true, false, '');
@@ -66,6 +79,120 @@ public function index()
         // Descargar
         $filename = 'Reporte_Economico_' . date('Ymd_His') . '.pdf';
         $pdf->Output($filename, 'D'); // 'D' = forzar descarga
+        exit;
+    }
+
+    /**
+     * Vista imprimible del reporte: documento A4 limpio, con la misma
+     * informacion del PDF exportado (encabezado de empresa, indicadores,
+     * tabla por categoria, resumen y pie de pagina).
+     */
+    public function imprimir()
+    {
+        $db = (new Database())->getConnection();
+        $config = Configuracion::getInstance($db);
+        $datos = $this->obtenerDatosReporte();
+
+        $htmlReporte = $this->getHTMLReporte(
+            $config,
+            $datos['valorAdquisicion'],
+            $datos['valorActual'],
+            $datos['depreciacionAcumulada'],
+            $datos['retornoAlquileres'],
+            $datos['reporteCategoria']
+        );
+
+        $titulo = htmlspecialchars(
+            'Reporte Económico - ' . $config->getRazonSocial(),
+            ENT_QUOTES,
+            'UTF-8'
+        );
+
+        header('Content-Type: text/html; charset=UTF-8');
+
+        echo <<<HTML
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{$titulo}</title>
+    <style>
+        @page { size: A4 portrait; margin: 14mm 12mm; }
+        * { box-sizing: border-box; }
+        html, body { background: #e5e7eb; }
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #1e293b;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .print-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 12px;
+            background: #1e293b;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, .25);
+        }
+        .print-toolbar button {
+            padding: 10px 18px;
+            border: 0;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .print-toolbar .btn-primary { background: #0891b2; color: #fff; }
+        .print-toolbar .btn-secondary { background: #f8fafc; color: #1e293b; }
+        .report-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 24px auto;
+            padding: 16mm 14mm;
+            background: #fff;
+            box-shadow: 0 10px 35px rgba(15, 23, 42, .18);
+        }
+        .report-sheet table { page-break-inside: auto; }
+        .report-sheet tr { page-break-inside: avoid; page-break-after: auto; }
+        .report-sheet thead { display: table-header-group; }
+        .report-sheet img { max-width: 100%; }
+        @media print {
+            html, body { background: #fff !important; }
+            .print-toolbar { display: none !important; }
+            .report-sheet {
+                width: auto;
+                min-height: 0;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-toolbar">
+        <button type="button" class="btn-primary" onclick="window.print()">Imprimir / Guardar como PDF</button>
+        <button type="button" class="btn-secondary" onclick="window.close()">Cerrar</button>
+    </div>
+    <main class="report-sheet">
+        {$htmlReporte}
+    </main>
+    <script>
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                if (window.matchMedia && window.matchMedia('print').matches) return;
+                window.print();
+            }, 300);
+        });
+    </script>
+</body>
+</html>
+HTML;
         exit;
     }
 
@@ -94,25 +221,28 @@ public function index()
         // Generar filas de tabla
         $filasTabla = '';
         foreach ($reporteCategoria as $cat) {
-            $inversionInicial = (float) ($cat['inversion_inicial'] ?? 0);
+            $inversionRaw = $cat['inversion_inicial'] ?? null;
+            $sinValor = $inversionRaw === null;
+            $inversionInicial = (float) ($inversionRaw ?? 0);
             $depreciacionCategoria = (float) ($cat['depreciacion_acumulada'] ?? 0);
             $valorNetoCategoria = (float) ($cat['valor_neto_actual'] ?? 0);
-            $invFormat = '$' . number_format($inversionInicial, 0, ',', '.');
-            $depFormat = '-$' . number_format($depreciacionCategoria, 0, ',', '.');
-            $netoFormat = '$' . number_format($valorNetoCategoria, 0, ',', '.');
-            $porcDepreciado = $inversionInicial > 0
-                ? number_format(($depreciacionCategoria / $inversionInicial) * 100, 1)
-                : 0;
+            $activosSinValor = (int) ($cat['activos_sin_valor'] ?? 0);
+            $invFormat = $sinValor ? 'Sin valor' : '$' . number_format($inversionInicial, 0, ',', '.');
+            $depFormat = $sinValor ? '—' : '-$' . number_format($depreciacionCategoria, 0, ',', '.');
+            $netoFormat = $sinValor ? '—' : '$' . number_format($valorNetoCategoria, 0, ',', '.');
+            $porcDepreciado = (!$sinValor && $inversionInicial > 0)
+                ? number_format(($depreciacionCategoria / $inversionInicial) * 100, 1) . '%'
+                : '—';
             
             $filasTabla .= "<tr>
                 <td style='border: 1px solid #ddd; padding: 8px;'>
                     <strong>{$cat['nombre_categoria']}</strong><br>
-                    <small style='color: #666;'>{$cat['cantidad_activos']} Activos</small>
+                    <small style='color: #666;'>{$cat['cantidad_activos']} Activos" . ($activosSinValor > 0 ? " · {$activosSinValor} sin valor" : '') . "</small>
                 </td>
                 <td style='border: 1px solid #ddd; padding: 8px;'>{$invFormat}</td>
                 <td style='border: 1px solid #ddd; padding: 8px; color: #dc2626;'>{$depFormat}</td>
                 <td style='border: 1px solid #ddd; padding: 8px; color: #0891b2;'>{$netoFormat}</td>
-                <td style='border: 1px solid #ddd; padding: 8px; text-align: center;'>{$porcDepreciado}%</td>
+                <td style='border: 1px solid #ddd; padding: 8px; text-align: center;'>{$porcDepreciado}</td>
             </tr>";
         }
 
@@ -215,7 +345,7 @@ public function index()
         </div>
 
         <div class="footer">
-            <p><strong>Fórmula de Depreciación:</strong> Método Lineal - Valor Original × (Años Transcurridos / Vida Útil)</p>
+            <p><strong>Fórmula de Depreciación:</strong> Método Lineal - Valor Original × (Días Transcurridos / (Vida Útil × 365,25))</p>
             <p>Este reporte fue generado automáticamente por el Sistema ERP de {$razonSocial}</p>
             <p>Documento confidencial - Solo para uso interno</p>
         </div>

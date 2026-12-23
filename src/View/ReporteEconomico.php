@@ -17,11 +17,11 @@ function formatearMoneda($valor) {
         </div>
         
     <div class="flex items-center space-x-3">
-        <button onclick="window.print()" 
-                class="flex items-center space-x-2 px-6 py-4 bg-white border border-denim/20 text-denim rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-lg hover:bg-eggshell transition-all">
+        <a href="/economico/imprimir" target="_blank" rel="noopener"
+           class="flex items-center space-x-2 px-6 py-4 bg-white border border-denim/20 text-denim rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-lg hover:bg-eggshell transition-all">
             <i class="fas fa-print"></i>
             <span>Imprimir</span>
-        </button>
+        </a>
         <?php if ($puedeExportarEconomico): ?>
         <a href="/economico/pdf" 
            class="flex items-center space-x-2 px-8 py-4 bg-denim text-white rounded-[2rem] font-black text-[10px] uppercase tracking-widest shadow-xl hover:scale-[1.02] active:scale-95 transition-all">
@@ -41,7 +41,7 @@ function formatearMoneda($valor) {
                 <div class="p-4 rounded-2xl bg-cerulean/10 text-cerulean border border-black/5">
                     <i class="fas fa-dollar-sign text-2xl"></i>
                 </div>
-                <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Global YTD</span>
+                <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Inventario total</span>
             </div>
             <p class="text-[10px] font-black text-denim/60 uppercase tracking-widest">Valor Adquisición</p>
             <h3 class="text-4xl font-black text-denim mt-2 tracking-tighter">
@@ -55,7 +55,7 @@ function formatearMoneda($valor) {
                 <div class="p-4 rounded-2xl bg-red-100 text-red-600 border border-black/5">
                     <i class="fas fa-chart-line text-2xl"></i>
                 </div>
-                <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Global YTD</span>
+                <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Inventario total</span>
             </div>
             <p class="text-[10px] font-black text-denim/60 uppercase tracking-widest">Valor Actual (Neto)</p>
             <h3 class="text-4xl font-black text-denim mt-2 tracking-tighter">
@@ -72,7 +72,7 @@ function formatearMoneda($valor) {
                 <div class="p-4 rounded-2xl bg-green-100 text-green-800 border border-black/5">
                     <i class="fas fa-arrow-trend-up text-2xl"></i>
                 </div>
-                <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Global YTD</span>
+                <span class="text-[9px] font-black text-denim/40 uppercase tracking-widest">Inventario total</span>
             </div>
             <p class="text-[10px] font-black text-denim/60 uppercase tracking-widest">Retorno Alquileres</p>
             <h3 class="text-4xl font-black text-denim mt-2 tracking-tighter">
@@ -113,35 +113,37 @@ function formatearMoneda($valor) {
                 <tbody class="divide-y divide-denim/5">
                     <?php foreach ($reporteCategoria as $cat): ?>
                         <?php
-                        $porcentajeDepreciado = $cat['inversion_inicial'] > 0 
-                            ? ($cat['depreciacion_acumulada'] / $cat['inversion_inicial']) * 100 
+                        $sinValorCategoria = ($cat['inversion_inicial'] ?? null) === null;
+                        $activosSinValor = (int) ($cat['activos_sin_valor'] ?? 0);
+                        $porcentajeDepreciado = (!$sinValorCategoria && $cat['inversion_inicial'] > 0)
+                            ? ($cat['depreciacion_acumulada'] / $cat['inversion_inicial']) * 100
                             : 0;
                         ?>
                     <tr class="hover:bg-eggshell/30 transition-all group">
                         <td class="px-6 py-6">
                             <p class="text-sm font-black text-denim"><?= htmlspecialchars($cat['nombre_categoria']) ?></p>
                             <p class="text-[9px] font-bold text-denim/40 uppercase tracking-widest mt-1">
-                                <?= $cat['cantidad_activos'] ?> Activos
+                                <?= $cat['cantidad_activos'] ?> Activos<?= $activosSinValor > 0 ? ' · ' . $activosSinValor . ' sin valor' : '' ?>
                             </p>
                         </td>
                         <td class="px-6 py-6 text-sm font-black text-denim/70">
-                            <?= formatearMoneda($cat['inversion_inicial']) ?>
+                            <?= $sinValorCategoria ? '<span class="text-denim/40">Sin valor</span>' : formatearMoneda($cat['inversion_inicial']) ?>
                         </td>
                         <td class="px-6 py-6 text-sm font-black text-red-600">
-                            -<?= formatearMoneda($cat['depreciacion_acumulada']) ?>
+                            <?= $sinValorCategoria ? '<span class="text-denim/40">—</span>' : '-' . formatearMoneda($cat['depreciacion_acumulada']) ?>
                         </td>
                         <td class="px-6 py-6 text-base font-black text-cerulean">
-                            <?= formatearMoneda($cat['valor_neto_actual']) ?>
+                            <?= $sinValorCategoria ? '<span class="text-denim/40">—</span>' : formatearMoneda($cat['valor_neto_actual']) ?>
                         </td>
                         <td class="px-6 py-6 text-center">
                             <div class="flex items-center justify-center space-x-2">
                                 <div class="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
                                     <div class="h-full bg-red-500 transition-all" 
-                                         style="width: <?= min($porcentajeDepreciado, 100) ?>%">
+                                         style="width: <?= $sinValorCategoria ? 0 : min($porcentajeDepreciado, 100) ?>%">
                                     </div>
                                 </div>
                                 <span class="text-xs font-black text-denim/60">
-                                    <?= number_format($porcentajeDepreciado, 1) ?>%
+                                    <?= $sinValorCategoria ? '—' : number_format($porcentajeDepreciado, 1) . '%' ?>
                                 </span>
                             </div>
                         </td>

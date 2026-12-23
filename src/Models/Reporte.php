@@ -18,12 +18,17 @@ class Reporte {
                     COUNT(*) as total_activos,
                     COUNT(*) as cantidad_total,
                     COUNT(CASE WHEN f.estado = 1 THEN 1 END) as disponibles,
+                    COUNT(CASE WHEN f.estado = 2 THEN 1 END) as no_disponible,
                     COUNT(CASE WHEN f.estado = 3 THEN 1 END) as mantenimiento,
+                    COUNT(CASE WHEN f.estado = 4 THEN 1 END) as alquiler,
+                    COUNT(CASE WHEN f.estado = 5 THEN 1 END) as prestamo,
+                    COUNT(CASE WHEN f.estado = 6 THEN 1 END) as en_uso,
                     COUNT(CASE WHEN f.estado = 7 THEN 1 END) as baja,
-                    SUM(f.valor_unitario) as valor_total_inventario
+                    COALESCE(SUM(f.valor_unitario), 0) as valor_total_inventario,
+                    COALESCE(SUM(CASE WHEN f.valor_unitario IS NULL THEN 1 ELSE 0 END), 0) as sin_valor
                 FROM inventario_fisico f
                 JOIN inventario i ON f.id_inventario = i.id_inventario
-                WHERE 1=1";
+                WHERE i.activo = 1";
         
         $params = [];
         
@@ -67,25 +72,26 @@ class Reporte {
      * Movimientos por categoría (usando categorias_equipos)
      */
     public function getMovimientosPorCategoria($fechaInicio = null, $fechaFin = null) {
+        $params = [];
+        $filtroFecha = '';
+        if ($fechaInicio && $fechaFin) {
+            $filtroFecha = " AND f.fecha_incorporacion BETWEEN :fecha_inicio AND :fecha_fin";
+            $params[':fecha_inicio'] = $fechaInicio;
+            $params[':fecha_fin'] = $fechaFin;
+        }
+
         $sql = "SELECT 
                     c.nombre_categoria,
                     COUNT(f.id) as cantidad_activos,
                     COUNT(f.id) as cantidad_total,
-                    SUM(f.valor_unitario) as valor_total
+                    COALESCE(SUM(CASE WHEN f.estado = 1 THEN 1 ELSE 0 END), 0) as stock_disponible,
+                    COALESCE(SUM(f.valor_unitario), 0) as valor_total,
+                    COALESCE(SUM(CASE WHEN f.id IS NOT NULL AND f.valor_unitario IS NULL THEN 1 ELSE 0 END), 0) as sin_valor
                 FROM categorias_equipos c
-                LEFT JOIN inventario_fisico f ON c.id_categoria = f.id_categoria
-                WHERE 1=1";
-        
-        $params = [];
-        
-        if ($fechaInicio && $fechaFin) {
-            $sql .= " AND f.fecha_incorporacion BETWEEN :fecha_inicio AND :fecha_fin";
-            $params[':fecha_inicio'] = $fechaInicio;
-            $params[':fecha_fin'] = $fechaFin;
-        }
-        
-        $sql .= " GROUP BY c.id_categoria, c.nombre_categoria
-                  ORDER BY valor_total DESC";
+                LEFT JOIN inventario_fisico f ON c.id_categoria = f.id_categoria" . $filtroFecha . "
+                GROUP BY c.id_categoria, c.nombre_categoria
+                HAVING COUNT(f.id) > 0
+                ORDER BY (SUM(f.valor_unitario) IS NULL), SUM(f.valor_unitario) DESC, c.nombre_categoria";
         
         $stmt = $this->conn->prepare($sql);
         $stmt->execute($params);

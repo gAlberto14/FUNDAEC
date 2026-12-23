@@ -110,6 +110,7 @@ final class Permisos
 
             '/economico' => ['economico.ver'],
             '/economico/pdf' => ['economico.exportar'],
+            '/economico/imprimir' => ['economico.ver'],
 
             '/configuracion' => ['configuracion.ver'],
             '/configuracion/guardar' => ['configuracion.gestionar'],

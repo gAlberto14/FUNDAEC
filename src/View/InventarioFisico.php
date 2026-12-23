@@ -297,7 +297,11 @@ $iconosSubcategoria = [
                                 </span>
                             </td>
                             <td class="px-3 py-4">
-                                <p class="text-sm font-black text-denim whitespace-nowrap">$<?= number_format((float)($fisico['valor_unitario'] ?? 0), 0, ',', '.') ?></p>
+                                <?php if ($fisico['valor_unitario'] !== null && $fisico['valor_unitario'] !== ''): ?>
+                                    <p class="text-sm font-black text-denim whitespace-nowrap">$<?= number_format((float) $fisico['valor_unitario'], 0, ',', '.') ?></p>
+                                <?php else: ?>
+                                    <p class="text-[10px] font-black text-denim/40 uppercase tracking-wide whitespace-nowrap">Sin valor</p>
+                                <?php endif; ?>
                                 <p class="text-[9px] font-bold text-denim/50 uppercase tracking-wide">Vida útil: <?= htmlspecialchars((string)($fisico['vida_util_anos'] ?? '—')) ?> años</p>
                             </td>
                             <td class="px-3 py-4 text-center">
@@ -419,7 +423,13 @@ $iconosSubcategoria = [
                     </div>
                     <div>
                         <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Valor</dt>
-                        <dd class="font-black text-denim mt-0.5">$<?= number_format((float) ($fisico['valor_unitario'] ?? 0), 0, ',', '.') ?></dd>
+                        <dd class="font-black text-denim mt-0.5">
+                            <?php if ($fisico['valor_unitario'] !== null && $fisico['valor_unitario'] !== ''): ?>
+                                $<?= number_format((float) $fisico['valor_unitario'], 0, ',', '.') ?>
+                            <?php else: ?>
+                                <span class="text-denim/40 text-xs font-bold uppercase tracking-wide">Sin valor</span>
+                            <?php endif; ?>
+                        </dd>
                     </div>
                     <div>
                         <dt class="text-[9px] font-black uppercase tracking-wider text-denim/50">Vida útil</dt>
@@ -593,7 +603,7 @@ function verDetalleActivo(fisico) {
         filaDetalle('Marca', fisico.mar_nombre),
         filaDetalle('Modelo', fisico.modelo),
         filaDetalle('Fecha de incorporación', fisico.fecha_incorporacion),
-        filaDetalle('Valor unitario', fisico.valor_unitario ? '$' + Number(fisico.valor_unitario).toLocaleString('es-CO') : ''),
+        filaDetalle('Valor unitario', (fisico.valor_unitario !== null && fisico.valor_unitario !== undefined && fisico.valor_unitario !== '') ? '$' + Number(fisico.valor_unitario).toLocaleString('es-CO') : 'Sin valor'),
         filaDetalle('Vida útil (años)', fisico.vida_util_anos),
         filaDetalle('Garantía', garantiaTexto),
         filaDetalle('Estado actual', fisico.estado_nombre),

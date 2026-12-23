@@ -13,7 +13,7 @@ class ReporteController {
     public function index() {
         // Obtener parámetros de filtro
         $modulo = $_GET['modulo'] ?? 'todos';
-        $periodo = $_GET['periodo'] ?? 'mes_actual';
+        $periodo = $_GET['periodo'] ?? 'todo';
         
         // Calcular fechas según el período
         $fechas = $this->calcularRangoFechas($periodo);
@@ -29,7 +29,8 @@ class ReporteController {
                     'prestamos' => 'Préstamos y Retornos'
                 ],
                 'periodos' => [
-                    'mes_actual' => 'Este Mes (' . date('F') . ')',
+                    'todo' => 'Todo el historial',
+                    'mes_actual' => 'Este Mes (' . date('m/Y') . ')',
                     'mes_anterior' => 'Mes Anterior',
                     'trimestre_actual' => 'Trimestre Actual (Q' . ceil(date('n') / 3) . ')',
                     'año_actual' => 'Año Actual (' . date('Y') . ')'
@@ -74,6 +75,9 @@ class ReporteController {
         $fechas = ['inicio' => null, 'fin' => null];
         
         switch ($periodo) {
+            case 'todo':
+                break;
+
             case 'mes_actual':
                 $fechas['inicio'] = $hoy->format('Y-m-01');
                 $fechas['fin'] = $hoy->format('Y-m-t');
@@ -107,7 +111,7 @@ class ReporteController {
      */
 public function exportarExcel() {
     $modulo = $_POST['modulo'] ?? 'inventario';
-    $periodo = $_POST['periodo'] ?? 'mes_actual';
+    $periodo = $_POST['periodo'] ?? 'todo';
     $fechas = $this->calcularRangoFechas($periodo);
     $datos = $this->reporteModel->getDatosParaExportar($modulo, $fechas['inicio'], $fechas['fin']);
 
@@ -138,7 +142,7 @@ public function exportarExcel() {
         header('Content-Type: application/json');
         
         $modulo = $_GET['modulo'] ?? 'inventario';
-        $periodo = $_GET['periodo'] ?? 'mes_actual';
+        $periodo = $_GET['periodo'] ?? 'todo';
         
         $fechas = $this->calcularRangoFechas($periodo);
         $estadisticas = $this->obtenerEstadisticas($modulo, $fechas['inicio'], $fechas['fin']);
