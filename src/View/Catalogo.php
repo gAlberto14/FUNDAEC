@@ -8,7 +8,7 @@ $puedeGestionarCatalogos = \App\Security\Permisos::puede('catalogos.gestionar', 
     <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
             <h1 class="text-4xl font-black text-denim tracking-tight">Catálogos Maestros</h1>
-            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Sedes, ubicaciones, marcas y modelos institucionales</p>
+            <p class="text-[11px] font-black text-denim/40 uppercase tracking-[0.3em] mt-2">Sedes, áreas, marcas y modelos institucionales</p>
         </div>
         <?php if ($puedeGestionarCatalogos): ?>
             <button onclick="abrirModalCatalogo(null)" class="ui-btn ui-btn-primary">
@@ -46,7 +46,7 @@ $puedeGestionarCatalogos = \App\Security\Permisos::puede('catalogos.gestionar', 
                                         <span class="px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border <?= $fila[$col] ? 'bg-green-50 text-green-700 border-green-100' : 'bg-red-50 text-red-700 border-red-100' ?>">
                                             <?= $fila[$col] ? 'Sí' : 'No' ?>
                                         </span>
-                                    <?php elseif ($campo['tipo'] === 'select'): ?>
+                                    <?php elseif ($campo['tipo'] === 'select' || $campo['tipo'] === 'multiselect'): ?>
                                         <?= $e($fila[$col . '__texto'] ?? '—') ?>
                                     <?php else: ?>
                                         <?= $e($fila[$col] ?? '—') ?>
@@ -104,6 +104,19 @@ $puedeGestionarCatalogos = \App\Security\Permisos::puede('catalogos.gestionar', 
                             <input type="checkbox" name="<?= $e($col) ?>" value="1" checked class="w-4 h-4 rounded text-denim">
                             <span class="text-[10px] font-black text-denim/70 uppercase tracking-widest"><?= $e($campo['label']) ?></span>
                         </label>
+                    <?php elseif ($campo['tipo'] === 'multiselect'): ?>
+                        <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">
+                            <?= $e($campo['label']) ?><?= !empty($campo['req']) ? ' *' : '' ?>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-eggshell/30 border border-denim/10 rounded-2xl p-3">
+                            <?php foreach ($opciones[$col] ?? [] as $op): ?>
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-denim/10 cursor-pointer">
+                                    <input type="checkbox" name="<?= $e($col) ?>[]" value="<?= (int) $op['id'] ?>"
+                                           class="w-4 h-4 rounded border-denim/30 text-denim focus:ring-cerulean/30">
+                                    <span class="text-[10px] font-black text-denim/70 uppercase tracking-widest"><?= $e($op['texto']) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
                     <?php else: ?>
                         <label class="text-[10px] font-black text-denim/90 uppercase tracking-widest ml-1">
                             <?= $e($campo['label']) ?><?= !empty($campo['req']) ? ' *' : '' ?>
@@ -134,6 +147,7 @@ $puedeGestionarCatalogos = \App\Security\Permisos::puede('catalogos.gestionar', 
 
 <script>
 const CATALOGO_CAMPOS = <?= json_encode(array_keys($def['campos']), JSON_UNESCAPED_UNICODE) ?>;
+const CATALOGO_MULTISELECT = <?= json_encode(array_keys(array_filter($def['campos'], static fn($campo) => $campo['tipo'] === 'multiselect')), JSON_UNESCAPED_UNICODE) ?>;
 
 function abrirModalCatalogo(fila) {
     const form = document.getElementById('formCatalogo');
@@ -143,6 +157,13 @@ function abrirModalCatalogo(fila) {
 
     if (fila) {
         CATALOGO_CAMPOS.forEach((col) => {
+            if (CATALOGO_MULTISELECT.includes(col)) {
+                const seleccionados = Array.isArray(fila[col]) ? fila[col].map(String) : [];
+                form.querySelectorAll('[name="' + col + '[]"]').forEach((campo) => {
+                    campo.checked = seleccionados.includes(String(campo.value));
+                });
+                return;
+            }
             const campos = form.querySelectorAll('[name="' + col + '"]');
             campos.forEach((campo) => {
                 if (campo.type === 'checkbox') {

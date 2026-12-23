@@ -33,6 +33,7 @@ cualquier entorno donde ya exista `db_data`, deben ejecutarse a mano.
    docker/migrations/20261220_novedades_inventario.sql
    docker/migrations/20261220_perifericos_registro.sql
    docker/migrations/20261220_roles_permisos_granulares.sql
+   docker/migrations/20261223_sedes_areas_sin_zona_piso.sql
    ```
 
    Ejecutar solo las pendientes, en ese orden. Ejemplo con un cliente MySQL:
@@ -47,6 +48,7 @@ cualquier entorno donde ya exista `db_data`, deben ejecutarse a mano.
    mysql -u root -p inventario_db < docker/migrations/20261220_novedades_inventario.sql
    mysql -u root -p inventario_db < docker/migrations/20261220_perifericos_registro.sql
    mysql -u root -p inventario_db < docker/migrations/20261220_roles_permisos_granulares.sql
+   mysql -u root -p inventario_db < docker/migrations/20261223_sedes_areas_sin_zona_piso.sql
    ```
 
    En TiDB Cloud usar el host, puerto `4000`, usuario y certificado TLS del
@@ -84,11 +86,12 @@ cualquier entorno donde ya exista `db_data`, deben ejecutarse a mano.
    - Llamar a `/cron/vencimientos` con la cabecera `X-Cron-Token`. Evitar
      `?token=` en la URL porque queda registrado en los logs.
 
-## Activos antiguos sin piso ni area (N-14)
+## Activos antiguos sin area / dependencia (N-14)
 
-Los activos creados antes de que piso y area fueran obligatorios pueden tener
-esos campos en `NULL`, y la pantalla de edicion no permite cambiar la ubicacion.
-La opcion recomendada es registrarlos mediante un traslado (con su motivo), de
-modo que el historial quede completo. Si se prefiere una migracion de datos,
-acordar previamente con FUNDAEC el piso y el area por defecto; no asignarlos de
-forma automatica sin validacion.
+Los activos creados antes de que el area / dependencia fuera obligatoria pueden
+tener ese campo en `NULL`, y la pantalla de edicion no permite cambiar la
+ubicacion. La opcion recomendada es registrarlos mediante un traslado (con su
+motivo), de modo que el historial quede completo. Si se prefiere una migracion
+de datos, acordar previamente con FUNDAEC el area / dependencia por defecto; no
+asignarla de forma automatica sin validacion. Las columnas historicas de piso y
+zona se conservan en la base de datos, pero ya no se usan en la aplicacion.

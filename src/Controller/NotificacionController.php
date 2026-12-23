@@ -221,9 +221,7 @@ class NotificacionController
                     m.mar_nombre,
                     se.nombre AS sede_nombre,
                     mu.nombre AS municipio_nombre,
-                    pi.nombre AS piso_nombre,
                     ar.nombre AS area_nombre,
-                    z.nombre AS zona_nombre,
                     ei.nombre AS estado_nombre
              FROM inventario_fisico f
              JOIN inventario i ON i.id_inventario = f.id_inventario
@@ -232,9 +230,7 @@ class NotificacionController
              LEFT JOIN marca m ON f.marca = m.mar_id
              LEFT JOIN sedes se ON f.id_sede = se.id
              LEFT JOIN cat_municipios mu ON f.id_municipio = mu.id_municipio
-             LEFT JOIN cat_pisos pi ON f.id_piso = pi.id_piso
              LEFT JOIN cat_areas ar ON f.id_area = ar.id_area
-             LEFT JOIN sedes_zonas z ON f.id_zona = z.id_zona
              LEFT JOIN estado_inventario ei ON f.estado = ei.id
              WHERE f.id = ? AND i.activo = 1 AND i.tipo_inventario = 1
              LIMIT 1"
@@ -280,12 +276,10 @@ class NotificacionController
             $this->campoDetalle('Estado actual', $fisico['estado_nombre'] ?? ''),
         ]);
 
-        $secciones[] = $this->seccionDetalle('Ubicación y área', [
+        $secciones[] = $this->seccionDetalle('Ubicación', [
             $this->campoDetalle('Sede / Centro', $fisico['sede_nombre'] ?? ''),
             $this->campoDetalle('Municipio o ciudad', $fisico['municipio_nombre'] ?? ''),
-            $this->campoDetalle('Zona / Ubicación', $fisico['zona_nombre'] ?? ''),
-            $this->campoDetalle('Piso', $fisico['piso_nombre'] ?? ''),
-            $this->campoDetalle('Área', $fisico['area_nombre'] ?? ''),
+            $this->campoDetalle('Área / Dependencia', $fisico['area_nombre'] ?? ''),
         ]);
 
         $secciones[] = $this->seccionDetalle('Estado y observaciones', [
